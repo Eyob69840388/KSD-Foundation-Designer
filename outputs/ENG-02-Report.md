@@ -32,12 +32,12 @@
 | German practice: soil relief 100 % with an iterative perimeter, 50 % for a simplified 1.0d perimeter; biaxial extension NA.6.39.1 | DIN EN 1992-1-1/NA via secondary documentation | PUBLIC OBSERVED (foreign NA; not applicable in Ethiopia) |
 
 Sources for the public items:
-- Code library describing Eq. 6.51 parameters: <cite index="80-1">Calculation of punching shear stress for eccentric loading of slabs and column bases without shear reinforcement. EN 1992-1-1:2004 art.6.4.4(2) - Formula (6.51)</cite>
-- Secondary definition of MEd: <cite index="124-1">MEd = the moment around the centroidal axis of the control perimeter</cite>
-- MC2010 design shear force: <cite index="126-1">the support reaction reduced by the actions applied inside the basic control perimeter (such as gravity loads, soil pressure at footings and deviation forces of prestressing cables).</cite>
-- MC2010 worked example: <cite index="140-1">eu = − Δe = − 0 = 12 mm</cite>, with Md/Vd in the same expression.
-- German practice on soil relief: <cite index="131-1">the sum of the soil pressures within the punching cone may be assumed as having an unloading effect of 100% if the critical perimeter in the punching shear design of the foundation slab is determined iteratively. If, to simplify the calculation, the constant control perimeter is taken at a distance of 1.0 d, 50% of the sum of the soil pressures within the constant control perimeter may be assumed as having an unloading effect.</cite>
-- German biaxial extension: <cite index="153-1">the German Annex [2] provides the expanded Expression (NA.6.39.1) for considering biaxial load eccentricity</cite>
+- Code library describing Eq. 6.51 parameters: "Calculation of punching shear stress for eccentric loading of slabs and column bases without shear reinforcement. EN 1992-1-1:2004 art.6.4.4(2) - Formula (6.51)" ([source](https://blueprints.readthedocs.io/en/stable/API%20reference/codes/eurocode/en_1992_1_1_2004/chapter_6_ultimate_limit_state/formula_6_51/))
+- Secondary definition of MEd: "MEd = the moment around the centroidal axis of the control perimeter" ([source](https://dlubal.com/en/support-and-learning/support/knowledge-base/001389))
+- MC2010 design shear force: "the support reaction reduced by the actions applied inside the basic control perimeter (such as gravity loads, soil pressure at footings and deviation forces of prestressing cables)." ([source](https://ibeton.epfl.ch/MC2010Punching/2011-09-23_MC2010_Final_draft.pdf))
+- MC2010 worked example: "eu = − Δe = − 0 = 12 mm" ([source](https://www.scribd.com/document/476002915/NMC-Example-111215-pdf)), with Md/Vd in the same expression.
+- German practice on soil relief: "the sum of the soil pressures within the punching cone may be assumed as having an unloading effect of 100% if the critical perimeter in the punching shear design of the foundation slab is determined iteratively. If, to simplify the calculation, the constant control perimeter is taken at a distance of 1.0 d, 50% of the sum of the soil pressures within the constant control perimeter may be assumed as having an unloading effect." ([source](https://dlubal.com/en/support-and-learning/support/knowledge-base/000781))
+- German biaxial extension: "the German Annex [2] provides the expanded Expression (NA.6.39.1) for considering biaxial load eccentricity" ([source](https://dlubal.com/en/support-and-learning/support/knowledge-base/001389))
 
 ## 3. Pressure integration (governing method for ALG-C22 relief terms)
 
@@ -99,10 +99,10 @@ In those cases, integrate the actual field numerically with refinement to TOL-T0
 
 | Finding | Evidence | Level |
 | --- | --- | --- |
-| CES 160-5:2023 exists in the catalogue | <cite index="120-5">CES 160-5 : 2023, "DESIGN OF STRUCTURES FOR EARTHQUAKE RESISTANCE PART 5: FOUNDATIONS, RETAINING STRUCTURES AND GEOTECHNICAL ASPECTS." No amendment listed.</cite> | PUBLIC OBSERVED (identification) |
-| Its title matches the first-generation EN 1998-5:2004 title | <cite index="151-1">Eurocode 8: Design of structures for earthquake resistance – Part 5: Foundations, retaining structures and geotechnical aspects</cite> (GSO adoption of the 2004 text) | INFERENCE: CES 160-5:2023 likely adopts the 2004 text |
-| The second generation has a different title and supersedes 2004 | <cite index="144-1">Part 5: Geotechnical aspects, foundations, retaining and underground structures … Supersedes EN 1998-5:2004</cite> | PUBLIC OBSERVED |
-| CES 160-4:2026 carries the second-generation title under "Part 5" | <cite index="120-5">CES 160-4 : 2026, "DESIGN OF STRUCTURES FOR EARTHQUAKE RESISTANCE - PART 5: GEOTECHNICAL ASPECTS, FOUNDATIONS" followed by "RETAINING AND UNDERGROUND STRUCTURES."</cite> | INFERENCE: possible 2nd-gen adoption, mislabelled; must not be mixed with the first-generation ETH-EC-2015 profile (FD-05 §1) |
+| CES 160-5:2023 exists in the catalogue | "CES 160-5 : 2023, "DESIGN OF STRUCTURES FOR EARTHQUAKE RESISTANCE PART 5: FOUNDATIONS, RETAINING STRUCTURES AND GEOTECHNICAL ASPECTS." No amendment listed." ([source](https://w.ethiostandards.org/sites/default/files/2026-06/2026%20Compulsory%20Ethiopian%20standards%20Catalogue.pdf)) | PUBLIC OBSERVED (identification) |
+| Its title matches the first-generation EN 1998-5:2004 title | "Eurocode 8: Design of structures for earthquake resistance – Part 5: Foundations, retaining structures and geotechnical aspects" ([source](https://gso.org.sa/store/standards/GSO:547197/GSO%20EN%201998-5:2011?lang=en)) (GSO adoption of the 2004 text) | INFERENCE: CES 160-5:2023 likely adopts the 2004 text |
+| The second generation has a different title and supersedes 2004 | "Part 5: Geotechnical aspects, foundations, retaining and underground structures … Supersedes EN 1998-5:2004" ([source](https://webstore.ansi.org/preview-pages/BSI/preview_30439960.pdf)) | PUBLIC OBSERVED |
+| CES 160-4:2026 carries the second-generation title under "Part 5" | "CES 160-4 : 2026, "DESIGN OF STRUCTURES FOR EARTHQUAKE RESISTANCE - PART 5: GEOTECHNICAL ASPECTS, FOUNDATIONS" followed by "RETAINING AND UNDERGROUND STRUCTURES."" ([source](https://w.ethiostandards.org/sites/default/files/2026-06/2026%20Compulsory%20Ethiopian%20standards%20Catalogue.pdf)) | INFERENCE: possible 2nd-gen adoption, mislabelled; must not be mixed with the first-generation ETH-EC-2015 profile (FD-05 §1) |
 | Free copy | None found in public search; commercial EN 1998-5 copies are priced | **BLOCKED** (no paid services authorised) |
 
 **Next no-cost steps (for the PM):**
