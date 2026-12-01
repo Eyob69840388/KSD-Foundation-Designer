@@ -1,0 +1,154 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="dc4142fe-5bdf-477d-bfdb-5734d6a69b87" name="@vm 2026-12-01 13:32:49" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-01T13:32:49.9783018+00:00" queuing="2026-12-01T13:32:49.9783019+00:00" start="2026-12-01T13:32:49.1088704+00:00" finish="2026-12-01T13:32:50.0378020+00:00" />
+  <TestSettings name="default" id="5b455559-f2da-4bda-a378-b7ab03760d77">
+    <Deployment runDeploymentRoot="_vm_2026-12-01_13_32_49" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="93e2d385-f1cc-4db9-b6e3-7d81cc9af049" testId="3082623b-92c9-6b28-791f-71b34ee3f7fe" testName="Ksd.P0.Tests.SourceProtectionCheckTests.Lock_state_change_fails" computerName="vm" duration="00:00:00.0008619" startTime="2026-12-01T13:32:49.9267653+00:00" endTime="2026-12-01T13:32:49.9267653+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="93e2d385-f1cc-4db9-b6e3-7d81cc9af049" />
+    <UnitTestResult executionId="2910935f-b500-4fdf-aa2b-78e364007203" testId="f3abd4d4-9371-5f73-67c7-1b6ec8c64be4" testName="Ksd.P0.Tests.FingerprintTests.Missing_file_is_a_typed_failure" computerName="vm" duration="00:00:00.0013416" startTime="2026-12-01T13:32:49.8640232+00:00" endTime="2026-12-01T13:32:49.8640233+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2910935f-b500-4fdf-aa2b-78e364007203" />
+    <UnitTestResult executionId="5ce1fcd1-22be-4832-8f75-50d3bfb6df40" testId="12e0ed2d-5caa-8739-49c0-cf2b97d8b321" testName="Ksd.P0.Tests.SourceProtectionCheckTests.Unsaved_model_is_blocked" computerName="vm" duration="00:00:00.0008297" startTime="2026-12-01T13:32:49.9268148+00:00" endTime="2026-12-01T13:32:49.9268149+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5ce1fcd1-22be-4832-8f75-50d3bfb6df40" />
+    <UnitTestResult executionId="d571efb3-f1a6-44b5-9f5e-ed4fa5cc175c" testId="7c63d2b7-5b2c-835c-3261-a9ccd45b9e18" testName="Ksd.P0.Tests.SourceProtectionCheckTests.Identify_api_failure_is_blocked_and_surfaces_return_code" computerName="vm" duration="00:00:00.0010574" startTime="2026-12-01T13:32:49.9266954+00:00" endTime="2026-12-01T13:32:49.9266954+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d571efb3-f1a6-44b5-9f5e-ed4fa5cc175c" />
+    <UnitTestResult executionId="5abcf96a-3b5c-4cc9-9d0d-b31e41954819" testId="b6c3ebfc-ea4f-710e-2550-a294103ece8d" testName="Ksd.P0.Tests.SourceProtectionCheckTests.Modified_fixture_file_fails" computerName="vm" duration="00:00:00.0016892" startTime="2026-12-01T13:32:49.9265352+00:00" endTime="2026-12-01T13:32:49.9265352+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5abcf96a-3b5c-4cc9-9d0d-b31e41954819" />
+    <UnitTestResult executionId="4879fe60-6d8f-4f3f-a1d6-2589bae336e3" testId="8cbeacfb-5094-930c-a411-3c5e93b75637" testName="Ksd.P0.Tests.CoreDependencyAuditTests.Core_assemblies_do_not_reference_csi(typeInAssembly: typeof(Ksd.Application.SourceProtectionCheck))" computerName="vm" duration="00:00:00.0045436" startTime="2026-12-01T13:32:49.8654345+00:00" endTime="2026-12-01T13:32:49.8654347+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4879fe60-6d8f-4f3f-a1d6-2589bae336e3" />
+    <UnitTestResult executionId="e2c4d3f8-4f1d-424b-baa0-0cbf25ef5c18" testId="b9136ede-45c5-818a-f397-bffbadf6b4d3" testName="Ksd.P0.Tests.SourceProtectionCheckTests.Process_started_or_terminated_during_check_fails" computerName="vm" duration="00:00:00.0028808" startTime="2026-12-01T13:32:49.9290039+00:00" endTime="2026-12-01T13:32:49.9290040+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e2c4d3f8-4f1d-424b-baa0-0cbf25ef5c18" />
+    <UnitTestResult executionId="3be36da9-02ca-40b6-a404-1f73e2d16340" testId="9c6db5ac-96d1-1a42-0230-846548854b2b" testName="Ksd.P0.Tests.SourceProtectionCheckTests.Display_units_change_fails" computerName="vm" duration="00:00:00.0010866" startTime="2026-12-01T13:32:49.9288153+00:00" endTime="2026-12-01T13:32:49.9288155+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3be36da9-02ca-40b6-a404-1f73e2d16340" />
+    <UnitTestResult executionId="1719951e-78b0-49a4-ba48-6d2b57fdcb02" testId="1aac7712-ef20-37ee-ff22-fd019034defa" testName="Ksd.P0.Tests.ForbiddenEtabsApiAuditTests.Audit_detects_a_planted_violation" computerName="vm" duration="00:00:00.0125415" startTime="2026-12-01T13:32:49.8848875+00:00" endTime="2026-12-01T13:32:49.8848878+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1719951e-78b0-49a4-ba48-6d2b57fdcb02" />
+    <UnitTestResult executionId="fbf3bb05-c3e0-4d1e-96ae-6c537f230f9d" testId="c663bd91-a3a7-7141-4c22-9977779bd9d9" testName="Ksd.P0.Tests.SourceProtectionCheckTests.Path_comparison_is_case_and_separator_insensitive" computerName="vm" duration="00:00:00.0007427" startTime="2026-12-01T13:32:49.9265841+00:00" endTime="2026-12-01T13:32:49.9265841+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fbf3bb05-c3e0-4d1e-96ae-6c537f230f9d" />
+    <UnitTestResult executionId="d2dce54e-04c2-461a-8e51-3694fd6ae5cc" testId="a3e0865f-2b08-acfd-2c53-58a51cd418f9" testName="Ksd.P0.Tests.CoreDependencyAuditTests.Operation_result_failure_requires_diagnostic_and_scope" computerName="vm" duration="00:00:00.0113492" startTime="2026-12-01T13:32:49.8627842+00:00" endTime="2026-12-01T13:32:49.8627843+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d2dce54e-04c2-461a-8e51-3694fd6ae5cc" />
+    <UnitTestResult executionId="bc544a47-c2f3-4af4-9a62-02fe0d8378a6" testId="23dcd144-777b-6bfd-5641-6480355939ba" testName="Ksd.P0.Tests.SourceProtectionCheckTests.Unchanged_fixture_and_state_passes" computerName="vm" duration="00:00:00.0068635" startTime="2026-12-01T13:32:49.9264737+00:00" endTime="2026-12-01T13:32:49.9264739+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bc544a47-c2f3-4af4-9a62-02fe0d8378a6" />
+    <UnitTestResult executionId="25f8fdbc-6a50-45ab-8265-68ba0432450f" testId="3a536825-f797-5b13-eea9-31d0843ea87c" testName="Ksd.P0.Tests.FingerprintTests.File_open_for_writing_by_another_handle_can_still_be_hashed" computerName="vm" duration="00:00:00.0112904" startTime="2026-12-01T13:32:49.8572141+00:00" endTime="2026-12-01T13:32:49.8579370+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="25f8fdbc-6a50-45ab-8265-68ba0432450f" />
+    <UnitTestResult executionId="e099f59b-15c6-4fd8-9750-c25adbf3a882" testId="a552076c-7816-66b4-a8a6-be2e0ce87faf" testName="Ksd.P0.Tests.SourceProtectionCheckTests.Attach_failure_is_blocked" computerName="vm" duration="00:00:00.0012985" startTime="2026-12-01T13:32:49.9289550+00:00" endTime="2026-12-01T13:32:49.9289551+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e099f59b-15c6-4fd8-9750-c25adbf3a882" />
+    <UnitTestResult executionId="2340d35e-0bca-41a6-afa5-a706823cf0e5" testId="a358777e-27ef-72d9-8736-8a8a6fea1c2e" testName="Ksd.P0.Tests.SourceProtectionCheckTests.Wrong_model_attached_is_blocked_without_second_read" computerName="vm" duration="00:00:00.0010836" startTime="2026-12-01T13:32:49.9266330+00:00" endTime="2026-12-01T13:32:49.9266331+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2340d35e-0bca-41a6-afa5-a706823cf0e5" />
+    <UnitTestResult executionId="6899fc56-a277-4273-9cde-25fa2e9c9705" testId="3d80657b-ef74-916e-5e4d-8dc83f15e0e0" testName="Ksd.P0.Tests.SourceProtectionCheckTests.Evidence_json_contains_verdict_and_hashes" computerName="vm" duration="00:00:00.0514028" startTime="2026-12-01T13:32:49.9261234+00:00" endTime="2026-12-01T13:32:49.9261238+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6899fc56-a277-4273-9cde-25fa2e9c9705" />
+    <UnitTestResult executionId="7b596d60-7dbb-4f2c-8860-5d5b09f7a64b" testId="a766408a-c612-36fe-25aa-5a79623e6e7f" testName="Ksd.P0.Tests.FingerprintTests.Sha256_matches_known_vector" computerName="vm" duration="00:00:00.0095313" startTime="2026-12-01T13:32:49.8684250+00:00" endTime="2026-12-01T13:32:49.8684252+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7b596d60-7dbb-4f2c-8860-5d5b09f7a64b" />
+    <UnitTestResult executionId="4616d371-af8a-488e-9449-dcbfaa76c0ac" testId="007776fe-6211-d8c3-3b01-1b3173771aab" testName="Ksd.P0.Tests.SourceProtectionCheckTests.Missing_fixture_is_blocked_before_attach" computerName="vm" duration="00:00:00.0007164" startTime="2026-12-01T13:32:49.9289042+00:00" endTime="2026-12-01T13:32:49.9289042+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4616d371-af8a-488e-9449-dcbfaa76c0ac" />
+    <UnitTestResult executionId="2380fbb3-77ae-4e24-8b3a-9c2fad2a07c9" testId="b2f86c31-de4c-d6f1-a555-698bd784aa8e" testName="Ksd.P0.Tests.ForbiddenEtabsApiAuditTests.Etabs_facing_code_contains_no_mutating_api_calls" computerName="vm" duration="00:00:00.0087072" startTime="2026-12-01T13:32:49.9263690+00:00" endTime="2026-12-01T13:32:49.9263691+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2380fbb3-77ae-4e24-8b3a-9c2fad2a07c9" />
+    <UnitTestResult executionId="6814427e-a7ce-4b44-b596-4e8fe239d8ff" testId="8c9a7bbd-a916-ab78-bb95-9fe943704590" testName="Ksd.P0.Tests.CoreDependencyAuditTests.Core_project_files_do_not_reference_csi_or_ui" computerName="vm" duration="00:00:00.0138778" startTime="2026-12-01T13:32:49.8786929+00:00" endTime="2026-12-01T13:32:49.8786930+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6814427e-a7ce-4b44-b596-4e8fe239d8ff" />
+    <UnitTestResult executionId="19f59876-2cad-4d5f-8206-21e61bd435c5" testId="959fcbcf-f011-338f-fc11-9450dff838bf" testName="Ksd.P0.Tests.CoreDependencyAuditTests.Core_assemblies_do_not_reference_csi(typeInAssembly: typeof(Ksd.Abstractions.OperationResult&lt;&gt;))" computerName="vm" duration="00:00:00.0033043" startTime="2026-12-01T13:32:49.8640696+00:00" endTime="2026-12-01T13:32:49.8640696+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="19f59876-2cad-4d5f-8206-21e61bd435c5" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Ksd.P0.Tests.SourceProtectionCheckTests.Lock_state_change_fails" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="3082623b-92c9-6b28-791f-71b34ee3f7fe">
+      <Execution id="93e2d385-f1cc-4db9-b6e3-7d81cc9af049" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.SourceProtectionCheckTests" name="Lock_state_change_fails" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.SourceProtectionCheckTests.Unchanged_fixture_and_state_passes" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="23dcd144-777b-6bfd-5641-6480355939ba">
+      <Execution id="bc544a47-c2f3-4af4-9a62-02fe0d8378a6" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.SourceProtectionCheckTests" name="Unchanged_fixture_and_state_passes" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.SourceProtectionCheckTests.Wrong_model_attached_is_blocked_without_second_read" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="a358777e-27ef-72d9-8736-8a8a6fea1c2e">
+      <Execution id="2340d35e-0bca-41a6-afa5-a706823cf0e5" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.SourceProtectionCheckTests" name="Wrong_model_attached_is_blocked_without_second_read" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.FingerprintTests.Sha256_matches_known_vector" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="a766408a-c612-36fe-25aa-5a79623e6e7f">
+      <Execution id="7b596d60-7dbb-4f2c-8860-5d5b09f7a64b" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.FingerprintTests" name="Sha256_matches_known_vector" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.CoreDependencyAuditTests.Core_assemblies_do_not_reference_csi(typeInAssembly: typeof(Ksd.Abstractions.OperationResult&lt;&gt;))" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="959fcbcf-f011-338f-fc11-9450dff838bf">
+      <Execution id="19f59876-2cad-4d5f-8206-21e61bd435c5" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.CoreDependencyAuditTests" name="Core_assemblies_do_not_reference_csi" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.SourceProtectionCheckTests.Attach_failure_is_blocked" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="a552076c-7816-66b4-a8a6-be2e0ce87faf">
+      <Execution id="e099f59b-15c6-4fd8-9750-c25adbf3a882" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.SourceProtectionCheckTests" name="Attach_failure_is_blocked" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.FingerprintTests.File_open_for_writing_by_another_handle_can_still_be_hashed" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="3a536825-f797-5b13-eea9-31d0843ea87c">
+      <Execution id="25f8fdbc-6a50-45ab-8265-68ba0432450f" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.FingerprintTests" name="File_open_for_writing_by_another_handle_can_still_be_hashed" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.SourceProtectionCheckTests.Path_comparison_is_case_and_separator_insensitive" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="c663bd91-a3a7-7141-4c22-9977779bd9d9">
+      <Execution id="fbf3bb05-c3e0-4d1e-96ae-6c537f230f9d" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.SourceProtectionCheckTests" name="Path_comparison_is_case_and_separator_insensitive" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.SourceProtectionCheckTests.Missing_fixture_is_blocked_before_attach" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="007776fe-6211-d8c3-3b01-1b3173771aab">
+      <Execution id="4616d371-af8a-488e-9449-dcbfaa76c0ac" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.SourceProtectionCheckTests" name="Missing_fixture_is_blocked_before_attach" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.SourceProtectionCheckTests.Identify_api_failure_is_blocked_and_surfaces_return_code" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="7c63d2b7-5b2c-835c-3261-a9ccd45b9e18">
+      <Execution id="d571efb3-f1a6-44b5-9f5e-ed4fa5cc175c" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.SourceProtectionCheckTests" name="Identify_api_failure_is_blocked_and_surfaces_return_code" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.ForbiddenEtabsApiAuditTests.Audit_detects_a_planted_violation" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="1aac7712-ef20-37ee-ff22-fd019034defa">
+      <Execution id="1719951e-78b0-49a4-ba48-6d2b57fdcb02" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.ForbiddenEtabsApiAuditTests" name="Audit_detects_a_planted_violation" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.CoreDependencyAuditTests.Operation_result_failure_requires_diagnostic_and_scope" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="a3e0865f-2b08-acfd-2c53-58a51cd418f9">
+      <Execution id="d2dce54e-04c2-461a-8e51-3694fd6ae5cc" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.CoreDependencyAuditTests" name="Operation_result_failure_requires_diagnostic_and_scope" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.SourceProtectionCheckTests.Evidence_json_contains_verdict_and_hashes" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="3d80657b-ef74-916e-5e4d-8dc83f15e0e0">
+      <Execution id="6899fc56-a277-4273-9cde-25fa2e9c9705" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.SourceProtectionCheckTests" name="Evidence_json_contains_verdict_and_hashes" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.CoreDependencyAuditTests.Core_assemblies_do_not_reference_csi(typeInAssembly: typeof(Ksd.Application.SourceProtectionCheck))" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="8cbeacfb-5094-930c-a411-3c5e93b75637">
+      <Execution id="4879fe60-6d8f-4f3f-a1d6-2589bae336e3" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.CoreDependencyAuditTests" name="Core_assemblies_do_not_reference_csi" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.SourceProtectionCheckTests.Process_started_or_terminated_during_check_fails" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="b9136ede-45c5-818a-f397-bffbadf6b4d3">
+      <Execution id="e2c4d3f8-4f1d-424b-baa0-0cbf25ef5c18" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.SourceProtectionCheckTests" name="Process_started_or_terminated_during_check_fails" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.ForbiddenEtabsApiAuditTests.Etabs_facing_code_contains_no_mutating_api_calls" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="b2f86c31-de4c-d6f1-a555-698bd784aa8e">
+      <Execution id="2380fbb3-77ae-4e24-8b3a-9c2fad2a07c9" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.ForbiddenEtabsApiAuditTests" name="Etabs_facing_code_contains_no_mutating_api_calls" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.SourceProtectionCheckTests.Modified_fixture_file_fails" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="b6c3ebfc-ea4f-710e-2550-a294103ece8d">
+      <Execution id="5abcf96a-3b5c-4cc9-9d0d-b31e41954819" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.SourceProtectionCheckTests" name="Modified_fixture_file_fails" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.SourceProtectionCheckTests.Unsaved_model_is_blocked" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="12e0ed2d-5caa-8739-49c0-cf2b97d8b321">
+      <Execution id="5ce1fcd1-22be-4832-8f75-50d3bfb6df40" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.SourceProtectionCheckTests" name="Unsaved_model_is_blocked" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.CoreDependencyAuditTests.Core_project_files_do_not_reference_csi_or_ui" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="8c9a7bbd-a916-ab78-bb95-9fe943704590">
+      <Execution id="6814427e-a7ce-4b44-b596-4e8fe239d8ff" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.CoreDependencyAuditTests" name="Core_project_files_do_not_reference_csi_or_ui" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.SourceProtectionCheckTests.Display_units_change_fails" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="9c6db5ac-96d1-1a42-0230-846548854b2b">
+      <Execution id="3be36da9-02ca-40b6-a404-1f73e2d16340" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.SourceProtectionCheckTests" name="Display_units_change_fails" />
+    </UnitTest>
+    <UnitTest name="Ksd.P0.Tests.FingerprintTests.Missing_file_is_a_typed_failure" storage="/home/user/ksd-foundation-designer/tests/ksd.p0.tests/bin/release/net8.0/ksd.p0.tests.dll" id="f3abd4d4-9371-5f73-67c7-1b6ec8c64be4">
+      <Execution id="2910935f-b500-4fdf-aa2b-78e364007203" />
+      <TestMethod codeBase="/home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.P0.Tests.FingerprintTests" name="Missing_file_is_a_typed_failure" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="3082623b-92c9-6b28-791f-71b34ee3f7fe" executionId="93e2d385-f1cc-4db9-b6e3-7d81cc9af049" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f3abd4d4-9371-5f73-67c7-1b6ec8c64be4" executionId="2910935f-b500-4fdf-aa2b-78e364007203" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="12e0ed2d-5caa-8739-49c0-cf2b97d8b321" executionId="5ce1fcd1-22be-4832-8f75-50d3bfb6df40" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7c63d2b7-5b2c-835c-3261-a9ccd45b9e18" executionId="d571efb3-f1a6-44b5-9f5e-ed4fa5cc175c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b6c3ebfc-ea4f-710e-2550-a294103ece8d" executionId="5abcf96a-3b5c-4cc9-9d0d-b31e41954819" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8cbeacfb-5094-930c-a411-3c5e93b75637" executionId="4879fe60-6d8f-4f3f-a1d6-2589bae336e3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b9136ede-45c5-818a-f397-bffbadf6b4d3" executionId="e2c4d3f8-4f1d-424b-baa0-0cbf25ef5c18" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9c6db5ac-96d1-1a42-0230-846548854b2b" executionId="3be36da9-02ca-40b6-a404-1f73e2d16340" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1aac7712-ef20-37ee-ff22-fd019034defa" executionId="1719951e-78b0-49a4-ba48-6d2b57fdcb02" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c663bd91-a3a7-7141-4c22-9977779bd9d9" executionId="fbf3bb05-c3e0-4d1e-96ae-6c537f230f9d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a3e0865f-2b08-acfd-2c53-58a51cd418f9" executionId="d2dce54e-04c2-461a-8e51-3694fd6ae5cc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="23dcd144-777b-6bfd-5641-6480355939ba" executionId="bc544a47-c2f3-4af4-9a62-02fe0d8378a6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3a536825-f797-5b13-eea9-31d0843ea87c" executionId="25f8fdbc-6a50-45ab-8265-68ba0432450f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a552076c-7816-66b4-a8a6-be2e0ce87faf" executionId="e099f59b-15c6-4fd8-9750-c25adbf3a882" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a358777e-27ef-72d9-8736-8a8a6fea1c2e" executionId="2340d35e-0bca-41a6-afa5-a706823cf0e5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3d80657b-ef74-916e-5e4d-8dc83f15e0e0" executionId="6899fc56-a277-4273-9cde-25fa2e9c9705" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a766408a-c612-36fe-25aa-5a79623e6e7f" executionId="7b596d60-7dbb-4f2c-8860-5d5b09f7a64b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="007776fe-6211-d8c3-3b01-1b3173771aab" executionId="4616d371-af8a-488e-9449-dcbfaa76c0ac" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b2f86c31-de4c-d6f1-a555-698bd784aa8e" executionId="2380fbb3-77ae-4e24-8b3a-9c2fad2a07c9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8c9a7bbd-a916-ab78-bb95-9fe943704590" executionId="6814427e-a7ce-4b44-b596-4e8fe239d8ff" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="959fcbcf-f011-338f-fc11-9450dff838bf" executionId="19f59876-2cad-4d5f-8206-21e61bd435c5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="21" executed="21" passed="21" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.34)
+[xUnit.net 00:00:00.11]   Discovering: Ksd.P0.Tests
+[xUnit.net 00:00:00.18]   Discovered:  Ksd.P0.Tests
+[xUnit.net 00:00:00.18]   Starting:    Ksd.P0.Tests
+[xUnit.net 00:00:00.34]   Finished:    Ksd.P0.Tests
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

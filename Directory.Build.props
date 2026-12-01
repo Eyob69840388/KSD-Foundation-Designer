@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <Company>Kin Architecture and Engineering</Company>
+    <Product>KSD Foundation Designer</Product>
+    <Version>0.0.1-p0-01</Version>
+  </PropertyGroup>
+</Project>

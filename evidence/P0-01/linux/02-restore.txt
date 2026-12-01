@@ -1,0 +1,10 @@
+$ dotnet restore KSD.FoundationDesigner.sln
+  Determining projects to restore...
+  Restored /home/user/ksd-foundation-designer/src/Ksd.Application/Ksd.Application.csproj (in 2.05 sec).
+  Restored /home/user/ksd-foundation-designer/src/Ksd.Abstractions/Ksd.Abstractions.csproj (in 4 ms).
+  Restored /home/user/ksd-foundation-designer/src/Ksd.Infrastructure.Local/Ksd.Infrastructure.Local.csproj (in 2 ms).
+  Restored /home/user/ksd-foundation-designer/src/Ksd.Infrastructure.Fake/Ksd.Infrastructure.Fake.csproj (in 2 ms).
+  Restored /home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/Ksd.P0.Tests.csproj (in 6.33 sec).
+  Restored /home/user/ksd-foundation-designer/src/Ksd.Infrastructure.Etabs/Ksd.Infrastructure.Etabs.csproj (in 6.68 sec).
+  Restored /home/user/ksd-foundation-designer/tools/Ksd.P0.Smoke/Ksd.P0.Smoke.csproj (in 6.68 sec).
+exit=0

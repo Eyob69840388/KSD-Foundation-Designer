@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Read-only ETABS source adapter (FD-02 ARC-01/ARC-03).
+
+    The CSI API assembly is proprietary and is NOT committed. Build on the Windows test PC with:
+      dotnet build -c Release -p:EtabsApiDll="C:\Program Files\Computers and Structures\ETABS 22\ETABSv1.dll"
+    Without EtabsApiDll the project compiles a stub whose every call returns BLOCKED.
+
+    Runtime and bitness are NOT fixed here (FD-02 §1: decided after the CSI compatibility spike).
+    Default: net48 x64. The operator may test the alternative with -p:TargetFramework=net8.0-windows.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>Ksd.Infrastructure.Etabs</RootNamespace>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(EtabsApiDll)' != '' And Exists('$(EtabsApiDll)')">
+    <DefineConstants>$(DefineConstants);KSD_ETABS_API</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(EtabsApiDll)' != '' And Exists('$(EtabsApiDll)')">
+    <Reference Include="ETABSv1">
+      <HintPath>$(EtabsApiDll)</HintPath>
+      <!-- Do not copy the CSI assembly; it must load from the ETABS installation. -->
+      <Private>false</Private>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Ksd.Abstractions\Ksd.Abstractions.csproj" />
+  </ItemGroup>
+
+  <Target Name="ReportEtabsApiMode" BeforeTargets="CoreCompile">
+    <Message Importance="high" Condition="'$(EtabsApiDll)' == '' Or !Exists('$(EtabsApiDll)')"
+             Text="Ksd.Infrastructure.Etabs: EtabsApiDll not supplied or not found - compiling BLOCKED stub (no ETABS API)." />
+    <Message Importance="high" Condition="'$(EtabsApiDll)' != '' And Exists('$(EtabsApiDll)')"
+             Text="Ksd.Infrastructure.Etabs: compiling against $(EtabsApiDll)." />
+  </Target>
+</Project>

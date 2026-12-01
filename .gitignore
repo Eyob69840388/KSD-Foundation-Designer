@@ -1,0 +1,10 @@
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+# never commit ETABS models or CSI binaries
+*.EDB
+*.edb
+ETABSv1.dll
+CSiAPIv1.dll

@@ -1,0 +1,41 @@
+$ dotnet test tests/Ksd.P0.Tests -c Release --no-build --logger "trx;LogFileName=P0-01-tests.trx" --logger "console;verbosity=normal"
+Test run for /home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll (.NETCoreApp,Version=v8.0)
+Microsoft (R) Test Execution Command Line Tool Version 17.8.1 (x64)
+Copyright (c) Microsoft Corporation.  All rights reserved.
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.34)
+[xUnit.net 00:00:00.11]   Discovering: Ksd.P0.Tests
+[xUnit.net 00:00:00.18]   Discovered:  Ksd.P0.Tests
+[xUnit.net 00:00:00.18]   Starting:    Ksd.P0.Tests
+  Passed Ksd.P0.Tests.FingerprintTests.File_open_for_writing_by_another_handle_can_still_be_hashed [11 ms]
+  Passed Ksd.P0.Tests.CoreDependencyAuditTests.Operation_result_failure_requires_diagnostic_and_scope [11 ms]
+  Passed Ksd.P0.Tests.FingerprintTests.Missing_file_is_a_typed_failure [1 ms]
+  Passed Ksd.P0.Tests.CoreDependencyAuditTests.Core_assemblies_do_not_reference_csi(typeInAssembly: typeof(Ksd.Abstractions.OperationResult<>)) [3 ms]
+  Passed Ksd.P0.Tests.CoreDependencyAuditTests.Core_assemblies_do_not_reference_csi(typeInAssembly: typeof(Ksd.Application.SourceProtectionCheck)) [4 ms]
+  Passed Ksd.P0.Tests.FingerprintTests.Sha256_matches_known_vector [9 ms]
+  Passed Ksd.P0.Tests.CoreDependencyAuditTests.Core_project_files_do_not_reference_csi_or_ui [13 ms]
+  Passed Ksd.P0.Tests.ForbiddenEtabsApiAuditTests.Audit_detects_a_planted_violation [12 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Evidence_json_contains_verdict_and_hashes [51 ms]
+  Passed Ksd.P0.Tests.ForbiddenEtabsApiAuditTests.Etabs_facing_code_contains_no_mutating_api_calls [8 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Unchanged_fixture_and_state_passes [6 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Modified_fixture_file_fails [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Path_comparison_is_case_and_separator_insensitive [< 1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Wrong_model_attached_is_blocked_without_second_read [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Identify_api_failure_is_blocked_and_surfaces_return_code [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Lock_state_change_fails [< 1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Unsaved_model_is_blocked [< 1 ms]
+[xUnit.net 00:00:00.34]   Finished:    Ksd.P0.Tests
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Display_units_change_fails [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Missing_fixture_is_blocked_before_attach [< 1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Attach_failure_is_blocked [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Process_started_or_terminated_during_check_fails [2 ms]
+Results File: /home/user/ksd-foundation-designer/evidence/P0-01/linux/P0-01-tests.trx
+
+Test Run Successful.
+Total tests: 21
+     Passed: 21
+ Total time: 0.9132 Seconds
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+exit=0

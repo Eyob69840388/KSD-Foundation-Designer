@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Engineering-free contracts. Must never reference CSI/ETABS, UI, filesystem or database
+       assemblies (FD-02 ARC-01; FD-04 T42). netstandard2.0 so that both a .NET Framework 4.8
+       and a .NET 8 ETABS adapter can consume it; the runtime is chosen after the CSI spike. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>Ksd.Abstractions</RootNamespace>
+  </PropertyGroup>
+</Project>

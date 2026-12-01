@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Fake adapter for contract tests without ETABS (FD-04 T42). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>Ksd.Infrastructure.Fake</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ksd.Abstractions\Ksd.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

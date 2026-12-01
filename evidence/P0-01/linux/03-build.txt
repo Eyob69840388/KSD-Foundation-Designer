@@ -1,0 +1,17 @@
+$ dotnet build KSD.FoundationDesigner.sln -c Release --no-restore
+MSBuild version 17.8.64+8859a167a for .NET
+  Ksd.Abstractions -> /home/user/ksd-foundation-designer/src/Ksd.Abstractions/bin/Release/netstandard2.0/Ksd.Abstractions.dll
+  Ksd.Infrastructure.Fake -> /home/user/ksd-foundation-designer/src/Ksd.Infrastructure.Fake/bin/Release/netstandard2.0/Ksd.Infrastructure.Fake.dll
+  Ksd.Infrastructure.Local -> /home/user/ksd-foundation-designer/src/Ksd.Infrastructure.Local/bin/Release/netstandard2.0/Ksd.Infrastructure.Local.dll
+  Ksd.Application -> /home/user/ksd-foundation-designer/src/Ksd.Application/bin/Release/netstandard2.0/Ksd.Application.dll
+  Ksd.Infrastructure.Etabs: EtabsApiDll not supplied or not found - compiling BLOCKED stub (no ETABS API).
+  Ksd.Infrastructure.Etabs -> /home/user/ksd-foundation-designer/src/Ksd.Infrastructure.Etabs/bin/Release/net48/Ksd.Infrastructure.Etabs.dll
+  Ksd.P0.Smoke -> /home/user/ksd-foundation-designer/tools/Ksd.P0.Smoke/bin/Release/net48/Ksd.P0.Smoke.exe
+  Ksd.P0.Tests -> /home/user/ksd-foundation-designer/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:05.04
+exit=0

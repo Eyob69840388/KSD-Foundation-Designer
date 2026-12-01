@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    P0-01 live smoke test (Windows test PC only). Read-only attach to an operator-started ETABS
+    instance with a DISPOSABLE analysed fixture open; records identity, hashes and process ownership.
+    Build:  dotnet build tools/Ksd.P0.Smoke -c Release -p:EtabsApiDll="<path to ETABSv1.dll>"
+    Run:    Ksd.P0.Smoke.exe - -fixture "D:\KSD-P0\fixture\P0-01-fixture.EDB" - -out "D:\KSD-P0\evidence"
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>Ksd.P0.Smoke</RootNamespace>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Ksd.Abstractions\Ksd.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Ksd.Application\Ksd.Application.csproj" />
+    <ProjectReference Include="..\..\src\Ksd.Infrastructure.Local\Ksd.Infrastructure.Local.csproj" />
+    <ProjectReference Include="..\..\src\Ksd.Infrastructure.Etabs\Ksd.Infrastructure.Etabs.csproj" />
+  </ItemGroup>
+</Project>
