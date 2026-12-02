@@ -190,6 +190,30 @@ namespace Ksd.Domain.CodeProfiles
         }
     }
 
+    /// <summary>
+    /// Definition of an engineering check (PM review #6 item 8): its ID, governing clause reference and the
+    /// code-profile parameters it REQUIRES. Required parameters come from the definition, never from an
+    /// optional caller-supplied list. An empty list must be declared explicitly (a check with no code
+    /// parameter, e.g. pure equilibrium).
+    /// </summary>
+    public sealed class CheckDefinition
+    {
+        public CheckDefinition(string checkId, string clauseRef, IReadOnlyList<string> requiredParameterIds)
+        {
+            if (string.IsNullOrWhiteSpace(checkId)) throw new ArgumentException("Check ID required.", nameof(checkId));
+            if (string.IsNullOrWhiteSpace(clauseRef)) throw new ArgumentException("Clause reference required.", nameof(clauseRef));
+            if (requiredParameterIds == null) throw new ArgumentNullException(nameof(requiredParameterIds));
+            if (requiredParameterIds.Any(string.IsNullOrWhiteSpace)) throw new ArgumentException("Blank parameter ID.", nameof(requiredParameterIds));
+            CheckId = checkId;
+            ClauseRef = clauseRef;
+            RequiredParameterIds = requiredParameterIds.Distinct(StringComparer.Ordinal).ToArray();
+        }
+
+        public string CheckId { get; }
+        public string ClauseRef { get; }
+        public IReadOnlyList<string> RequiredParameterIds { get; }
+    }
+
     /// <summary>Result of applying the profile gate to an engineering check.</summary>
     public sealed class GatedCheckResult
     {
@@ -218,11 +242,23 @@ namespace Ksd.Domain.CodeProfiles
     /// </summary>
     public static class ProfileGate
     {
-        public static GatedCheckResult Apply(CheckResult check, CodeProfile profile, IEnumerable<string> requiredParameterIds)
+        /// <summary>
+        /// Gate a computed check using the parameters REQUIRED BY ITS DEFINITION. The result's check ID must
+        /// match the definition (a result cannot be gated against another check's requirements).
+        /// </summary>
+        public static GatedCheckResult Apply(CheckDefinition definition, CheckResult check, CodeProfile profile)
         {
+            if (definition == null) throw new ArgumentNullException(nameof(definition));
             if (check == null) throw new ArgumentNullException(nameof(check));
+            if (!string.Equals(definition.CheckId, check.CheckId, StringComparison.Ordinal))
+                throw new ArgumentException($"Result '{check.CheckId}' does not belong to check definition '{definition.CheckId}'.");
+            return Apply(check, profile, definition.RequiredParameterIds);
+        }
+
+        private static GatedCheckResult Apply(CheckResult check, CodeProfile profile, IEnumerable<string> requiredParameterIds)
+        {
             if (profile == null) throw new ArgumentNullException(nameof(profile));
-            var ids = requiredParameterIds?.Distinct().ToArray() ?? throw new ArgumentNullException(nameof(requiredParameterIds));
+            var ids = requiredParameterIds.Distinct().ToArray();
             var missing = ids.Where(i => !profile.Contains(i)).ToArray();
             var unresolved = ids.Where(profile.Contains).Where(i => profile.Get(i).Resolution == ParameterResolution.Unresolved)
                 .Concat(missing).ToArray();

@@ -51,6 +51,26 @@ namespace Ksd.Persistence
         public string Basis { get; set; } = "";
         public string Reason { get; set; } = "";
         public string ClauseRef { get; set; } = "";
+        /// <summary>Status computed before the profile gate (traceability); the stored <see cref="Status"/> is the gated status.</summary>
+        public string? ComputedStatus { get; set; }
+        public string RequiredParameters { get; set; } = "";
+        public string UnresolvedParameters { get; set; } = "";
+        public string ProvisionalParameters { get; set; } = "";
+    }
+
+    /// <summary>Compliance as recorded by gated check statuses; separate from revision approval.</summary>
+    public sealed class ComplianceSummary
+    {
+        public string RevisionId { get; set; } = "";
+        public bool RevisionApproved { get; set; }
+        public int Total { get; set; }
+        public int Pass { get; set; }
+        public int Fail { get; set; }
+        public int Blocked { get; set; }
+        public int NotVerified { get; set; }
+        public int NotApplicable { get; set; }
+        public bool AllChecksPass { get; set; }
+        public string Note { get; set; } = "";
     }
 
     /// <summary>Full trace of a stored result back to its inputs, code profile and engine (FD-02 §3; SRS-12/13).</summary>
@@ -128,9 +148,54 @@ CREATE TRIGGER revision_snapshot_same_project BEFORE INSERT ON design_revision
   WHEN (SELECT project_id FROM source_snapshot WHERE id = NEW.snapshot_id) IS NOT NEW.project_id
   BEGIN SELECT RAISE(ABORT, 'snapshot must belong to the same project'); END;
 "),
+            new Migration(2, "current-input pointer, anti-replace guards, gated result columns", @"
+CREATE TABLE input_state (
+  project_id TEXT NOT NULL REFERENCES project(id), kind TEXT NOT NULL,
+  snapshot_id TEXT NOT NULL REFERENCES source_snapshot(id), updated_utc TEXT NOT NULL,
+  PRIMARY KEY (project_id, kind));
+CREATE TABLE input_state_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, project_id TEXT NOT NULL REFERENCES project(id), kind TEXT NOT NULL,
+  snapshot_id TEXT NOT NULL REFERENCES source_snapshot(id), recorded_utc TEXT NOT NULL);
+CREATE TRIGGER input_history_no_update BEFORE UPDATE ON input_state_history BEGIN SELECT RAISE(ABORT, 'input_state_history is append-only'); END;
+CREATE TRIGGER input_history_no_delete BEFORE DELETE ON input_state_history BEGIN SELECT RAISE(ABORT, 'input_state_history is append-only'); END;
+
+CREATE UNIQUE INDEX check_result_unique_check ON check_result(revision_id, check_id);
+ALTER TABLE check_result ADD COLUMN computed_status TEXT
+  CHECK (computed_status IS NULL OR computed_status IN ('PASS','FAIL','BLOCKED','NOT VERIFIED','NOT APPLICABLE'));
+ALTER TABLE check_result ADD COLUMN required_parameters TEXT NOT NULL DEFAULT '';
+ALTER TABLE check_result ADD COLUMN unresolved_parameters TEXT NOT NULL DEFAULT '';
+ALTER TABLE check_result ADD COLUMN provisional_parameters TEXT NOT NULL DEFAULT '';
+
+-- INSERT OR REPLACE resolves a conflict by deleting the old row WITHOUT firing DELETE triggers
+-- (unless recursive_triggers is on). BEFORE INSERT guards abort any insert that would collide with an
+-- existing immutable row, so REPLACE cannot overwrite history on any connection.
+CREATE TRIGGER snapshot_no_replace BEFORE INSERT ON source_snapshot
+  WHEN EXISTS (SELECT 1 FROM source_snapshot WHERE id = NEW.id OR (project_id = NEW.project_id AND kind = NEW.kind AND sha256 = NEW.sha256))
+  BEGIN SELECT RAISE(ABORT, 'source_snapshot is immutable (replace refused)'); END;
+CREATE TRIGGER profile_no_replace BEFORE INSERT ON code_profile
+  WHEN EXISTS (SELECT 1 FROM code_profile WHERE hash = NEW.hash OR (profile_id = NEW.profile_id AND version = NEW.version))
+  BEGIN SELECT RAISE(ABORT, 'code_profile is immutable (replace refused)'); END;
+CREATE TRIGGER revision_no_replace BEFORE INSERT ON design_revision
+  WHEN EXISTS (SELECT 1 FROM design_revision WHERE id = NEW.id)
+  BEGIN SELECT RAISE(ABORT, 'design revisions cannot be replaced'); END;
+CREATE TRIGGER result_no_replace BEFORE INSERT ON check_result
+  WHEN EXISTS (SELECT 1 FROM check_result WHERE id = NEW.id OR (revision_id = NEW.revision_id AND check_id = NEW.check_id))
+  BEGIN SELECT RAISE(ABORT, 'check_result is immutable (replace refused)'); END;
+CREATE TRIGGER input_history_no_replace BEFORE INSERT ON input_state_history
+  WHEN EXISTS (SELECT 1 FROM input_state_history WHERE id = NEW.id)
+  BEGIN SELECT RAISE(ABORT, 'input_state_history is append-only'); END;
+"),
         };
 
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
+
+        /// <summary>
+        /// Meaning of revision approval: the engineer has approved the revision RECORD (inputs, profile,
+        /// engine and stored results as a set). It does NOT assert engineering compliance; compliance is
+        /// read from the gated check statuses (<see cref="GetComplianceSummary"/>).
+        /// </summary>
+        public const string ApprovalMeaning =
+            "Revision approval records the engineer's approval of the stored revision record. It does not mean that the engineering checks passed; see the gated check statuses.";
         private readonly SqliteConnection _cn;
 
         /// <summary>Opens (or creates) the database and applies pending migrations.</summary>
@@ -139,6 +204,7 @@ CREATE TRIGGER revision_snapshot_same_project BEFORE INSERT ON design_revision
             _cn = new SqliteConnection(connectionString);
             _cn.Open();
             Exec("PRAGMA foreign_keys = ON;");
+            Exec("PRAGMA recursive_triggers = ON;");   // defence in depth: REPLACE deletions fire DELETE triggers
             Migrate(migrations ?? Migrations);
         }
 
@@ -196,21 +262,54 @@ CREATE TRIGGER revision_snapshot_same_project BEFORE INSERT ON design_revision
         {
             if (payload == null) throw new ArgumentNullException(nameof(payload));
             var sha = Sha256(payload);
-            var existing = Scalar("SELECT id FROM source_snapshot WHERE project_id=$p AND kind=$k AND sha256=$s", null,
-                ("$p", projectId), ("$k", kind), ("$s", sha)) as string;
-            if (existing != null) return new SnapshotInfo(existing, sha, false);
-            var id = Guid.NewGuid().ToString("N");
-            Exec("INSERT INTO source_snapshot(id, project_id, kind, payload, sha256, created_utc) VALUES ($id,$p,$k,$pl,$s,$t)", null,
-                ("$id", id), ("$p", projectId), ("$k", kind), ("$pl", payload), ("$s", sha), ("$t", Now()));
-            return new SnapshotInfo(id, sha, true);
+            using (var tx = _cn.BeginTransaction())
+            {
+                var existing = Scalar("SELECT id FROM source_snapshot WHERE project_id=$p AND kind=$k AND sha256=$s", tx,
+                    ("$p", projectId), ("$k", kind), ("$s", sha)) as string;
+                bool isNew = existing == null;
+                var id = existing ?? Guid.NewGuid().ToString("N");
+                if (isNew)
+                    Exec("INSERT INTO source_snapshot(id, project_id, kind, payload, sha256, created_utc) VALUES ($id,$p,$k,$pl,$s,$t)", tx,
+                        ("$id", id), ("$p", projectId), ("$k", kind), ("$pl", payload), ("$s", sha), ("$t", Now()));
+                // Current input state: a mutable pointer to the (immutable, deduplicated) snapshot, plus an
+                // append-only history. A -> B -> A therefore re-points to A's existing snapshot (PM review #6 item 6).
+                var current = Scalar("SELECT snapshot_id FROM input_state WHERE project_id=$p AND kind=$k", tx, ("$p", projectId), ("$k", kind)) as string;
+                if (!string.Equals(current, id, StringComparison.Ordinal))
+                {
+                    Exec("INSERT INTO input_state(project_id, kind, snapshot_id, updated_utc) VALUES ($p,$k,$id,$t) " +
+                         "ON CONFLICT(project_id, kind) DO UPDATE SET snapshot_id = excluded.snapshot_id, updated_utc = excluded.updated_utc", tx,
+                        ("$p", projectId), ("$k", kind), ("$id", id), ("$t", Now()));
+                    Exec("INSERT INTO input_state_history(project_id, kind, snapshot_id, recorded_utc) VALUES ($p,$k,$id,$t)", tx,
+                        ("$p", projectId), ("$k", kind), ("$id", id), ("$t", Now()));
+                }
+                tx.Commit();
+                return new SnapshotInfo(id, sha, isNew);
+            }
         }
 
-        /// <summary>Change detection: true when the payload differs from the latest snapshot of that kind (or none exists).</summary>
+        /// <summary>Change detection against the CURRENT input state (not the newest stored snapshot).</summary>
         public bool HasChanged(string projectId, string kind, string payload)
         {
-            var latest = Scalar("SELECT sha256 FROM source_snapshot WHERE project_id=$p AND kind=$k ORDER BY created_utc DESC, rowid DESC LIMIT 1", null,
-                ("$p", projectId), ("$k", kind)) as string;
-            return latest == null || !string.Equals(latest, Sha256(payload), StringComparison.Ordinal);
+            var currentSha = Scalar("SELECT ss.sha256 FROM input_state st JOIN source_snapshot ss ON ss.id = st.snapshot_id " +
+                                    "WHERE st.project_id=$p AND st.kind=$k", null, ("$p", projectId), ("$k", kind)) as string;
+            return currentSha == null || !string.Equals(currentSha, Sha256(payload), StringComparison.Ordinal);
+        }
+
+        /// <summary>Snapshot currently representing the input of that kind, or null.</summary>
+        public string? GetCurrentSnapshotId(string projectId, string kind) =>
+            Scalar("SELECT snapshot_id FROM input_state WHERE project_id=$p AND kind=$k", null, ("$p", projectId), ("$k", kind)) as string;
+
+        /// <summary>Ordered history of input states (snapshot IDs), oldest first.</summary>
+        public IReadOnlyList<string> GetInputHistory(string projectId, string kind)
+        {
+            var list = new List<string>();
+            using (var c = Cmd("SELECT snapshot_id FROM input_state_history WHERE project_id=$p AND kind=$k ORDER BY id"))
+            {
+                c.Parameters.AddWithValue("$p", projectId);
+                c.Parameters.AddWithValue("$k", kind);
+                using (var r = c.ExecuteReader()) while (r.Read()) list.Add(r.GetString(0));
+            }
+            return list;
         }
 
         public string GetSnapshotPayload(string snapshotId, out string sha256)
@@ -252,37 +351,41 @@ CREATE TRIGGER revision_snapshot_same_project BEFORE INSERT ON design_revision
             return id;
         }
 
-        /// <summary>Adds results to a Draft revision in ONE transaction: all rows or none.</summary>
-        public void AddResults(string revisionId, IEnumerable<(CheckResult Result, string ClauseRef)> results)
+        /// <summary>
+        /// Stores check results for a Draft revision in ONE transaction (all rows or none). Every result is
+        /// passed through <see cref="ProfileGate"/> with the parameters REQUIRED BY ITS CHECK DEFINITION and
+        /// the revision's own code profile (hash must match), so an unsupported final PASS cannot be
+        /// persisted: the stored status is the gated status; the computed status is kept for traceability.
+        /// </summary>
+        public void AddResults(string revisionId, CodeProfile profile, IEnumerable<(CheckDefinition Definition, CheckResult Result)> results)
         {
+            if (profile == null) throw new ArgumentNullException(nameof(profile));
             if (results == null) throw new ArgumentNullException(nameof(results));
+            var rev = GetRevision(revisionId);
+            if (!string.Equals(rev.ProfileHash, profile.Hash, StringComparison.Ordinal))
+                throw new InvalidOperationException($"Profile {profile.ProfileId} {profile.Version} ({profile.Hash}) is not the code profile of revision {revisionId} ({rev.ProfileHash}).");
+            var rows = results.Select(x => (x.Definition, x.Result, Gated: ProfileGate.Apply(x.Definition, x.Result, profile))).ToList();
             using (var tx = _cn.BeginTransaction())
             {
-                foreach (var (res, clause) in results)
+                foreach (var (def, res, g) in rows)
                 {
-                    Exec("INSERT INTO check_result(revision_id, check_id, status, utilization, basis, reason, clause_ref, created_utc) " +
-                         "VALUES ($r,$c,$s,$u,$b,$re,$cl,$t)", tx,
-                        ("$r", revisionId), ("$c", res.CheckId), ("$s", StatusText.Of(res.Status)),
+                    Exec("INSERT INTO check_result(revision_id, check_id, status, utilization, basis, reason, clause_ref, created_utc, " +
+                         "computed_status, required_parameters, unresolved_parameters, provisional_parameters) " +
+                         "VALUES ($r,$c,$s,$u,$b,$re,$cl,$t,$cs,$rq,$ur,$pv)", tx,
+                        ("$r", revisionId), ("$c", def.CheckId), ("$s", StatusText.Of(g.Status)),
                         ("$u", res.Utilization.HasValue ? (object)res.Utilization.Value.Value : DBNull.Value),
-                        ("$b", res.Basis.ToString()), ("$re", res.Reason), ("$cl", clause ?? ""), ("$t", Now()));
+                        ("$b", res.Basis.ToString()), ("$re", g.Reason), ("$cl", def.ClauseRef), ("$t", Now()),
+                        ("$cs", StatusText.Of(res.Status)), ("$rq", string.Join(",", def.RequiredParameterIds)),
+                        ("$ur", string.Join(",", g.UnresolvedParameters)), ("$pv", string.Join(",", g.ProvisionalParameters)));
                 }
                 tx.Commit();
             }
         }
 
-        /// <summary>Raw insert used to prove database-level constraints (tests); still transactional.</summary>
-        public void AddRawResults(string revisionId, IEnumerable<(string CheckId, string Status, double? U)> rows)
-        {
-            using (var tx = _cn.BeginTransaction())
-            {
-                foreach (var (id, status, u) in rows)
-                    Exec("INSERT INTO check_result(revision_id, check_id, status, utilization, basis, reason, clause_ref, created_utc) " +
-                         "VALUES ($r,$c,$s,$u,'Final','raw','',$t)", tx,
-                        ("$r", revisionId), ("$c", id), ("$s", status), ("$u", u.HasValue ? (object)u.Value : DBNull.Value), ("$t", Now()));
-                tx.Commit();
-            }
-        }
-
+        /// <summary>
+        /// Approves the revision RECORD (Draft → Approved). See <see cref="ApprovalMeaning"/>: approval does not
+        /// assert engineering compliance and does not change any stored check status.
+        /// </summary>
         public void Approve(string revisionId, string engineer)
         {
             if (string.IsNullOrWhiteSpace(engineer)) throw new ArgumentException("Approving engineer required.", nameof(engineer));
@@ -321,10 +424,32 @@ CREATE TRIGGER revision_snapshot_same_project BEFORE INSERT ON design_revision
             return ids.Select(GetRevision).ToArray();
         }
 
+        /// <summary>
+        /// Engineering compliance as recorded by the gated check statuses, independent of approval.
+        /// <see cref="ComplianceSummary.AllChecksPass"/> is true only when at least one result exists and
+        /// every result is PASS or documented NOT APPLICABLE.
+        /// </summary>
+        public ComplianceSummary GetComplianceSummary(string revisionId)
+        {
+            var rev = GetRevision(revisionId);
+            var results = GetResults(revisionId);
+            int Count(string st) => results.Count(r => r.Status == st);
+            return new ComplianceSummary
+            {
+                RevisionId = revisionId,
+                RevisionApproved = rev.Status == "Approved",
+                Total = results.Count,
+                Pass = Count("PASS"), Fail = Count("FAIL"), Blocked = Count("BLOCKED"),
+                NotVerified = Count("NOT VERIFIED"), NotApplicable = Count("NOT APPLICABLE"),
+                AllChecksPass = results.Count > 0 && results.All(r => r.Status == "PASS" || r.Status == "NOT APPLICABLE"),
+                Note = ApprovalMeaning,
+            };
+        }
+
         public IReadOnlyList<StoredResult> GetResults(string revisionId)
         {
             var list = new List<StoredResult>();
-            using (var c = Cmd("SELECT id, revision_id, check_id, status, utilization, basis, reason, clause_ref FROM check_result WHERE revision_id=$r ORDER BY id"))
+            using (var c = Cmd("SELECT id, revision_id, check_id, status, utilization, basis, reason, clause_ref, computed_status, required_parameters, unresolved_parameters, provisional_parameters FROM check_result WHERE revision_id=$r ORDER BY id"))
             {
                 c.Parameters.AddWithValue("$r", revisionId);
                 using (var r = c.ExecuteReader())
@@ -334,6 +459,8 @@ CREATE TRIGGER revision_snapshot_same_project BEFORE INSERT ON design_revision
                             Id = r.GetInt64(0), RevisionId = r.GetString(1), CheckId = r.GetString(2), Status = r.GetString(3),
                             Utilization = r.IsDBNull(4) ? (double?)null : r.GetDouble(4), Basis = r.GetString(5),
                             Reason = r.GetString(6), ClauseRef = r.GetString(7),
+                            ComputedStatus = r.IsDBNull(8) ? null : r.GetString(8),
+                            RequiredParameters = r.GetString(9), UnresolvedParameters = r.GetString(10), ProvisionalParameters = r.GetString(11),
                         });
             }
             return list;
@@ -359,9 +486,6 @@ CREATE TRIGGER revision_snapshot_same_project BEFORE INSERT ON design_revision
                 }
             }
         }
-
-        /// <summary>Executes arbitrary SQL (tests use it to prove that triggers reject tampering).</summary>
-        public int ExecuteRaw(string sql) => Exec(sql);
 
         // ------------------------------------------------------------------ helpers
         internal static string Sha256(string text)

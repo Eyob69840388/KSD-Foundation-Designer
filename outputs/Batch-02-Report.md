@@ -109,3 +109,34 @@ Pure and fixture-backed, with no gated assumptions:
 1. **Analytical sizing and contact integration:** weight, backfill and gross/net accounting (FD-03 ETD-02), feeding D5. Net-reference handling only where the geotechnical report basis is supplied.
 2. **RC resistance core:** one-way shear (EC2 §6.2.2) and concentric footing punching search (Eq. 6.47–6.50) as screening checks through `ProfileGate`, against the E05/C04/V08 oracles. Face crushing stays blocked by PD-1.
 3. **Persistence integration:** store D5 and RC results with snapshot and profile traceability.
+
+## 7. Corrections after PM review (Batch 02 @ `09b6042`)
+
+| # | Review item | Correction | Regression tests |
+|---|---|---|---|
+| 1 | D5: guard non-finite intermediates | `Solve` wraps the computation: unit-guard exceptions (`ArithmeticException`, `ArgumentOutOfRangeException`) become **InvalidInput**. Geometry (A, Ix, Iy), coefficients, the linear minimum and the equilibrium scales must be finite and positive, otherwise InvalidInput. Non-finite Newton residuals or moments are treated as rejected steps. A non-finite final recomputation gives **NonConvergence**. | `Review06_D5_Guards.Extreme_finite_inputs_*` (6 cases: overflow and underflow of N/A, plan area, B·L³, partial-contact integrals) |
+| 2 | D5: validity before success | Mathematical validity is returned only when the contact area > 0, 0 < fraction ≤ 1 (round-off allowance 1e-12; reported value capped at 1), and pmax is finite and ≥ 0. Otherwise NonConvergence. | `Every_valid_result_has_positive_area_fraction_in_0_1_and_finite_nonnegative_pmax` (500 random cases, 6 orders of magnitude) |
+| 3 | D5: wording | The production check is described as a **final equilibrium recomputation** on the final polygon (same exact polygon-integral routine), not an independent integrator. The independent quadrature benchmark test is retained unchanged. | existing `Partial_contact_equilibrium_checked_by_independent_quadrature` |
+| 5 | D7: no public raw SQL | `ExecuteRaw` and `AddRawResults` are **removed** from `KsdStore`. Tampering tests use their own separate SQLite connection inside the test project. | `Raw_sql_is_not_part_of_the_production_api` |
+| 6 | D7: A → B → A | Migration 2 adds `input_state` (a mutable pointer to the current, immutable, deduplicated snapshot) and an append-only `input_state_history`. `HasChanged` compares against the **current** state, and `GetCurrentSnapshotId` and `GetInputHistory` are added. | `A_B_A_sequence_tracks_the_current_input_and_keeps_deduplication` |
+| 7 | D7: `INSERT OR REPLACE` | REPLACE deletes conflicting rows **without** firing DELETE triggers by default. Migration 2 adds BEFORE INSERT guards on snapshots, profiles, revisions, results and input history that abort any colliding insert on any connection, plus a unique (revision, check) key. `PRAGMA recursive_triggers = ON` is set on store connections as defence in depth. | `Insert_or_replace_cannot_bypass_immutability` (5 REPLACE attempts, all refused, data unchanged) |
+| 8 | D2/D7: gate on persistence | New `CheckDefinition` (check ID, clause, **required parameter IDs**). `ProfileGate.Apply(definition, result, profile)` is the only public gate, and the caller-list overload is private. `KsdStore.AddResults(revision, profile, (definition, result)…)` verifies the profile hash against the revision, gates every result, and stores the **gated** status plus the computed status and the required, unresolved and provisional parameter lists. A result whose check ID differs from its definition is rejected. | `Persisted_results_pass_through_the_profile_gate_using_definition_requirements`, `Result_must_match_its_definition_and_revision_profile`, `Review06_D2_CheckDefinitions` (3) |
+| 9 | D7: approval ≠ compliance | `KsdStore.ApprovalMeaning` documents that approval records approval of the revision record only. New `GetComplianceSummary(revision)` derives compliance solely from the gated statuses; `AllChecksPass` requires ≥ 1 result, all PASS or documented NOT APPLICABLE. Approval changes no stored status. | `Approval_does_not_imply_engineering_compliance`, `Compliance_requires_at_least_one_result` |
+
+Schema: version **2** via a new migration; migration 1 is unchanged (checksum preserved), and an upgrade from v1 is tested (`Version_1_database_upgrades_to_version_2`).
+
+### Evidence (`evidence/batch-02-corrections/`; `evidence/batch-02/` unchanged)
+
+| Command | Exit code | Result |
+|---|---|---|
+| `dotnet restore KSD.FoundationDesigner.sln` | 0 | restored |
+| `dotnet build KSD.FoundationDesigner.sln -c Release --no-restore --no-incremental` | 0 | **0 warnings, 0 errors** |
+| `dotnet test tests/Ksd.Core.Tests -c Release --no-build` | 0 | **133 passed** (122 + 11 new) |
+| `dotnet test tests/Ksd.Persistence.Tests -c Release --no-build` | 0 | **22 passed** (rewritten to the gated API; 14 → 22) |
+| `dotnet test tests/Ksd.P0.Tests -c Release --no-build` | 0 | **55 passed** |
+
+**Total: 210 passed, 0 failed** (developer-run).
+
+Files changed: `src/Ksd.Engineering/RigidContact.cs`, `src/Ksd.Domain/CodeProfiles.cs`, `src/Ksd.Persistence/KsdStore.cs`, `tests/Ksd.Core.Tests/D2_CodeProfileTests.cs` (definition-based gate), `tests/Ksd.Core.Tests/Review06_RegressionTests.cs` (new), `tests/Ksd.Persistence.Tests/D7_PersistenceTests.cs`, `evidence/batch-02-corrections/*`, and this report.
+
+Gates are unchanged: P0-01 live acceptance is BLOCKED; P0-02 and the next engineering batch have not been started; nothing is merged.

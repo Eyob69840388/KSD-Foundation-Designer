@@ -91,7 +91,12 @@ namespace Ksd.Engineering.Contact
         /// <summary>Linear (uncorrected) minimum corner pressure, reported for transparency; may be negative.</summary>
         public Stress LinearMinCornerPressure { get; internal set; }
         public PlanPoint ResultantLocation { get; internal set; }
-        /// <summary>TOL-T04 equilibrium check of the final pressure field: force residual {∫q−N}; moment residuals {∫xq−Qx, ∫yq−Qy}.</summary>
+        /// <summary>
+        /// Final equilibrium recomputation of the returned pressure field (same exact polygon-integral routine
+        /// as the solver, re-evaluated on the final polygon), checked with TOL-T04: force residual {∫q−N};
+        /// moment residuals {∫xq−Qx, ∫yq−Qy}. It is NOT an independently implemented integration; the
+        /// independent quadrature cross-checks live in the test suite.
+        /// </summary>
         public ComparisonResult? Equilibrium { get; internal set; }
         public int Iterations { get; internal set; }
         public bool IsMathematicallyValid => Status == ContactStatus.FullContact || Status == ContactStatus.PartialContact;
@@ -114,6 +119,21 @@ namespace Ksd.Engineering.Contact
         public static ContactResult Solve(RectangularContactInput input)
         {
             if (input == null) throw new ArgumentNullException(nameof(input));
+            try
+            {
+                return SolveCore(input);
+            }
+            catch (Exception ex) when (ex is ArithmeticException || ex is ArgumentOutOfRangeException)
+            {
+                // Typed-unit guards (overflow / non-finite) raised inside the computation: controlled outcome.
+                return new ContactResult(ContactStatus.InvalidInput, $"Input outside the representable numerical range ({ex.GetType().Name}: {ex.Message}).");
+            }
+        }
+
+        private static bool Fin(double v) => !double.IsNaN(v) && !double.IsInfinity(v);
+
+        private static ContactResult SolveCore(RectangularContactInput input)
+        {
             double L = input.L.Metre, B = input.B.Metre, N = input.N.Kilonewton;
             double Qx = input.Qx.KilonewtonMetre, Qy = input.Qy.KilonewtonMetre;
 
@@ -134,6 +154,12 @@ namespace Ksd.Engineering.Contact
             double A0 = L * B, Iy = B * L * L * L / 12, Ix = L * B * B * B / 12;
             double a = N / A0, bx = Qx / Iy, by = Qy / Ix;
             double linMin = rect.Min(p => a + bx * p.X + by * p.Y);
+            double scaleF0 = N, scaleM0 = N * Math.Max(L, B);
+            if (!Fin(A0) || !Fin(Iy) || !Fin(Ix) || !(A0 > 0) || !(Iy > 0) || !(Ix > 0) || !Fin(a) || !Fin(bx) || !Fin(by)
+                || !Fin(linMin) || !Fin(scaleM0) || !(scaleM0 > 0))
+                return new ContactResult(ContactStatus.InvalidInput,
+                    "Geometry, pressure coefficients or equilibrium scales are not finite and positive for these inputs (extreme magnitudes).")
+                { ResultantLocation = new PlanPoint(ex, ey) };
 
             var result = new ContactResult(ContactStatus.FullContact, "");
             result.ResultantLocation = new PlanPoint(ex, ey);
@@ -155,7 +181,9 @@ namespace Ksd.Engineering.Contact
                         aa * m[2] + bbx * m[4] + bby * m[5] - Qy,
                     };
                     J = new[,] { { m[0], m[1], m[2] }, { m[1], m[3], m[4] }, { m[2], m[4], m[5] } };
-                    return Math.Max(Math.Abs(r[0]) / scaleF, Math.Max(Math.Abs(r[1]), Math.Abs(r[2])) / scaleM);
+                    if (!m.All(Fin) || !r.All(Fin)) return double.PositiveInfinity;   // non-finite intermediate: rejected step
+                    double nrm = Math.Max(Math.Abs(r[0]) / scaleF, Math.Max(Math.Abs(r[1]), Math.Abs(r[2])) / scaleM);
+                    return Fin(nrm) ? nrm : double.PositiveInfinity;
                 }
 
                 double tolT04 = ToleranceRegistry.Get("TOL-T04").Value;
@@ -180,7 +208,7 @@ namespace Ksd.Engineering.Contact
                     if (norm <= tolT04 * 1e-6) { converged = true; break; }      // converge well inside TOL-T04 (internal target 1e-12)
                 }
                 // Stopping above the internal target is acceptable when the residual already meets TOL-T04:
-                // the independent final equilibrium check below decides.
+                // the final equilibrium recomputation below decides.
                 if (!converged && norm <= tolT04) converged = true;
                 if (!converged)
                 {
@@ -192,12 +220,18 @@ namespace Ksd.Engineering.Contact
                 result.Status = ContactStatus.PartialContact;
             }
 
-            // Final field, polygon and verification (independent of the iteration path).
+            // Final field, polygon and equilibrium recomputation (re-evaluated on the final polygon; not an independent integrator).
             var finalPoly = linMin < 0 ? Clip(rect, a, bx, by) : rect.ToList();
             var mm = Moments(finalPoly);
             double fRes = a * mm[0] + bx * mm[1] + by * mm[2] - N;
             double mxRes = a * mm[1] + bx * mm[3] + by * mm[4] - Qx;
             double myRes = a * mm[2] + bx * mm[4] + by * mm[5] - Qy;
+            if (!Fin(a) || !Fin(bx) || !Fin(by) || !mm.All(Fin) || !Fin(fRes) || !Fin(mxRes) || !Fin(myRes))
+            {
+                result.Status = ContactStatus.NonConvergence;
+                result.Detail = "Final pressure field or equilibrium recomputation is not finite.";
+                return result;
+            }
             result.Equilibrium = ToleranceRegistry.CheckResidual("TOL-T04", new[] { fRes }, new[] { mxRes, myRes }, N, Math.Max(L, B));
             if (result.Equilibrium.Outcome != ComparisonOutcome.Within)
             {
@@ -215,13 +249,23 @@ namespace Ksd.Engineering.Contact
                 return result;
             }
 
+            // Output validity (PM review #6): positive area, 0 < fraction ≤ 1 (round-off allowance 1e-12),
+            // finite non-negative maximum pressure; otherwise no mathematically valid result is returned.
+            double fraction = mm[0] / A0;
+            var pmaxAt = finalPoly.OrderByDescending(p => a + bx * p.X + by * p.Y).First();
+            double pmax = a + bx * pmaxAt.X + by * pmaxAt.Y;
+            if (!(mm[0] > 0) || !Fin(fraction) || !(fraction > 0) || fraction > 1 + 1e-12 || !Fin(pmax) || pmax < 0)
+            {
+                result.Status = ContactStatus.NonConvergence;
+                result.Detail = $"Invalid solution geometry (area {mm[0]:G6} m², fraction {fraction:G6}, pmax {pmax:G6} kPa).";
+                return result;
+            }
             result.CoefA = a; result.CoefBx = bx; result.CoefBy = by;
             result.ContactPolygon = Dedupe(finalPoly, 1e-9 * Math.Max(L, B));
             result.ContactArea = Area.SquareMetres(mm[0]);
-            result.ContactFraction = mm[0] / A0;
-            var pmaxAt = finalPoly.OrderByDescending(p => a + bx * p.X + by * p.Y).First();
+            result.ContactFraction = Math.Min(fraction, 1.0);
             result.MaxPressureAt = pmaxAt;
-            result.MaxPressure = Stress.Kilopascals(a + bx * pmaxAt.X + by * pmaxAt.Y);
+            result.MaxPressure = Stress.Kilopascals(pmax);
             result.MinPressure = Stress.Kilopascals(linMin < 0 ? 0 : linMin);
             result.Iterations = iterations;
             result.Detail = result.Status == ContactStatus.FullContact

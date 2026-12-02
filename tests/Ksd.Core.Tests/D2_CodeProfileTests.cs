@@ -11,6 +11,9 @@ namespace Ksd.Core.Tests
     {
         private static readonly CodeProfile Seed = EthEc2015.Seed();
 
+        private static GatedCheckResult Gate(CheckResult r, CodeProfile p, params string[] required) =>
+            ProfileGate.Apply(new CheckDefinition(r.CheckId, "test clause", required), r, p);
+
         [Fact]
         public void Pending_decisions_are_preserved_and_never_activated()
         {
@@ -90,7 +93,7 @@ namespace Ksd.Core.Tests
         public void Pass_with_unresolved_mandatory_parameter_is_blocked()
         {
             var pass = CheckResult.Evaluate("PUNCH-FACE", 2.0, 4.0);
-            var g = ProfileGate.Apply(pass, Seed, new[] { "P03", "P10" });
+            var g = Gate(pass, Seed, "P03", "P10");
             Assert.Equal(CheckStatus.Blocked, g.Status);
             Assert.Equal(CheckStatus.Pass, g.Underlying.Status);          // computed result retained
             Assert.Contains("P10", g.UnresolvedParameters);
@@ -101,7 +104,7 @@ namespace Ksd.Core.Tests
         public void Fail_with_unresolved_parameter_is_blocked_not_final_fail()
         {
             var fail = CheckResult.Evaluate("PUNCH-FACE", 4.0, 3.5904, CheckBasis.Screening);
-            var g = ProfileGate.Apply(fail, Seed, new[] { "P10" });
+            var g = Gate(fail, Seed, "P10");
             Assert.Equal(CheckStatus.Blocked, g.Status);
             Assert.Equal(CheckStatus.Fail, g.Underlying.Status);
         }
@@ -109,7 +112,7 @@ namespace Ksd.Core.Tests
         [Fact]
         public void Pass_with_provisional_parameters_is_not_verified()
         {
-            var g = ProfileGate.Apply(CheckResult.Evaluate("SHEAR", 100, 200), Seed, new[] { "P03", "P07", "P08" });
+            var g = Gate(CheckResult.Evaluate("SHEAR", 100, 200), Seed, "P03", "P07", "P08");
             Assert.Equal(CheckStatus.NotVerified, g.Status);
             Assert.Equal(new[] { "P03", "P07", "P08" }, g.ProvisionalParameters);
         }
@@ -118,21 +121,21 @@ namespace Ksd.Core.Tests
         public void Unconfirmed_parameter_blocks_final_pass_until_confirmed()
         {
             var check = CheckResult.Evaluate("COVER", 50, 60);
-            Assert.Equal(CheckStatus.NotVerified, ProfileGate.Apply(check, Seed, new[] { "P17" }).Status);
+            Assert.Equal(CheckStatus.NotVerified, Gate(check, Seed, "P17").Status);
             var confirmed = Seed.Confirm("P17", new EngineerConfirmation("PO", DateTime.UtcNow, "confirmed"), "0.1.1");
-            Assert.Equal(CheckStatus.Pass, ProfileGate.Apply(check, confirmed, new[] { "P17" }).Status);
+            Assert.Equal(CheckStatus.Pass, Gate(check, confirmed, "P17").Status);
         }
 
         [Fact]
         public void Only_resolved_parameters_allow_final_pass()
         {
-            Assert.Equal(CheckStatus.Pass, ProfileGate.Apply(CheckResult.Evaluate("X", 1, 2), Seed, new[] { "P05" }).Status);
+            Assert.Equal(CheckStatus.Pass, Gate(CheckResult.Evaluate("X", 1, 2), Seed, "P05").Status);
         }
 
         [Fact]
         public void Unknown_required_parameter_is_unresolved()
         {
-            var g = ProfileGate.Apply(CheckResult.Evaluate("X", 1, 2), Seed, new[] { "P99" });
+            var g = Gate(CheckResult.Evaluate("X", 1, 2), Seed, "P99");
             Assert.Equal(CheckStatus.Blocked, g.Status);
             Assert.Contains("P99", g.UnresolvedParameters);
         }
@@ -141,9 +144,9 @@ namespace Ksd.Core.Tests
         public void Gate_never_upgrades_blocked_or_not_verified_results()
         {
             var nv = CheckResult.Evaluate("X", null, 2);
-            Assert.Equal(CheckStatus.NotVerified, ProfileGate.Apply(nv, Seed, new[] { "P05" }).Status);
+            Assert.Equal(CheckStatus.NotVerified, Gate(nv, Seed, "P05").Status);
             var bl = CheckResult.Evaluate("X", 1, 2, blockedReason: "capability unavailable");
-            Assert.Equal(CheckStatus.Blocked, ProfileGate.Apply(bl, Seed, new[] { "P05" }).Status);
+            Assert.Equal(CheckStatus.Blocked, Gate(bl, Seed, "P05").Status);
         }
     }
 }

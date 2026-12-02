@@ -21,6 +21,22 @@ namespace Ksd.Persistence.Tests
 
         private static readonly CodeProfile Profile = EthEc2015.Seed();
 
+        // Check definitions: required parameters come from the definition (PM review #6 item 8).
+        private static readonly CheckDefinition ShearDef = new CheckDefinition("SHEAR-X", "CES 149 §6.2.2", new[] { "P03", "P07", "P08" });
+        private static readonly CheckDefinition FaceDef = new CheckDefinition("PUNCH-FACE", "CES 149 §6.4.5(3)", new[] { "P03", "P10" });
+        private static readonly CheckDefinition SteelDef = new CheckDefinition("STEEL-GRADE", "Project default", new[] { "P05" });
+
+        /// <summary>Raw SQL on a SEPARATE connection: test-only tampering capability (not part of the production API).</summary>
+        private int Raw(string sql)
+        {
+            using var cn = new SqliteConnection(Cs);
+            cn.Open();
+            using (var p = cn.CreateCommand()) { p.CommandText = "PRAGMA foreign_keys = ON;"; p.ExecuteNonQuery(); }
+            using var c = cn.CreateCommand();
+            c.CommandText = sql;
+            return c.ExecuteNonQuery();
+        }
+
         private (KsdStore Store, string Project, string Snapshot) Setup()
         {
             var s = new KsdStore(Cs);
@@ -36,13 +52,21 @@ namespace Ksd.Persistence.Tests
         {
             using (var s = new KsdStore(Cs)) Assert.Equal(KsdStore.CurrentSchemaVersion, s.SchemaVersion);
             using (var s = new KsdStore(Cs)) Assert.Equal(KsdStore.CurrentSchemaVersion, s.SchemaVersion);
+            Assert.Equal(2, KsdStore.CurrentSchemaVersion);
+        }
+
+        [Fact]
+        public void Version_1_database_upgrades_to_version_2()
+        {
+            using (var s = new KsdStore(Cs, new[] { KsdStore.Migrations[0] })) Assert.Equal(1, s.SchemaVersion);
+            using (var s = new KsdStore(Cs)) Assert.Equal(2, s.SchemaVersion);
         }
 
         [Fact]
         public void Altered_applied_migration_is_detected()
         {
             using (new KsdStore(Cs)) { }
-            var tampered = new[] { new Migration(1, "initial schema", KsdStore.Migrations[0].Sql + "\n-- edited") };
+            var tampered = new[] { new Migration(1, "initial schema", KsdStore.Migrations[0].Sql + "\n-- edited"), KsdStore.Migrations[1] };
             var ex = Assert.Throws<InvalidOperationException>(() => new KsdStore(Cs, tampered));
             Assert.Contains("checksum mismatch", ex.Message);
         }
@@ -50,8 +74,8 @@ namespace Ksd.Persistence.Tests
         [Fact]
         public void Database_newer_than_build_is_rejected()
         {
-            var plus = KsdStore.Migrations.Concat(new[] { new Migration(2, "future", "CREATE TABLE future_table (x INTEGER);") }).ToArray();
-            using (var s = new KsdStore(Cs, plus)) Assert.Equal(2, s.SchemaVersion);
+            var plus = KsdStore.Migrations.Concat(new[] { new Migration(3, "future", "CREATE TABLE future_table (x INTEGER);") }).ToArray();
+            using (var s = new KsdStore(Cs, plus)) Assert.Equal(3, s.SchemaVersion);
             Assert.Throws<InvalidOperationException>(() => new KsdStore(Cs));
         }
 
@@ -59,13 +83,10 @@ namespace Ksd.Persistence.Tests
         public void Failing_migration_rolls_back_completely()
         {
             using (new KsdStore(Cs)) { }
-            var bad = KsdStore.Migrations.Concat(new[] { new Migration(2, "bad", "CREATE TABLE ok_part (x INTEGER); CREATE TABLE project (dup INTEGER);") }).ToArray();
+            var bad = KsdStore.Migrations.Concat(new[] { new Migration(3, "bad", "CREATE TABLE ok_part (x INTEGER); CREATE TABLE project (dup INTEGER);") }).ToArray();
             Assert.ThrowsAny<SqliteException>(() => new KsdStore(Cs, bad));
-            using (var s = new KsdStore(Cs))
-            {
-                Assert.Equal(1, s.SchemaVersion);
-                Assert.Throws<SqliteException>(() => s.ExecuteRaw("INSERT INTO ok_part VALUES (1)"));   // table was rolled back
-            }
+            using (var s = new KsdStore(Cs)) Assert.Equal(2, s.SchemaVersion);
+            Assert.Throws<SqliteException>(() => Raw("INSERT INTO ok_part VALUES (1)"));   // table was rolled back
         }
 
         // ------------------------------------------------------------------ snapshots and change detection
@@ -82,10 +103,27 @@ namespace Ksd.Persistence.Tests
             Assert.False(a2.IsNew);
             Assert.Equal(a1.Id, a2.Id);
             Assert.True(s.HasChanged(p, "actions", "B"));
-            var b = s.AddSnapshot(p, "actions", "B");
-            Assert.NotEqual(a1.Id, b.Id);
             Assert.Equal("A", s.GetSnapshotPayload(a1.Id, out var sha));
             Assert.Equal(a1.Sha256, sha);
+        }
+
+        [Fact]
+        public void A_B_A_sequence_tracks_the_current_input_and_keeps_deduplication()
+        {
+            using var s = new KsdStore(Cs);
+            var p = s.CreateProject("P");
+            var a = s.AddSnapshot(p, "actions", "A");
+            var b = s.AddSnapshot(p, "actions", "B");
+            Assert.Equal(b.Id, s.GetCurrentSnapshotId(p, "actions"));
+            var a2 = s.AddSnapshot(p, "actions", "A");               // back to A
+            Assert.False(a2.IsNew);                                   // immutable content deduplicated
+            Assert.Equal(a.Id, a2.Id);
+            Assert.Equal(a.Id, s.GetCurrentSnapshotId(p, "actions")); // current state is A again
+            Assert.False(s.HasChanged(p, "actions", "A"));            // was wrongly "changed" before the fix
+            Assert.True(s.HasChanged(p, "actions", "B"));
+            Assert.Equal(new[] { a.Id, b.Id, a.Id }, s.GetInputHistory(p, "actions"));
+            s.AddSnapshot(p, "actions", "A");                         // no-op re-add does not add history
+            Assert.Equal(3, s.GetInputHistory(p, "actions").Count);
         }
 
         [Fact]
@@ -94,11 +132,42 @@ namespace Ksd.Persistence.Tests
             var (s, p, snap) = Setup();
             using (s)
             {
-                Assert.Throws<SqliteException>(() => s.ExecuteRaw($"UPDATE source_snapshot SET payload='x' WHERE id='{snap}'"));
-                Assert.Throws<SqliteException>(() => s.ExecuteRaw($"DELETE FROM source_snapshot WHERE id='{snap}'"));
-                Assert.Throws<SqliteException>(() => s.ExecuteRaw($"UPDATE code_profile SET version='x' WHERE hash='{Profile.Hash}'"));
-                Assert.Throws<SqliteException>(() => s.ExecuteRaw($"DELETE FROM code_profile WHERE hash='{Profile.Hash}'"));
+                Assert.Throws<SqliteException>(() => Raw($"UPDATE source_snapshot SET payload='x' WHERE id='{snap}'"));
+                Assert.Throws<SqliteException>(() => Raw($"DELETE FROM source_snapshot WHERE id='{snap}'"));
+                Assert.Throws<SqliteException>(() => Raw($"UPDATE code_profile SET version='x' WHERE hash='{Profile.Hash}'"));
+                Assert.Throws<SqliteException>(() => Raw($"DELETE FROM code_profile WHERE hash='{Profile.Hash}'"));
+                Assert.Throws<SqliteException>(() => Raw("UPDATE input_state_history SET kind='x'"));
+                Assert.Throws<SqliteException>(() => Raw("DELETE FROM input_state_history"));
                 s.RegisterProfile(Profile);   // idempotent
+            }
+        }
+
+        [Fact]
+        public void Insert_or_replace_cannot_bypass_immutability()
+        {
+            var (s, p, snap) = Setup();
+            using (s)
+            {
+                var rev = s.CreateRevision(p, snap, Profile.Hash, "e1");
+                s.AddResults(rev, Profile, new[] { (SteelDef, CheckResult.Evaluate("STEEL-GRADE", 1, 2)) });
+                s.Approve(rev, "PO");
+                var resId = s.GetResults(rev).Single().Id;
+                var hash = Profile.Hash;
+                Assert.Throws<SqliteException>(() => Raw(
+                    $"INSERT OR REPLACE INTO source_snapshot(id, project_id, kind, payload, sha256, created_utc) VALUES ('{snap}','{p}','actions','evil','{new string('b', 64)}','t')"));
+                Assert.Throws<SqliteException>(() => Raw(
+                    $"INSERT OR REPLACE INTO code_profile(hash, profile_id, version, canonical, created_utc) VALUES ('{hash}','ETH-EC-2015','x','evil','t')"));
+                Assert.Throws<SqliteException>(() => Raw(
+                    $"INSERT OR REPLACE INTO design_revision(id, project_id, snapshot_id, profile_hash, engine_version, status, created_utc) VALUES ('{rev}','{p}','{snap}','{hash}','evil','Draft','t')"));
+                Assert.Throws<SqliteException>(() => Raw(
+                    $"INSERT OR REPLACE INTO check_result(id, revision_id, check_id, status, basis, reason, clause_ref, created_utc) VALUES ({resId},'{rev}','STEEL-GRADE','PASS','Final','evil','','t')"));
+                Assert.Throws<SqliteException>(() => Raw(
+                    $"REPLACE INTO source_snapshot(id, project_id, kind, payload, sha256, created_utc) VALUES ('{snap}','{p}','actions','evil','{new string('c', 64)}','t')"));
+                // nothing changed
+                Assert.Equal("{\"supports\":[1,2]}", s.GetSnapshotPayload(snap, out _));
+                Assert.Equal("e1", s.GetRevision(rev).EngineVersion);
+                Assert.Equal("Approved", s.GetRevision(rev).Status);
+                Assert.NotEqual("evil", s.GetResults(rev).Single().Reason);
             }
         }
 
@@ -108,13 +177,92 @@ namespace Ksd.Persistence.Tests
             var (s, p, snap) = Setup();
             using (s)
             {
-                s.ExecuteRaw("DROP TRIGGER snapshot_no_update");   // simulate out-of-band tampering
-                s.ExecuteRaw($"UPDATE source_snapshot SET payload='tampered' WHERE id='{snap}'");
+                Raw("DROP TRIGGER snapshot_no_update");   // simulate out-of-band tampering
+                Raw($"UPDATE source_snapshot SET payload='tampered' WHERE id='{snap}'");
                 Assert.Throws<InvalidOperationException>(() => s.GetSnapshotPayload(snap, out _));
             }
         }
 
-        // ------------------------------------------------------------------ revisions, results, immutability
+        // ------------------------------------------------------------------ gated results, approval vs compliance
+        [Fact]
+        public void Persisted_results_pass_through_the_profile_gate_using_definition_requirements()
+        {
+            var (s, p, snap) = Setup();
+            using (s)
+            {
+                var rev = s.CreateRevision(p, snap, Profile.Hash, "ksd-core 0.0.1");
+                s.AddResults(rev, Profile, new[]
+                {
+                    (ShearDef, CheckResult.Evaluate("SHEAR-X", 201.0, 234.1)),                          // computed PASS, provisional params
+                    (FaceDef, CheckResult.Evaluate("PUNCH-FACE", 2.0, 4.488)),                          // computed PASS, P10 pending
+                    (SteelDef, CheckResult.Evaluate("STEEL-GRADE", 1, 2)),                              // resolved project default only
+                });
+                var r = s.GetResults(rev);
+                Assert.Equal("NOT VERIFIED", r[0].Status);
+                Assert.Equal("PASS", r[0].ComputedStatus);
+                Assert.Equal("P03,P07,P08", r[0].RequiredParameters);
+                Assert.Equal("P03,P07,P08", r[0].ProvisionalParameters);
+                Assert.Equal(201.0 / 234.1, r[0].Utilization!.Value, 15);
+                Assert.Equal("BLOCKED", r[1].Status);
+                Assert.Equal("PASS", r[1].ComputedStatus);
+                Assert.Equal("P10", r[1].UnresolvedParameters);
+                Assert.Equal("CES 149 §6.4.5(3)", r[1].ClauseRef);
+                Assert.Equal("PASS", r[2].Status);                                                        // only resolved parameters
+                Assert.DoesNotContain(r.Take(2), x => x.Status == "PASS");
+            }
+        }
+
+        [Fact]
+        public void Result_must_match_its_definition_and_revision_profile()
+        {
+            var (s, p, snap) = Setup();
+            using (s)
+            {
+                var rev = s.CreateRevision(p, snap, Profile.Hash, "e1");
+                Assert.Throws<ArgumentException>(() => s.AddResults(rev, Profile, new[] { (ShearDef, CheckResult.Evaluate("OTHER", 1, 2)) }));
+                var other = EthEc2015.Seed("9.9.9");
+                s.RegisterProfile(other);
+                Assert.Throws<InvalidOperationException>(() => s.AddResults(rev, other, new[] { (SteelDef, CheckResult.Evaluate("STEEL-GRADE", 1, 2)) }));
+                Assert.Empty(s.GetResults(rev));
+            }
+        }
+
+        [Fact]
+        public void Approval_does_not_imply_engineering_compliance()
+        {
+            var (s, p, snap) = Setup();
+            using (s)
+            {
+                var rev = s.CreateRevision(p, snap, Profile.Hash, "e1");
+                s.AddResults(rev, Profile, new[]
+                {
+                    (FaceDef, CheckResult.Evaluate("PUNCH-FACE", 2.0, 4.488)),
+                    (SteelDef, CheckResult.Evaluate("STEEL-GRADE", 1, 2)),
+                });
+                s.Approve(rev, "PO");
+                var c = s.GetComplianceSummary(rev);
+                Assert.True(c.RevisionApproved);
+                Assert.False(c.AllChecksPass);
+                Assert.Equal(1, c.Blocked);
+                Assert.Equal(1, c.Pass);
+                Assert.Contains("does not mean", c.Note);
+                Assert.Equal("BLOCKED", s.GetResults(rev)[0].Status);   // approval changed no status
+            }
+        }
+
+        [Fact]
+        public void Compliance_requires_at_least_one_result()
+        {
+            var (s, p, snap) = Setup();
+            using (s)
+            {
+                var rev = s.CreateRevision(p, snap, Profile.Hash, "e1");
+                s.Approve(rev, "PO");
+                Assert.False(s.GetComplianceSummary(rev).AllChecksPass);
+            }
+        }
+
+        // ------------------------------------------------------------------ revisions, immutability, history
         [Fact]
         public void Revision_workflow_and_traceability()
         {
@@ -122,25 +270,13 @@ namespace Ksd.Persistence.Tests
             using (s)
             {
                 var rev = s.CreateRevision(p, snap, Profile.Hash, "ksd-core 0.0.1-p0-01");
-                s.AddResults(rev, new[]
-                {
-                    (CheckResult.Evaluate("SHEAR-X", 201.0, 234.1), "CES 149 §6.2.2"),
-                    (CheckResult.Evaluate("PUNCH-FACE", 4.0, 3.5904, CheckBasis.Screening), "CES 149 §6.4.5(3)"),
-                });
-                var results = s.GetResults(rev);
-                Assert.Equal(2, results.Count);
-                Assert.Equal("PASS", results[0].Status);
-                Assert.Equal(201.0 / 234.1, results[0].Utilization!.Value, 15);    // unrounded round trip
-                Assert.Equal("FAIL", results[1].Status);
-                Assert.Equal("Screening", results[1].Basis);
-
-                var t = s.Trace(results[0].Id);
+                s.AddResults(rev, Profile, new[] { (ShearDef, CheckResult.Evaluate("SHEAR-X", 201.0, 234.1)) });
+                var t = s.Trace(s.GetResults(rev)[0].Id);
                 Assert.Equal(snap, t.SnapshotId);
                 Assert.Equal(Profile.Hash, t.ProfileHash);
                 Assert.Equal("ETH-EC-2015", t.ProfileId);
                 Assert.Equal("ksd-core 0.0.1-p0-01", t.EngineVersion);
                 Assert.Equal(64, t.SnapshotSha256.Length);
-
                 s.Approve(rev, "Product Owner");
                 Assert.Equal("Approved", s.GetRevision(rev).Status);
             }
@@ -153,22 +289,21 @@ namespace Ksd.Persistence.Tests
             using (s)
             {
                 var r1 = s.CreateRevision(p, snap, Profile.Hash, "e1");
-                s.AddResults(r1, new[] { (CheckResult.Evaluate("A", 1, 2), "c") });
+                s.AddResults(r1, Profile, new[] { (SteelDef, CheckResult.Evaluate("STEEL-GRADE", 1, 2)) });
                 s.Approve(r1, "PO");
 
-                Assert.Throws<SqliteException>(() => s.AddResults(r1, new[] { (CheckResult.Evaluate("B", 1, 2), "c") }));
-                Assert.Throws<SqliteException>(() => s.ExecuteRaw($"UPDATE design_revision SET engine_version='x' WHERE id='{r1}'"));
-                Assert.Throws<SqliteException>(() => s.ExecuteRaw($"DELETE FROM design_revision WHERE id='{r1}'"));
-                Assert.Throws<SqliteException>(() => s.ExecuteRaw("UPDATE check_result SET status='PASS'"));
-                Assert.Throws<SqliteException>(() => s.ExecuteRaw("DELETE FROM check_result"));
+                Assert.Throws<SqliteException>(() => s.AddResults(r1, Profile, new[] { (ShearDef, CheckResult.Evaluate("SHEAR-X", 1, 2)) }));
+                Assert.Throws<SqliteException>(() => Raw($"UPDATE design_revision SET engine_version='x' WHERE id='{r1}'"));
+                Assert.Throws<SqliteException>(() => Raw($"DELETE FROM design_revision WHERE id='{r1}'"));
+                Assert.Throws<SqliteException>(() => Raw("UPDATE check_result SET status='PASS'"));
+                Assert.Throws<SqliteException>(() => Raw("DELETE FROM check_result"));
                 Assert.Throws<InvalidOperationException>(() => s.Approve(r1, "PO"));
 
                 var snap2 = s.AddSnapshot(p, "actions", "{\"supports\":[1,2,3]}").Id;
-                var r2 = s.CreateRevision(p, snap2, Profile.Hash, "e2", parentId: r1);   // edit = descendant revision
+                var r2 = s.CreateRevision(p, snap2, Profile.Hash, "e2", parentId: r1);
                 var hist = s.GetHistory(p);
                 Assert.Equal(new[] { r1, r2 }, hist.Select(h => h.Id));
                 Assert.Equal(r1, hist[1].ParentId);
-                Assert.Equal("Approved", hist[0].Status);
                 Assert.Single(s.GetResults(r1));
             }
         }
@@ -180,8 +315,8 @@ namespace Ksd.Persistence.Tests
             using (s)
             {
                 var r = s.CreateRevision(p, snap, Profile.Hash, "e1");
-                Assert.Throws<SqliteException>(() => s.ExecuteRaw($"UPDATE design_revision SET profile_hash='{new string('0', 64)}' WHERE id='{r}'"));
-                Assert.Throws<SqliteException>(() => s.ExecuteRaw($"UPDATE design_revision SET status='Approved' WHERE id='{r}'"));   // approver missing (CHECK)
+                Assert.Throws<SqliteException>(() => Raw($"UPDATE design_revision SET profile_hash='{new string('0', 64)}' WHERE id='{r}'"));
+                Assert.Throws<SqliteException>(() => Raw($"UPDATE design_revision SET status='Approved' WHERE id='{r}'"));   // approver missing
             }
         }
 
@@ -192,14 +327,18 @@ namespace Ksd.Persistence.Tests
             using (s)
             {
                 var r = s.CreateRevision(p, snap, Profile.Hash, "e1");
-                Assert.Throws<SqliteException>(() => s.AddRawResults(r, new (string, string, double?)[]
+                // third row duplicates the first check ID -> unique/guard violation -> whole batch rolled back
+                Assert.Throws<SqliteException>(() => s.AddResults(r, Profile, new[]
                 {
-                    ("OK-1", "PASS", 0.5),
-                    ("OK-2", "PASS", 0.7),
-                    ("BAD", "MAYBE", 0.1),     // violates status CHECK
+                    (SteelDef, CheckResult.Evaluate("STEEL-GRADE", 1, 2)),
+                    (ShearDef, CheckResult.Evaluate("SHEAR-X", 1, 2)),
+                    (SteelDef, CheckResult.Evaluate("STEEL-GRADE", 1, 3)),
                 }));
                 Assert.Empty(s.GetResults(r));
-                Assert.Throws<SqliteException>(() => s.AddRawResults(r, new (string, string, double?)[] { ("NEG", "FAIL", -1.0) }));
+                Assert.Throws<SqliteException>(() => Raw(
+                    $"INSERT INTO check_result(revision_id, check_id, status, utilization, basis, reason, clause_ref, created_utc) VALUES ('{r}','X','MAYBE',0.1,'Final','r','','t')"));
+                Assert.Throws<SqliteException>(() => Raw(
+                    $"INSERT INTO check_result(revision_id, check_id, status, utilization, basis, reason, clause_ref, created_utc) VALUES ('{r}','Y','FAIL',-1,'Final','r','','t')"));
                 Assert.Empty(s.GetResults(r));
             }
         }
@@ -211,12 +350,12 @@ namespace Ksd.Persistence.Tests
             using (s)
             {
                 Assert.Throws<SqliteException>(() => s.CreateRevision(p, "missing", Profile.Hash, "e"));
-                Assert.Throws<SqliteException>(() => s.CreateRevision(p, snap, new string('a', 64), "e"));      // unknown profile
+                Assert.Throws<SqliteException>(() => s.CreateRevision(p, snap, new string('a', 64), "e"));
                 var other = s.CreateProject("Other");
-                Assert.Throws<SqliteException>(() => s.CreateRevision(other, snap, Profile.Hash, "e"));          // snapshot of another project
+                Assert.Throws<SqliteException>(() => s.CreateRevision(other, snap, Profile.Hash, "e"));
                 var r = s.CreateRevision(p, snap, Profile.Hash, "e");
                 var otherSnap = s.AddSnapshot(other, "actions", "x").Id;
-                Assert.Throws<SqliteException>(() => s.CreateRevision(other, otherSnap, Profile.Hash, "e", parentId: r)); // parent of another project
+                Assert.Throws<SqliteException>(() => s.CreateRevision(other, otherSnap, Profile.Hash, "e", parentId: r));
                 Assert.Throws<SqliteException>(() => s.CreateProject(""));
             }
         }
@@ -229,12 +368,22 @@ namespace Ksd.Persistence.Tests
             using (s)
             {
                 rev = s.CreateRevision(p, snap, Profile.Hash, "e1");
-                s.AddResults(rev, new[] { (CheckResult.Evaluate("A", 0.999999, 1.0), "c") });
+                s.AddResults(rev, Profile, new[] { (SteelDef, CheckResult.Evaluate("STEEL-GRADE", 0.999999, 1.0)) });
             }
             using var s2 = new KsdStore(Cs);
             var res = s2.GetResults(rev).Single();
             Assert.Equal("PASS", res.Status);
             Assert.Equal(0.999999, res.Utilization!.Value);
+        }
+
+        [Fact]
+        public void Raw_sql_is_not_part_of_the_production_api()
+        {
+            var pub = typeof(KsdStore).GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static)
+                .Select(m => m.Name).ToArray();
+            Assert.DoesNotContain("ExecuteRaw", pub);
+            Assert.DoesNotContain("AddRawResults", pub);
+            Assert.DoesNotContain(pub, n => n.Contains("Raw"));
         }
     }
 }
