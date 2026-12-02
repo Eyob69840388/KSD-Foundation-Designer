@@ -96,7 +96,7 @@ namespace Ksd.Core.Tests
             Assert.Equal(ComparisonOutcome.Within, ok.Outcome);
             var bad = ToleranceRegistry.CheckResidual("TOL-T05", new[] { 0.2, -0.2, 0.0 }, new[] { 0.0, 0.0, 0.0 }, 1530, 3);
             Assert.Equal(ComparisonOutcome.Exceeds, bad.Outcome);        // 0.2/1530 = 1.3e-4 > 1e-4 even though the sum is zero
-            Assert.Equal(ComparisonOutcome.Within, ToleranceRegistry.CheckResidual("TOL-T06", new[] { 0.2 }, new double[0], 1530, 3).Outcome);
+            Assert.Equal(ComparisonOutcome.Within, ToleranceRegistry.CheckResidual("TOL-T06", new[] { 0.2 }, new[] { 0.0 }, 1530, 3).Outcome);
         }
 
         [Fact]
@@ -133,7 +133,7 @@ namespace Ksd.Core.Tests
         public void Non_finite_inputs_are_undecidable_never_within()
         {
             Assert.Equal(ComparisonOutcome.Undecidable, ToleranceRegistry.Compare("TOL-T01", double.NaN, 1, floorUnit: FloorUnit.Kilonewton).Outcome);
-            Assert.Equal(ComparisonOutcome.Undecidable, ToleranceRegistry.CheckResidual("TOL-T05", new[] { double.NaN }, new double[0], 1, 1).Outcome);
+            Assert.Equal(ComparisonOutcome.Undecidable, ToleranceRegistry.CheckResidual("TOL-T05", new[] { double.NaN }, new[] { 0.0 }, 1, 1).Outcome);
         }
     }
 }

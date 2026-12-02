@@ -245,8 +245,14 @@ namespace Ksd.Engineering.Actions
         /// <summary>Force scale for scaled residuals: sum of absolute applied force components (FD-04 §2 / C02 §4).</summary>
         public static double ForceScale(IEnumerable<PointAction> applied)
         {
+            if (applied == null) throw new ArgumentNullException(nameof(applied));
             double s = 0;
-            foreach (var a in applied) s += Math.Abs(a.F.KN.X) + Math.Abs(a.F.KN.Y) + Math.Abs(a.F.KN.Z);
+            foreach (var a in applied)
+            {
+                s += Math.Abs(a.F.KN.X) + Math.Abs(a.F.KN.Y) + Math.Abs(a.F.KN.Z);
+                if (double.IsNaN(s) || double.IsInfinity(s))
+                    throw new OverflowException("Force scale accumulation overflows (non-finite); the applied actions are outside the representable range.");
+            }
             return s;
         }
 

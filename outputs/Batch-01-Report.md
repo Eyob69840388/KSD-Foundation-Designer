@@ -144,3 +144,23 @@ Existing TOL-T01 call sites in D3/D4 tests now pass explicit units. Resultant lo
 - this report.
 
 **Gates unchanged:** P0-01 live Windows/ETABS acceptance remains BLOCKED; P0-02, D5, D7 and D2 have not been started; nothing is merged. `9820064`, `88a6557` and `023a817` are preserved.
+
+## 8. Final numerical hardening (PM review of `6c60324`)
+
+| # | Correction | Regression tests (`tests/Ksd.Core.Tests/Hardening01_RegressionTests.cs`) |
+|---|---|---|
+| H1 | `CheckMeshConvergence`: a non-finite relative change from finite inputs (difference overflow, or division by a tiny previous value) gives **Undecidable**. The zero-previous-value floor path decides explicitly (Exceeds or Within). | `H1_*` (3) |
+| H2 | `CheckResidual`: empty force or moment collections give **Undecidable**. The new `requireCompleteVector` option demands exactly 3 force + 3 moment components for six-component equilibrium; the D4 equilibrium test uses it. | `H2_*` (6, theory cases included) |
+| H3 | `LoadTransfer.ForceScale`: non-finite accumulation throws `OverflowException` (within or across actions); a null input is rejected. | `H3_*` (3) |
+
+Two existing tests that passed an empty moment collection now pass `{ 0.0 }`, with the same intent. A test-authoring error (E02-T01 force scale is 1540, not 1530) was found and corrected during this step.
+
+**Evidence** (`evidence/batch-01-hardening/`; earlier evidence folders unchanged):
+- restore, build and tests all exit 0;
+- build `--no-incremental`: **0 warnings, 0 errors**;
+- core tests **92 of 92** (80 + 12 new); P0-01 tests **55 of 55**;
+- **total 147 passed, 0 failed** (developer-run).
+
+Files changed: `src/Ksd.Domain/Tolerances.cs`, `src/Ksd.Engineering/LoadTransfer.cs`, `tests/Ksd.Core.Tests/D3_ToleranceRegistryTests.cs`, `tests/Ksd.Core.Tests/D4_LoadTransferTests.cs`, `tests/Ksd.Core.Tests/Hardening01_RegressionTests.cs` (new), `evidence/batch-01-hardening/*`, and this report.
+
+Gates are unchanged: P0-01 live acceptance is BLOCKED; P0-02, D5, D7 and D2 have not been started; nothing is merged.

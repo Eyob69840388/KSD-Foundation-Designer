@@ -249,14 +249,21 @@ namespace Ksd.Domain.Tolerances
         /// Null collections, non-finite values, negative or non-finite scales/floors, and overflow of the
         /// moment scale all give Undecidable.
         /// </summary>
+        /// <param name="requireCompleteVector">When true (six-component equilibrium), exactly three force and
+        /// three moment components are required; any other count is Undecidable.</param>
         public static ComparisonResult CheckResidual(string id, IReadOnlyList<double>? forceResiduals, IReadOnlyList<double>? momentResiduals,
-            double forceScale, double characteristicLength, double? forceFloor = null, double? momentFloor = null)
+            double forceScale, double characteristicLength, double? forceFloor = null, double? momentFloor = null,
+            bool requireCompleteVector = false)
         {
             var e = Get(id);
             if (e.Kind != ToleranceKind.ScaledResidual)
                 throw new InvalidOperationException($"{id} is not a scaled-residual tolerance.");
             if (forceResiduals == null || momentResiduals == null)
                 return Undecidable(id, e, "Residual collections must not be null.");
+            if (forceResiduals.Count == 0 || momentResiduals.Count == 0)
+                return Undecidable(id, e, "Residual collections must not be empty (no residual is not evidence of equilibrium).");
+            if (requireCompleteVector && (forceResiduals.Count != 3 || momentResiduals.Count != 3))
+                return Undecidable(id, e, $"Complete six-component vector required: got {forceResiduals.Count} force and {momentResiduals.Count} moment components.");
             if (!IsFinite(forceScale) || forceScale < 0 || !IsFinite(characteristicLength) || characteristicLength < 0)
                 return Undecidable(id, e, "Scales must be finite and ≥ 0.");
             if (!ValidFloor(forceFloor) || !ValidFloor(momentFloor))
@@ -309,10 +316,23 @@ namespace Ksd.Domain.Tolerances
             {
                 double prev = successiveValues[k - 1], cur = successiveValues[k];
                 double change;
-                if (prev != 0) change = Math.Abs(cur - prev) / Math.Abs(prev);
-                else if (declaredFloor.HasValue && declaredFloor.Value > 0) change = Math.Abs(cur - prev) <= declaredFloor.Value ? 0 : double.PositiveInfinity;
+                double absDiff = Math.Abs(cur - prev);
+                if (!IsFinite(absDiff))
+                    return Undecidable(id, e, $"Relative change not computable: |q{k} − q{k - 1}| overflows (finite inputs).");
+                if (prev != 0)
+                {
+                    change = absDiff / Math.Abs(prev);
+                    if (!IsFinite(change))
+                        return Undecidable(id, e, $"Relative change not computable: division by |q{k - 1}| = {F(Math.Abs(prev))} overflows.");
+                }
+                else if (declaredFloor.HasValue && declaredFloor.Value > 0)
+                {
+                    if (absDiff > declaredFloor.Value)
+                        return new ComparisonResult(id, ComparisonOutcome.Exceeds, absDiff, declaredFloor.Value,
+                            $"Zero previous value: |Δ| = {F(absDiff)} exceeds declared floor {F(declaredFloor.Value)}.", floorUsed: declaredFloor);
+                    change = 0;
+                }
                 else return Undecidable(id, e, "Zero previous value and no positive declared floor.");
-                if (!IsFinite(change) && !double.IsPositiveInfinity(change)) return Undecidable(id, e, "Change not computable.");
                 worst = Math.Max(worst, change);
             }
             return Decide(id, worst, e.Value, $"max relative change over last two refinements {F(worst)}", floorUsed: declaredFloor);

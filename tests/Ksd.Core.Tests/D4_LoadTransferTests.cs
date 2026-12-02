@@ -95,7 +95,7 @@ namespace Ksd.Core.Tests
                 var all = acts.Concat(new[] { balancing }).ToList();
                 var (fr, mr) = LoadTransfer.Residual(all, new Point3(7, -2, 1));   // any point: equilibrium is point-independent
                 var check = ToleranceRegistry.CheckResidual("TOL-T04", new[] { fr.X, fr.Y, fr.Z }, new[] { mr.X, mr.Y, mr.Z },
-                    LoadTransfer.ForceScale(acts), characteristicLength: 20);
+                    LoadTransfer.ForceScale(acts), characteristicLength: 20, requireCompleteVector: true);
                 Assert.True(check.Outcome == ComparisonOutcome.Within, check.ToString());
             }
         }
