@@ -140,3 +140,27 @@ Schema: version **2** via a new migration; migration 1 is unchanged (checksum pr
 Files changed: `src/Ksd.Engineering/RigidContact.cs`, `src/Ksd.Domain/CodeProfiles.cs`, `src/Ksd.Persistence/KsdStore.cs`, `tests/Ksd.Core.Tests/D2_CodeProfileTests.cs` (definition-based gate), `tests/Ksd.Core.Tests/Review06_RegressionTests.cs` (new), `tests/Ksd.Persistence.Tests/D7_PersistenceTests.cs`, `evidence/batch-02-corrections/*`, and this report.
 
 Gates are unchanged: P0-01 live acceptance is BLOCKED; P0-02 and the next engineering batch have not been started; nothing is merged.
+
+## 8. Final integration hardening (PM review of `479fa66`)
+
+| # | Correction | Regression tests |
+|---|---|---|
+| 1 | **Authoritative check definitions.** `CheckDefinition`, `MandatoryCheckSet` and `CheckDefinitionRegistry` have **no public constructors**; production code can only use `CheckDefinitionRegistry.Controlled` (version `CDR-0.1 (FD-05 Rev 0.4)`). It contains only the mappings stated in FD-05 §3/§5: `RC04-ONE-WAY-SHEAR` {P03, P07, P08}, `RC06-PUNCHING-FOOTING` {P03, P09a, P09b} and `RC07-PUNCHING-FACE` {P01, P03, P10}. **No mapping was invented** for unimplemented checks. `ProfileGate.Apply(registry, result, profile)` gates an **unknown check ID to BLOCKED** (computed status retained as screening). `KsdStore.AddResults(revision, profile, results)` now takes results only and resolves definitions from the store's registry (controlled by default). Custom registries for tests are constructible only through `InternalsVisibleTo` for the two test assemblies. | `Hardening02_CheckDefinitionRegistryTests` (5); `Unknown_check_is_stored_blocked_and_wrong_profile_is_rejected`; `Controlled_registry_defines_no_mandatory_set_yet_so_compliance_is_not_verified` |
+| 2 | **Compliance completeness.** `GetComplianceSummary(revision, mandatorySetId)` returns a `Verdict`. PASS (and `AllChecksPass`) requires all of: a **defined mandatory set**; **every mandatory check present**; every row with **gate evidence** (computed status and registry version; migration 3 adds `definition_registry_version`, null for legacy rows); every check **known** to the current registry with **unchanged required parameters**; and every gated status PASS or NOT APPLICABLE. Any FAIL gives FAIL, any BLOCKED gives BLOCKED, and otherwise incompleteness gives **NOT VERIFIED**. Reasons and the missing, unknown, changed and no-evidence lists are reported. Stored statuses are never modified (legacy PASS rows are preserved, not upgraded). The controlled registry defines **no mandatory set yet**, so production compliance is **NOT VERIFIED**. | `All_passing_results_are_not_compliance_without_a_defined_mandatory_set`, `Missing_mandatory_check_prevents_compliance`, `Legacy_result_without_gate_evidence_prevents_compliance_and_is_not_upgraded`, `Unknown_check_or_changed_requirements_prevent_compliance` |
+
+Schema: version **3** via a new migration (migrations 1–2 unchanged; upgrade path tested).
+
+### Evidence (`evidence/batch-02-hardening/`; earlier evidence unchanged)
+
+| Command | Exit code | Result |
+|---|---|---|
+| `dotnet restore` / `dotnet build -c Release --no-restore --no-incremental` | 0 / 0 | **0 warnings, 0 errors** |
+| `dotnet test tests/Ksd.Core.Tests` | 0 | **138 passed** |
+| `dotnet test tests/Ksd.Persistence.Tests` | 0 | **27 passed** |
+| `dotnet test tests/Ksd.P0.Tests` | 0 | **55 passed** |
+
+**Total: 220 passed, 0 failed** (developer-run).
+
+Files changed: `src/Ksd.Domain/CodeProfiles.cs`, `src/Ksd.Domain/Ksd.Domain.csproj` (test-only InternalsVisibleTo), `src/Ksd.Persistence/KsdStore.cs`, `tests/Ksd.Core.Tests/Hardening02_RegressionTests.cs` (new), `tests/Ksd.Core.Tests/Review06_RegressionTests.cs`, `tests/Ksd.Persistence.Tests/D7_PersistenceTests.cs`, `evidence/batch-02-hardening/*`, and this report.
+
+**New open item:** the per-system mandatory check sets (F01–F06) must be defined from controlled documents (FD-01 SRS-26 / FD-04) before any compliance verdict can be PASS. D5 and the other accepted corrections are not reopened, and nothing is merged.

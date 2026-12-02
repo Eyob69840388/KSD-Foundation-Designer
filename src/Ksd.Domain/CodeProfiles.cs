@@ -191,14 +191,14 @@ namespace Ksd.Domain.CodeProfiles
     }
 
     /// <summary>
-    /// Definition of an engineering check (PM review #6 item 8): its ID, governing clause reference and the
-    /// code-profile parameters it REQUIRES. Required parameters come from the definition, never from an
-    /// optional caller-supplied list. An empty list must be declared explicitly (a check with no code
-    /// parameter, e.g. pure equilibrium).
+    /// Definition of an engineering check: ID, governing clause, the code-profile parameters it REQUIRES and
+    /// the source of that mapping. Instances can only be created inside this assembly (controlled
+    /// <see cref="CheckDefinitionRegistry"/>), so callers cannot bypass the profile gate with an arbitrary,
+    /// empty or incomplete parameter list (PM review of 479fa66, item 1).
     /// </summary>
     public sealed class CheckDefinition
     {
-        public CheckDefinition(string checkId, string clauseRef, IReadOnlyList<string> requiredParameterIds)
+        internal CheckDefinition(string checkId, string clauseRef, IReadOnlyList<string> requiredParameterIds, string mappingSource = "test")
         {
             if (string.IsNullOrWhiteSpace(checkId)) throw new ArgumentException("Check ID required.", nameof(checkId));
             if (string.IsNullOrWhiteSpace(clauseRef)) throw new ArgumentException("Clause reference required.", nameof(clauseRef));
@@ -207,22 +207,87 @@ namespace Ksd.Domain.CodeProfiles
             CheckId = checkId;
             ClauseRef = clauseRef;
             RequiredParameterIds = requiredParameterIds.Distinct(StringComparer.Ordinal).ToArray();
+            MappingSource = mappingSource;
         }
 
         public string CheckId { get; }
         public string ClauseRef { get; }
         public IReadOnlyList<string> RequiredParameterIds { get; }
+        /// <summary>Controlled document that establishes the parameter mapping.</summary>
+        public string MappingSource { get; }
+    }
+
+    /// <summary>Mandatory check set of a foundation system / design scope (for compliance completeness).</summary>
+    public sealed class MandatoryCheckSet
+    {
+        internal MandatoryCheckSet(string setId, IReadOnlyList<string> checkIds, string source)
+        {
+            if (string.IsNullOrWhiteSpace(setId)) throw new ArgumentException("Set ID required.", nameof(setId));
+            if (checkIds == null || checkIds.Count == 0) throw new ArgumentException("A mandatory set needs at least one check.", nameof(checkIds));
+            SetId = setId; CheckIds = checkIds.Distinct(StringComparer.Ordinal).ToArray(); Source = source;
+        }
+
+        public string SetId { get; }
+        public IReadOnlyList<string> CheckIds { get; }
+        public string Source { get; }
+    }
+
+    /// <summary>
+    /// Controlled, immutable, versioned registry of check definitions and mandatory check sets. Only mappings
+    /// stated in controlled documents are included; unimplemented checks are NOT given invented mappings,
+    /// and an unknown check ID is gated to BLOCKED. No mandatory check set is defined yet (FD-01 SRS-26 lists
+    /// check families per system but no controlled check-ID set), so compliance is NOT VERIFIED.
+    /// </summary>
+    public sealed class CheckDefinitionRegistry
+    {
+        private readonly Dictionary<string, CheckDefinition> _defs;
+        private readonly Dictionary<string, MandatoryCheckSet> _sets;
+
+        internal CheckDefinitionRegistry(string version, IEnumerable<CheckDefinition> definitions, IEnumerable<MandatoryCheckSet> mandatorySets)
+        {
+            if (string.IsNullOrWhiteSpace(version)) throw new ArgumentException("Registry version required.", nameof(version));
+            Version = version;
+            _defs = definitions.ToDictionary(d => d.CheckId, StringComparer.Ordinal);
+            _sets = mandatorySets.ToDictionary(m => m.SetId, StringComparer.Ordinal);
+            foreach (var set in _sets.Values)
+            {
+                var undefined = set.CheckIds.Where(c => !_defs.ContainsKey(c)).ToArray();
+                if (undefined.Length > 0) throw new ArgumentException($"Mandatory set {set.SetId} references undefined checks: {string.Join(", ", undefined)}.");
+            }
+        }
+
+        public string Version { get; }
+        public IReadOnlyCollection<CheckDefinition> Definitions => _defs.Values;
+        public IReadOnlyCollection<MandatoryCheckSet> MandatorySets => _sets.Values;
+        public bool TryGet(string checkId, out CheckDefinition definition) => _defs.TryGetValue(checkId ?? "", out definition!);
+        public bool TryGetMandatorySet(string setId, out MandatoryCheckSet set) => _sets.TryGetValue(setId ?? "", out set!);
+
+        private const string Fd05 = "FD-05 Rev 0.4 §3 (P01, P03, P07–P10) and §5 clause register";
+
+        /// <summary>The controlled registry used by production code.</summary>
+        public static CheckDefinitionRegistry Controlled { get; } = new CheckDefinitionRegistry("CDR-0.1 (FD-05 Rev 0.4)", new[]
+        {
+            // FD-05 §5 RC04; §3 P07/P08 are the one-way shear constants; C_Rd,c = 0.18/γc requires P03.
+            new CheckDefinition("RC04-ONE-WAY-SHEAR", "CES 149 §6.2.2 (FD-05 RC04)", new[] { "P03", "P07", "P08" }, Fd05),
+            // FD-05 §5 RC06; §3 P09 punching C_Rd,c / k1 kept separate from one-way values; /γc requires P03.
+            new CheckDefinition("RC06-PUNCHING-FOOTING", "CES 149 §6.4.4 Eq. 6.47–6.51 (FD-05 RC06)", new[] { "P03", "P09a", "P09b" }, Fd05),
+            // FD-05 §5 RC07 / §4: v_Rd,max = coef·ν·f_cd with f_cd = α_cc f_ck / γc (P01, P03) and coef = P10 (PD-1 pending).
+            new CheckDefinition("RC07-PUNCHING-FACE", "CES 149 §6.4.5(3) Eq. 6.53 (FD-05 RC07)", new[] { "P01", "P03", "P10" }, Fd05),
+        }, Array.Empty<MandatoryCheckSet>());
     }
 
     /// <summary>Result of applying the profile gate to an engineering check.</summary>
     public sealed class GatedCheckResult
     {
         internal GatedCheckResult(CheckResult underlying, CheckStatus status, string profileHash, IReadOnlyList<string> unresolved,
-            IReadOnlyList<string> provisional, string reason)
+            IReadOnlyList<string> provisional, string reason, bool definitionKnown = true)
         {
             Underlying = underlying; Status = status; ProfileHash = profileHash;
-            UnresolvedParameters = unresolved; ProvisionalParameters = provisional; Reason = reason;
+            UnresolvedParameters = unresolved; ProvisionalParameters = provisional; Reason = reason; DefinitionKnown = definitionKnown;
         }
+
+        /// <summary>False when the check ID had no controlled definition (result gated to BLOCKED).</summary>
+        public bool DefinitionKnown { get; }
 
         /// <summary>The computed check before gating (kept for traceability; e.g. a screening FAIL).</summary>
         public CheckResult Underlying { get; }
@@ -246,6 +311,22 @@ namespace Ksd.Domain.CodeProfiles
         /// Gate a computed check using the parameters REQUIRED BY ITS DEFINITION. The result's check ID must
         /// match the definition (a result cannot be gated against another check's requirements).
         /// </summary>
+        /// <summary>
+        /// Gate a computed check using the controlled registry: an unknown check ID is BLOCKED (never a final
+        /// PASS); otherwise the registry definition's required parameters are applied.
+        /// </summary>
+        public static GatedCheckResult Apply(CheckDefinitionRegistry registry, CheckResult check, CodeProfile profile)
+        {
+            if (registry == null) throw new ArgumentNullException(nameof(registry));
+            if (check == null) throw new ArgumentNullException(nameof(check));
+            if (profile == null) throw new ArgumentNullException(nameof(profile));
+            if (!registry.TryGet(check.CheckId, out var def))
+                return new GatedCheckResult(check, CheckStatus.Blocked, profile.Hash, Array.Empty<string>(), Array.Empty<string>(),
+                    $"No controlled check definition for '{check.CheckId}' in {registry.Version}; required parameters unknown (computed {StatusText.Of(check.Status)} retained as screening only).",
+                    definitionKnown: false);
+            return Apply(def, check, profile);
+        }
+
         public static GatedCheckResult Apply(CheckDefinition definition, CheckResult check, CodeProfile profile)
         {
             if (definition == null) throw new ArgumentNullException(nameof(definition));

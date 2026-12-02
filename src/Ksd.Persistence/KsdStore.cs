@@ -56,6 +56,8 @@ namespace Ksd.Persistence
         public string RequiredParameters { get; set; } = "";
         public string UnresolvedParameters { get; set; } = "";
         public string ProvisionalParameters { get; set; } = "";
+        /// <summary>Registry version that gated this result; null for legacy rows (no gate evidence).</summary>
+        public string? DefinitionRegistryVersion { get; set; }
     }
 
     /// <summary>Compliance as recorded by gated check statuses; separate from revision approval.</summary>
@@ -69,7 +71,15 @@ namespace Ksd.Persistence
         public int Blocked { get; set; }
         public int NotVerified { get; set; }
         public int NotApplicable { get; set; }
+        /// <summary>True only when <see cref="Verdict"/> is PASS (complete, gated, all mandatory checks passing).</summary>
         public bool AllChecksPass { get; set; }
+        public CheckStatus Verdict { get; set; } = CheckStatus.NotVerified;
+        public bool MandatorySetDefined { get; set; }
+        public IReadOnlyList<string> MissingMandatoryChecks { get; set; } = Array.Empty<string>();
+        public IReadOnlyList<string> ResultsWithoutGateEvidence { get; set; } = Array.Empty<string>();
+        public IReadOnlyList<string> UnknownChecks { get; set; } = Array.Empty<string>();
+        public IReadOnlyList<string> ChangedRequirements { get; set; } = Array.Empty<string>();
+        public IReadOnlyList<string> Reasons { get; set; } = Array.Empty<string>();
         public string Note { get; set; } = "";
     }
 
@@ -185,9 +195,12 @@ CREATE TRIGGER input_history_no_replace BEFORE INSERT ON input_state_history
   WHEN EXISTS (SELECT 1 FROM input_state_history WHERE id = NEW.id)
   BEGIN SELECT RAISE(ABORT, 'input_state_history is append-only'); END;
 "),
+            new Migration(3, "gate evidence: definition registry version per result", @"
+ALTER TABLE check_result ADD COLUMN definition_registry_version TEXT;
+"),
         };
 
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 3;
 
         /// <summary>
         /// Meaning of revision approval: the engineer has approved the revision RECORD (inputs, profile,
@@ -199,8 +212,14 @@ CREATE TRIGGER input_history_no_replace BEFORE INSERT ON input_state_history
         private readonly SqliteConnection _cn;
 
         /// <summary>Opens (or creates) the database and applies pending migrations.</summary>
-        public KsdStore(string connectionString, IReadOnlyList<Migration>? migrations = null)
+        private readonly CheckDefinitionRegistry _registry;
+
+        /// <summary>Opens (or creates) the database and applies pending migrations. Results are gated with the
+        /// controlled check-definition registry unless another registry is supplied (tests only: custom
+        /// registries can only be constructed inside the test assemblies).</summary>
+        public KsdStore(string connectionString, IReadOnlyList<Migration>? migrations = null, CheckDefinitionRegistry? registry = null)
         {
+            _registry = registry ?? CheckDefinitionRegistry.Controlled;
             _cn = new SqliteConnection(connectionString);
             _cn.Open();
             Exec("PRAGMA foreign_keys = ON;");
@@ -352,31 +371,40 @@ CREATE TRIGGER input_history_no_replace BEFORE INSERT ON input_state_history
         }
 
         /// <summary>
-        /// Stores check results for a Draft revision in ONE transaction (all rows or none). Every result is
-        /// passed through <see cref="ProfileGate"/> with the parameters REQUIRED BY ITS CHECK DEFINITION and
-        /// the revision's own code profile (hash must match), so an unsupported final PASS cannot be
-        /// persisted: the stored status is the gated status; the computed status is kept for traceability.
+        /// Stores check results for a Draft revision in ONE transaction (all rows or none). Each result's
+        /// definition is taken from the controlled registry by check ID (an unknown ID is stored BLOCKED) and
+        /// the result is gated with the revision's own code profile (hash must match). The stored status is the
+        /// gated status; the computed status, required/unresolved/provisional parameters and the registry
+        /// version are stored as gate evidence.
         /// </summary>
-        public void AddResults(string revisionId, CodeProfile profile, IEnumerable<(CheckDefinition Definition, CheckResult Result)> results)
+        public void AddResults(string revisionId, CodeProfile profile, IEnumerable<CheckResult> results)
         {
             if (profile == null) throw new ArgumentNullException(nameof(profile));
             if (results == null) throw new ArgumentNullException(nameof(results));
             var rev = GetRevision(revisionId);
             if (!string.Equals(rev.ProfileHash, profile.Hash, StringComparison.Ordinal))
                 throw new InvalidOperationException($"Profile {profile.ProfileId} {profile.Version} ({profile.Hash}) is not the code profile of revision {revisionId} ({rev.ProfileHash}).");
-            var rows = results.Select(x => (x.Definition, x.Result, Gated: ProfileGate.Apply(x.Definition, x.Result, profile))).ToList();
+            var rows = results.Select(r =>
+            {
+                if (r == null) throw new ArgumentNullException(nameof(results), "Null result.");
+                var g = ProfileGate.Apply(_registry, r, profile);
+                var clause = _registry.TryGet(r.CheckId, out var def) ? def.ClauseRef : "(no controlled definition)";
+                var required = def != null ? string.Join(",", def.RequiredParameterIds) : "";
+                return (Result: r, Gated: g, Clause: clause, Required: required);
+            }).ToList();
             using (var tx = _cn.BeginTransaction())
             {
-                foreach (var (def, res, g) in rows)
+                foreach (var (res, g, clause, required) in rows)
                 {
                     Exec("INSERT INTO check_result(revision_id, check_id, status, utilization, basis, reason, clause_ref, created_utc, " +
-                         "computed_status, required_parameters, unresolved_parameters, provisional_parameters) " +
-                         "VALUES ($r,$c,$s,$u,$b,$re,$cl,$t,$cs,$rq,$ur,$pv)", tx,
-                        ("$r", revisionId), ("$c", def.CheckId), ("$s", StatusText.Of(g.Status)),
+                         "computed_status, required_parameters, unresolved_parameters, provisional_parameters, definition_registry_version) " +
+                         "VALUES ($r,$c,$s,$u,$b,$re,$cl,$t,$cs,$rq,$ur,$pv,$rv)", tx,
+                        ("$r", revisionId), ("$c", res.CheckId), ("$s", StatusText.Of(g.Status)),
                         ("$u", res.Utilization.HasValue ? (object)res.Utilization.Value.Value : DBNull.Value),
-                        ("$b", res.Basis.ToString()), ("$re", g.Reason), ("$cl", def.ClauseRef), ("$t", Now()),
-                        ("$cs", StatusText.Of(res.Status)), ("$rq", string.Join(",", def.RequiredParameterIds)),
-                        ("$ur", string.Join(",", g.UnresolvedParameters)), ("$pv", string.Join(",", g.ProvisionalParameters)));
+                        ("$b", res.Basis.ToString()), ("$re", g.Reason), ("$cl", clause), ("$t", Now()),
+                        ("$cs", StatusText.Of(res.Status)), ("$rq", required),
+                        ("$ur", string.Join(",", g.UnresolvedParameters)), ("$pv", string.Join(",", g.ProvisionalParameters)),
+                        ("$rv", _registry.Version));
                 }
                 tx.Commit();
             }
@@ -425,15 +453,50 @@ CREATE TRIGGER input_history_no_replace BEFORE INSERT ON input_state_history
         }
 
         /// <summary>
-        /// Engineering compliance as recorded by the gated check statuses, independent of approval.
-        /// <see cref="ComplianceSummary.AllChecksPass"/> is true only when at least one result exists and
-        /// every result is PASS or documented NOT APPLICABLE.
+        /// Engineering compliance of a revision, independent of approval (PM review of 479fa66, item 2).
+        /// Final acceptance (<see cref="ComplianceSummary.AllChecksPass"/>, verdict PASS) requires ALL of:
+        /// a defined mandatory check set; every mandatory check present; every stored result carrying
+        /// profile-gate evidence (legacy rows have none and are never upgraded); every result's check known to
+        /// the current registry with unchanged required parameters; and every gated status PASS or documented
+        /// NOT APPLICABLE. An undefined mandatory set gives NOT VERIFIED. Stored statuses are never modified.
         /// </summary>
-        public ComplianceSummary GetComplianceSummary(string revisionId)
+        public ComplianceSummary GetComplianceSummary(string revisionId, string? mandatorySetId)
         {
             var rev = GetRevision(revisionId);
             var results = GetResults(revisionId);
+            var reasons = new List<string>();
             int Count(string st) => results.Count(r => r.Status == st);
+
+            bool setDefined = mandatorySetId != null && _registry.TryGetMandatorySet(mandatorySetId, out _);
+            _registry.TryGetMandatorySet(mandatorySetId ?? "", out var set);
+            if (!setDefined)
+                reasons.Add(mandatorySetId == null
+                    ? "No mandatory check set specified."
+                    : $"Mandatory check set '{mandatorySetId}' is not defined in {_registry.Version}.");
+
+            var present = new HashSet<string>(results.Select(r => r.CheckId), StringComparer.Ordinal);
+            var missing = set == null ? Array.Empty<string>() : set.CheckIds.Where(c => !present.Contains(c)).ToArray();
+            if (missing.Length > 0) reasons.Add("Missing mandatory checks: " + string.Join(", ", missing) + ".");
+
+            var noEvidence = results.Where(r => r.ComputedStatus == null || r.DefinitionRegistryVersion == null).Select(r => r.CheckId).ToArray();
+            if (noEvidence.Length > 0) reasons.Add("Results without profile-gate evidence (legacy, status not upgraded): " + string.Join(", ", noEvidence) + ".");
+
+            var unknown = results.Where(r => !_registry.TryGet(r.CheckId, out _)).Select(r => r.CheckId).ToArray();
+            if (unknown.Length > 0) reasons.Add("Checks without a controlled definition: " + string.Join(", ", unknown) + ".");
+
+            var changed = results.Where(r => _registry.TryGet(r.CheckId, out var d)
+                    && !string.Equals(r.RequiredParameters, string.Join(",", d.RequiredParameterIds), StringComparison.Ordinal))
+                .Select(r => r.CheckId).ToArray();
+            if (changed.Length > 0) reasons.Add("Required parameters differ from the current definition: " + string.Join(", ", changed) + ".");
+
+            bool complete = setDefined && missing.Length == 0 && noEvidence.Length == 0 && unknown.Length == 0 && changed.Length == 0;
+            CheckStatus verdict;
+            if (Count("FAIL") > 0) verdict = CheckStatus.Fail;
+            else if (Count("BLOCKED") > 0) verdict = CheckStatus.Blocked;
+            else if (!complete || Count("NOT VERIFIED") > 0 || results.Count == 0) verdict = CheckStatus.NotVerified;
+            else verdict = CheckStatus.Pass;
+            if (results.Count == 0) reasons.Add("No results stored.");
+
             return new ComplianceSummary
             {
                 RevisionId = revisionId,
@@ -441,7 +504,14 @@ CREATE TRIGGER input_history_no_replace BEFORE INSERT ON input_state_history
                 Total = results.Count,
                 Pass = Count("PASS"), Fail = Count("FAIL"), Blocked = Count("BLOCKED"),
                 NotVerified = Count("NOT VERIFIED"), NotApplicable = Count("NOT APPLICABLE"),
-                AllChecksPass = results.Count > 0 && results.All(r => r.Status == "PASS" || r.Status == "NOT APPLICABLE"),
+                Verdict = verdict,
+                AllChecksPass = verdict == CheckStatus.Pass,
+                MandatorySetDefined = setDefined,
+                MissingMandatoryChecks = missing,
+                ResultsWithoutGateEvidence = noEvidence,
+                UnknownChecks = unknown,
+                ChangedRequirements = changed,
+                Reasons = reasons,
                 Note = ApprovalMeaning,
             };
         }
@@ -449,7 +519,7 @@ CREATE TRIGGER input_history_no_replace BEFORE INSERT ON input_state_history
         public IReadOnlyList<StoredResult> GetResults(string revisionId)
         {
             var list = new List<StoredResult>();
-            using (var c = Cmd("SELECT id, revision_id, check_id, status, utilization, basis, reason, clause_ref, computed_status, required_parameters, unresolved_parameters, provisional_parameters FROM check_result WHERE revision_id=$r ORDER BY id"))
+            using (var c = Cmd("SELECT id, revision_id, check_id, status, utilization, basis, reason, clause_ref, computed_status, required_parameters, unresolved_parameters, provisional_parameters, definition_registry_version FROM check_result WHERE revision_id=$r ORDER BY id"))
             {
                 c.Parameters.AddWithValue("$r", revisionId);
                 using (var r = c.ExecuteReader())
@@ -461,6 +531,7 @@ CREATE TRIGGER input_history_no_replace BEFORE INSERT ON input_state_history
                             Reason = r.GetString(6), ClauseRef = r.GetString(7),
                             ComputedStatus = r.IsDBNull(8) ? null : r.GetString(8),
                             RequiredParameters = r.GetString(9), UnresolvedParameters = r.GetString(10), ProvisionalParameters = r.GetString(11),
+                            DefinitionRegistryVersion = r.IsDBNull(12) ? null : r.GetString(12),
                         });
             }
             return list;

@@ -5,4 +5,9 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <RootNamespace>Ksd.Domain</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Test-only construction of custom registries/definitions; production code cannot construct them. -->
+    <InternalsVisibleTo Include="Ksd.Core.Tests" />
+    <InternalsVisibleTo Include="Ksd.Persistence.Tests" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,75 @@
+$ dotnet test tests/Ksd.P0.Tests -c Release --no-build
+Test run for <repo>/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll (.NETCoreApp,Version=v8.0)
+Microsoft (R) Test Execution Command Line Tool Version 17.8.1 (x64)
+Copyright (c) Microsoft Corporation.  All rights reserved.
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.34)
+[xUnit.net 00:00:00.08]   Discovering: Ksd.P0.Tests
+[xUnit.net 00:00:00.14]   Discovered:  Ksd.P0.Tests
+[xUnit.net 00:00:00.14]   Starting:    Ksd.P0.Tests
+  Passed Ksd.P0.Tests.CoreDependencyAuditTests.Operation_result_failure_requires_diagnostic_and_scope [13 ms]
+  Passed Ksd.P0.Tests.CoreDependencyAuditTests.Core_assemblies_do_not_reference_csi(typeInAssembly: typeof(Ksd.Abstractions.OperationResult<>)) [3 ms]
+  Passed Ksd.P0.Tests.CoreDependencyAuditTests.Core_assemblies_do_not_reference_csi(typeInAssembly: typeof(Ksd.Application.SourceProtectionCheck)) [< 1 ms]
+  Passed Ksd.P0.Tests.CoreDependencyAuditTests.Core_project_files_do_not_reference_csi_or_ui [11 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F6_restart_with_reused_pid_fails [39 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Absolute_path_rule(path: "", expected: False) [3 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Absolute_path_rule(path: "\\\\server\\share\\b.EDB", expected: True) [< 1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Absolute_path_rule(path: "a\\b.EDB", expected: False) [< 1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Absolute_path_rule(path: "b.EDB", expected: False) [< 1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Absolute_path_rule(path: "C:\\a\\b.EDB", expected: True) [< 1 ms]
+  Passed Ksd.P0.Tests.ForbiddenEtabsApiAuditTests.Audit_detects_a_planted_violation [12 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Selected_metadata_change_fails(field: "VersionNumber") [5 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Selected_metadata_change_fails(field: "PresentUnits") [< 1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Selected_metadata_change_fails(field: "IsLocked") [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F6_incomplete_process_identity_is_blocked_without_attach [3 ms]
+  Passed Ksd.P0.Tests.ForbiddenEtabsApiAuditTests.Etabs_facing_code_contains_no_mutating_api_calls [16 ms]
+  Passed Ksd.P0.Tests.FingerprintAndIdentityTests.System_process_observer_returns_complete_identity_for_a_live_process [78 ms]
+  Passed Ksd.P0.Tests.FingerprintAndIdentityTests.File_open_for_writing_by_another_handle_can_still_be_hashed [1 ms]
+  Passed Ksd.P0.Tests.EtabsApiAllowlistAuditTests.Every_csi_call_line_is_tagged_unverified_until_live_confirmation [11 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Evidence_json_contains_verdict_hashes_scope_and_identities [20 ms]
+  Passed Ksd.P0.Tests.FingerprintAndIdentityTests.Sha256_matches_known_vector [3 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F2_log_snapshot_includes_detach_and_post_observation [3 ms]
+  Passed Ksd.P0.Tests.EtabsApiAllowlistAuditTests.Every_attach_failure_path_releases_partial_references [4 ms]
+  Passed Ksd.P0.Tests.FingerprintAndIdentityTests.Portable_resolver_canonicalises_dot_segments [2 ms]
+  Passed Ksd.P0.Tests.FingerprintAndIdentityTests.Missing_file_is_a_typed_failure [< 1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Unchanged_fixture_and_state_passes_with_narrowed_claim [2 ms]
+  Passed Ksd.P0.Tests.FingerprintAndIdentityTests.File_id_comparison_takes_precedence_over_path [< 1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F2_demonstrated_change_after_an_early_block_escalates_to_fail_and_keeps_primary [1 ms]
+  Passed Ksd.P0.Tests.EtabsApiAllowlistAuditTests.Adapter_uses_only_allowlisted_csi_members [3 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Modified_fixture_file_fails [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F1_unknown_lock_state_is_blocked [< 1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F2_detach_exception_is_recorded_and_prevents_pass [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F2_identify_failure_preserves_primary_reason_and_captures_post_evidence [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.QA_process_observer_exception_after_session_is_recorded_not_escaped [3 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.QA_resolver_exception_is_recorded_and_blocks [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F6_identity_key_distinguishes_pid_reuse [2 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F1_unlocked_fixture_is_blocked_not_passed [4 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F4_alias_to_same_physical_file_is_accepted_via_file_id [5 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F2_attach_failure_still_records_post_evidence_and_detaches [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Identify_api_failure_is_blocked_and_surfaces_return_code [6 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F4_unsaved_or_unresolvable_model_path_is_blocked [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.QA_mixed_identity_methods_block_the_check [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F4_symbolic_link_fixture_is_refused_on_portable_resolver [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.Missing_fixture_is_blocked_before_attach [< 1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.QA_identity_with_file_id_on_one_side_only_fails_closed [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F4_same_looking_path_but_different_file_id_is_blocked [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F6_attached_instance_disappearing_fails [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.QA_fingerprinter_exception_after_session_is_recorded_not_escaped [2 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F4_no_running_instance_is_blocked_without_attach [1 ms]
+[xUnit.net 00:00:00.34]   Finished:    Ksd.P0.Tests
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F2_unexpected_exception_is_contained_blocked_and_detached [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F6_unrelated_new_instance_makes_result_blocked_not_pass [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F4_wrong_model_is_blocked_without_second_read [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F4_relative_fixture_path_is_blocked_before_attach [< 1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.F4_multiple_etabs_instances_are_blocked_without_attach [1 ms]
+  Passed Ksd.P0.Tests.SourceProtectionCheckTests.QA_process_observer_exception_before_session_blocks_without_attach [1 ms]
+Results File: <repo>/evidence/batch-02-hardening/P0-tests.trx
+
+Test Run Successful.
+Total tests: 55
+     Passed: 55
+ Total time: 0.8138 Seconds
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+exit=0

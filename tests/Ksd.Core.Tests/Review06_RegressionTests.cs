@@ -85,8 +85,8 @@ namespace Ksd.Core.Tests
         public void Caller_supplied_parameter_list_overload_is_not_public()
         {
             var publicApply = typeof(ProfileGate).GetMethods().Where(m => m.Name == "Apply").ToArray();
-            Assert.Single(publicApply);
-            Assert.Equal(typeof(CheckDefinition), publicApply[0].GetParameters()[0].ParameterType);
+            Assert.Equal(2, publicApply.Length);
+            Assert.All(publicApply, m => Assert.Contains(m.GetParameters()[0].ParameterType, new[] { typeof(CheckDefinition), typeof(CheckDefinitionRegistry) }));
         }
     }
 }

@@ -1,0 +1,4 @@
+$ dotnet restore KSD.FoundationDesigner.sln
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+exit=0

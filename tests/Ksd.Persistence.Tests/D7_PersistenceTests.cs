@@ -21,10 +21,14 @@ namespace Ksd.Persistence.Tests
 
         private static readonly CodeProfile Profile = EthEc2015.Seed();
 
-        // Check definitions: required parameters come from the definition (PM review #6 item 8).
-        private static readonly CheckDefinition ShearDef = new CheckDefinition("SHEAR-X", "CES 149 §6.2.2", new[] { "P03", "P07", "P08" });
-        private static readonly CheckDefinition FaceDef = new CheckDefinition("PUNCH-FACE", "CES 149 §6.4.5(3)", new[] { "P03", "P10" });
-        private static readonly CheckDefinition SteelDef = new CheckDefinition("STEEL-GRADE", "Project default", new[] { "P05" });
+        // Test-only registry (custom registries can only be constructed in test assemblies).
+        private static readonly CheckDefinitionRegistry TestRegistry = new CheckDefinitionRegistry("TEST-REG-1", new[]
+        {
+            new CheckDefinition("SHEAR-X", "CES 149 §6.2.2", new[] { "P03", "P07", "P08" }),
+            new CheckDefinition("PUNCH-FACE", "CES 149 §6.4.5(3)", new[] { "P03", "P10" }),
+            new CheckDefinition("STEEL-GRADE", "Project default", new[] { "P05" }),
+            new CheckDefinition("COVER", "Project default", new[] { "P05" }),
+        }, new[] { new MandatoryCheckSet("TEST-SET", new[] { "STEEL-GRADE", "COVER" }, "test") });
 
         /// <summary>Raw SQL on a SEPARATE connection: test-only tampering capability (not part of the production API).</summary>
         private int Raw(string sql)
@@ -39,7 +43,7 @@ namespace Ksd.Persistence.Tests
 
         private (KsdStore Store, string Project, string Snapshot) Setup()
         {
-            var s = new KsdStore(Cs);
+            var s = new KsdStore(Cs, null, TestRegistry);
             var p = s.CreateProject("Test project");
             var snap = s.AddSnapshot(p, "actions", "{\"supports\":[1,2]}");
             s.RegisterProfile(Profile);
@@ -52,21 +56,21 @@ namespace Ksd.Persistence.Tests
         {
             using (var s = new KsdStore(Cs)) Assert.Equal(KsdStore.CurrentSchemaVersion, s.SchemaVersion);
             using (var s = new KsdStore(Cs)) Assert.Equal(KsdStore.CurrentSchemaVersion, s.SchemaVersion);
-            Assert.Equal(2, KsdStore.CurrentSchemaVersion);
+            Assert.Equal(3, KsdStore.CurrentSchemaVersion);
         }
 
         [Fact]
         public void Version_1_database_upgrades_to_version_2()
         {
             using (var s = new KsdStore(Cs, new[] { KsdStore.Migrations[0] })) Assert.Equal(1, s.SchemaVersion);
-            using (var s = new KsdStore(Cs)) Assert.Equal(2, s.SchemaVersion);
+            using (var s = new KsdStore(Cs)) Assert.Equal(3, s.SchemaVersion);
         }
 
         [Fact]
         public void Altered_applied_migration_is_detected()
         {
             using (new KsdStore(Cs)) { }
-            var tampered = new[] { new Migration(1, "initial schema", KsdStore.Migrations[0].Sql + "\n-- edited"), KsdStore.Migrations[1] };
+            var tampered = new[] { new Migration(1, "initial schema", KsdStore.Migrations[0].Sql + "\n-- edited"), KsdStore.Migrations[1], KsdStore.Migrations[2] };
             var ex = Assert.Throws<InvalidOperationException>(() => new KsdStore(Cs, tampered));
             Assert.Contains("checksum mismatch", ex.Message);
         }
@@ -74,8 +78,8 @@ namespace Ksd.Persistence.Tests
         [Fact]
         public void Database_newer_than_build_is_rejected()
         {
-            var plus = KsdStore.Migrations.Concat(new[] { new Migration(3, "future", "CREATE TABLE future_table (x INTEGER);") }).ToArray();
-            using (var s = new KsdStore(Cs, plus)) Assert.Equal(3, s.SchemaVersion);
+            var plus = KsdStore.Migrations.Concat(new[] { new Migration(4, "future", "CREATE TABLE future_table (x INTEGER);") }).ToArray();
+            using (var s = new KsdStore(Cs, plus)) Assert.Equal(4, s.SchemaVersion);
             Assert.Throws<InvalidOperationException>(() => new KsdStore(Cs));
         }
 
@@ -83,9 +87,9 @@ namespace Ksd.Persistence.Tests
         public void Failing_migration_rolls_back_completely()
         {
             using (new KsdStore(Cs)) { }
-            var bad = KsdStore.Migrations.Concat(new[] { new Migration(3, "bad", "CREATE TABLE ok_part (x INTEGER); CREATE TABLE project (dup INTEGER);") }).ToArray();
+            var bad = KsdStore.Migrations.Concat(new[] { new Migration(4, "bad", "CREATE TABLE ok_part (x INTEGER); CREATE TABLE project (dup INTEGER);") }).ToArray();
             Assert.ThrowsAny<SqliteException>(() => new KsdStore(Cs, bad));
-            using (var s = new KsdStore(Cs)) Assert.Equal(2, s.SchemaVersion);
+            using (var s = new KsdStore(Cs)) Assert.Equal(3, s.SchemaVersion);
             Assert.Throws<SqliteException>(() => Raw("INSERT INTO ok_part VALUES (1)"));   // table was rolled back
         }
 
@@ -149,7 +153,7 @@ namespace Ksd.Persistence.Tests
             using (s)
             {
                 var rev = s.CreateRevision(p, snap, Profile.Hash, "e1");
-                s.AddResults(rev, Profile, new[] { (SteelDef, CheckResult.Evaluate("STEEL-GRADE", 1, 2)) });
+                s.AddResults(rev, Profile, new[] { CheckResult.Evaluate("STEEL-GRADE", 1, 2) });
                 s.Approve(rev, "PO");
                 var resId = s.GetResults(rev).Single().Id;
                 var hash = Profile.Hash;
@@ -193,9 +197,9 @@ namespace Ksd.Persistence.Tests
                 var rev = s.CreateRevision(p, snap, Profile.Hash, "ksd-core 0.0.1");
                 s.AddResults(rev, Profile, new[]
                 {
-                    (ShearDef, CheckResult.Evaluate("SHEAR-X", 201.0, 234.1)),                          // computed PASS, provisional params
-                    (FaceDef, CheckResult.Evaluate("PUNCH-FACE", 2.0, 4.488)),                          // computed PASS, P10 pending
-                    (SteelDef, CheckResult.Evaluate("STEEL-GRADE", 1, 2)),                              // resolved project default only
+                    CheckResult.Evaluate("SHEAR-X", 201.0, 234.1),                          // computed PASS, provisional params
+                    CheckResult.Evaluate("PUNCH-FACE", 2.0, 4.488),                          // computed PASS, P10 pending
+                    CheckResult.Evaluate("STEEL-GRADE", 1, 2),                              // resolved project default only
                 });
                 var r = s.GetResults(rev);
                 Assert.Equal("NOT VERIFIED", r[0].Status);
@@ -213,17 +217,22 @@ namespace Ksd.Persistence.Tests
         }
 
         [Fact]
-        public void Result_must_match_its_definition_and_revision_profile()
+        public void Unknown_check_is_stored_blocked_and_wrong_profile_is_rejected()
         {
             var (s, p, snap) = Setup();
             using (s)
             {
                 var rev = s.CreateRevision(p, snap, Profile.Hash, "e1");
-                Assert.Throws<ArgumentException>(() => s.AddResults(rev, Profile, new[] { (ShearDef, CheckResult.Evaluate("OTHER", 1, 2)) }));
+                s.AddResults(rev, Profile, new[] { CheckResult.Evaluate("NOT-A-DEFINED-CHECK", 1, 2) });
+                var r = s.GetResults(rev).Single();
+                Assert.Equal("BLOCKED", r.Status);
+                Assert.Equal("PASS", r.ComputedStatus);                       // computed result retained, not final
+                Assert.Contains("No controlled check definition", r.Reason);
                 var other = EthEc2015.Seed("9.9.9");
                 s.RegisterProfile(other);
-                Assert.Throws<InvalidOperationException>(() => s.AddResults(rev, other, new[] { (SteelDef, CheckResult.Evaluate("STEEL-GRADE", 1, 2)) }));
-                Assert.Empty(s.GetResults(rev));
+                var rev2 = s.CreateRevision(p, snap, Profile.Hash, "e2");
+                Assert.Throws<InvalidOperationException>(() => s.AddResults(rev2, other, new[] { CheckResult.Evaluate("STEEL-GRADE", 1, 2) }));
+                Assert.Empty(s.GetResults(rev2));
             }
         }
 
@@ -236,11 +245,11 @@ namespace Ksd.Persistence.Tests
                 var rev = s.CreateRevision(p, snap, Profile.Hash, "e1");
                 s.AddResults(rev, Profile, new[]
                 {
-                    (FaceDef, CheckResult.Evaluate("PUNCH-FACE", 2.0, 4.488)),
-                    (SteelDef, CheckResult.Evaluate("STEEL-GRADE", 1, 2)),
+                    CheckResult.Evaluate("PUNCH-FACE", 2.0, 4.488),
+                    CheckResult.Evaluate("STEEL-GRADE", 1, 2),
                 });
                 s.Approve(rev, "PO");
-                var c = s.GetComplianceSummary(rev);
+                var c = s.GetComplianceSummary(rev, "TEST-SET");
                 Assert.True(c.RevisionApproved);
                 Assert.False(c.AllChecksPass);
                 Assert.Equal(1, c.Blocked);
@@ -258,8 +267,113 @@ namespace Ksd.Persistence.Tests
             {
                 var rev = s.CreateRevision(p, snap, Profile.Hash, "e1");
                 s.Approve(rev, "PO");
-                Assert.False(s.GetComplianceSummary(rev).AllChecksPass);
+                Assert.False(s.GetComplianceSummary(rev, "TEST-SET").AllChecksPass);
             }
+        }
+
+        // ------------------------------------------------------------------ compliance completeness (PM review of 479fa66)
+        [Fact]
+        public void All_passing_results_are_not_compliance_without_a_defined_mandatory_set()
+        {
+            var (s, p, snap) = Setup();
+            using (s)
+            {
+                var rev = s.CreateRevision(p, snap, Profile.Hash, "e1");
+                s.AddResults(rev, Profile, new[] { CheckResult.Evaluate("STEEL-GRADE", 1, 2), CheckResult.Evaluate("COVER", 1, 2) });
+                Assert.All(s.GetResults(rev), r => Assert.Equal("PASS", r.Status));
+                var none = s.GetComplianceSummary(rev, null);
+                Assert.Equal(CheckStatus.NotVerified, none.Verdict);
+                Assert.False(none.AllChecksPass);
+                var undefined = s.GetComplianceSummary(rev, "F01-ISOLATED-COLUMN");
+                Assert.Equal(CheckStatus.NotVerified, undefined.Verdict);
+                Assert.False(undefined.MandatorySetDefined);
+                var ok = s.GetComplianceSummary(rev, "TEST-SET");             // positive path with a defined set
+                Assert.Equal(CheckStatus.Pass, ok.Verdict);
+                Assert.True(ok.AllChecksPass);
+            }
+        }
+
+        [Fact]
+        public void Missing_mandatory_check_prevents_compliance()
+        {
+            var (s, p, snap) = Setup();
+            using (s)
+            {
+                var rev = s.CreateRevision(p, snap, Profile.Hash, "e1");
+                s.AddResults(rev, Profile, new[] { CheckResult.Evaluate("STEEL-GRADE", 1, 2) });   // COVER missing
+                var c = s.GetComplianceSummary(rev, "TEST-SET");
+                Assert.Equal(CheckStatus.NotVerified, c.Verdict);
+                Assert.Equal(new[] { "COVER" }, c.MissingMandatoryChecks);
+                Assert.False(c.AllChecksPass);
+            }
+        }
+
+        [Fact]
+        public void Legacy_result_without_gate_evidence_prevents_compliance_and_is_not_upgraded()
+        {
+            var (s, p, snap) = Setup();
+            using (s)
+            {
+                var rev = s.CreateRevision(p, snap, Profile.Hash, "e1");
+                s.AddResults(rev, Profile, new[] { CheckResult.Evaluate("STEEL-GRADE", 1, 2) });
+                // legacy-style row (pre-gate schema columns empty): inserted raw, as an old database would hold it
+                Raw($"INSERT INTO check_result(revision_id, check_id, status, utilization, basis, reason, clause_ref, created_utc) " +
+                    $"VALUES ('{rev}','COVER','PASS',0.5,'Final','legacy','','t')");
+                var c = s.GetComplianceSummary(rev, "TEST-SET");
+                Assert.Equal(CheckStatus.NotVerified, c.Verdict);
+                Assert.Equal(new[] { "COVER" }, c.ResultsWithoutGateEvidence);
+                var legacy = s.GetResults(rev).Single(r => r.CheckId == "COVER");
+                Assert.Equal("PASS", legacy.Status);                                  // preserved, not modified
+                Assert.Null(legacy.ComputedStatus);
+                Assert.Null(legacy.DefinitionRegistryVersion);
+            }
+        }
+
+        [Fact]
+        public void Unknown_check_or_changed_requirements_prevent_compliance()
+        {
+            var (s, p, snap) = Setup();
+            using (s)
+            {
+                var rev = s.CreateRevision(p, snap, Profile.Hash, "e1");
+                s.AddResults(rev, Profile, new[] { CheckResult.Evaluate("STEEL-GRADE", 1, 2), CheckResult.Evaluate("COVER", 1, 2), CheckResult.Evaluate("UNDEFINED-X", 1, 2) });
+                var c = s.GetComplianceSummary(rev, "TEST-SET");
+                Assert.Equal(CheckStatus.Blocked, c.Verdict);              // the unknown check is stored BLOCKED
+                Assert.Contains("UNDEFINED-X", c.UnknownChecks);
+            }
+            // same database read with a registry whose COVER definition now requires more parameters
+            var changedRegistry = new CheckDefinitionRegistry("TEST-REG-2", new[]
+            {
+                new CheckDefinition("STEEL-GRADE", "Project default", new[] { "P05" }),
+                new CheckDefinition("COVER", "Project default", new[] { "P05", "P13" }),
+            }, new[] { new MandatoryCheckSet("TEST-SET", new[] { "STEEL-GRADE", "COVER" }, "test") });
+            using var s2 = new KsdStore(Cs, null, changedRegistry);
+            var p2 = s2.CreateProject("P2");
+            var snap2 = s2.AddSnapshot(p2, "actions", "x").Id;
+            var rev2 = s2.CreateRevision(p2, snap2, Profile.Hash, "e1");
+            Raw($"INSERT INTO check_result(revision_id, check_id, status, utilization, basis, reason, clause_ref, created_utc, computed_status, required_parameters, definition_registry_version) " +
+                $"VALUES ('{rev2}','STEEL-GRADE','PASS',0.5,'Final','r','',  't','PASS','P05','TEST-REG-1')");
+            Raw($"INSERT INTO check_result(revision_id, check_id, status, utilization, basis, reason, clause_ref, created_utc, computed_status, required_parameters, definition_registry_version) " +
+                $"VALUES ('{rev2}','COVER','PASS',0.5,'Final','r','','t','PASS','P05','TEST-REG-1')");
+            var c2 = s2.GetComplianceSummary(rev2, "TEST-SET");
+            Assert.Equal(CheckStatus.NotVerified, c2.Verdict);
+            Assert.Contains("COVER", c2.ChangedRequirements);
+        }
+
+        [Fact]
+        public void Controlled_registry_defines_no_mandatory_set_yet_so_compliance_is_not_verified()
+        {
+            using var s = new KsdStore(Cs);   // controlled registry
+            var p = s.CreateProject("P");
+            var snap = s.AddSnapshot(p, "actions", "x").Id;
+            s.RegisterProfile(Profile);
+            var rev = s.CreateRevision(p, snap, Profile.Hash, "e1");
+            s.AddResults(rev, Profile, new[] { CheckResult.Evaluate("RC04-ONE-WAY-SHEAR", 201.0, 234.1) });
+            var r = s.GetResults(rev).Single();
+            Assert.Equal("NOT VERIFIED", r.Status);                    // provisional P03/P07/P08
+            Assert.Equal("P03,P07,P08", r.RequiredParameters);
+            Assert.Equal(CheckDefinitionRegistry.Controlled.Version, r.DefinitionRegistryVersion);
+            Assert.Equal(CheckStatus.NotVerified, s.GetComplianceSummary(rev, "F01").Verdict);
         }
 
         // ------------------------------------------------------------------ revisions, immutability, history
@@ -270,7 +384,7 @@ namespace Ksd.Persistence.Tests
             using (s)
             {
                 var rev = s.CreateRevision(p, snap, Profile.Hash, "ksd-core 0.0.1-p0-01");
-                s.AddResults(rev, Profile, new[] { (ShearDef, CheckResult.Evaluate("SHEAR-X", 201.0, 234.1)) });
+                s.AddResults(rev, Profile, new[] { CheckResult.Evaluate("SHEAR-X", 201.0, 234.1) });
                 var t = s.Trace(s.GetResults(rev)[0].Id);
                 Assert.Equal(snap, t.SnapshotId);
                 Assert.Equal(Profile.Hash, t.ProfileHash);
@@ -289,10 +403,10 @@ namespace Ksd.Persistence.Tests
             using (s)
             {
                 var r1 = s.CreateRevision(p, snap, Profile.Hash, "e1");
-                s.AddResults(r1, Profile, new[] { (SteelDef, CheckResult.Evaluate("STEEL-GRADE", 1, 2)) });
+                s.AddResults(r1, Profile, new[] { CheckResult.Evaluate("STEEL-GRADE", 1, 2) });
                 s.Approve(r1, "PO");
 
-                Assert.Throws<SqliteException>(() => s.AddResults(r1, Profile, new[] { (ShearDef, CheckResult.Evaluate("SHEAR-X", 1, 2)) }));
+                Assert.Throws<SqliteException>(() => s.AddResults(r1, Profile, new[] { CheckResult.Evaluate("SHEAR-X", 1, 2) }));
                 Assert.Throws<SqliteException>(() => Raw($"UPDATE design_revision SET engine_version='x' WHERE id='{r1}'"));
                 Assert.Throws<SqliteException>(() => Raw($"DELETE FROM design_revision WHERE id='{r1}'"));
                 Assert.Throws<SqliteException>(() => Raw("UPDATE check_result SET status='PASS'"));
@@ -330,9 +444,9 @@ namespace Ksd.Persistence.Tests
                 // third row duplicates the first check ID -> unique/guard violation -> whole batch rolled back
                 Assert.Throws<SqliteException>(() => s.AddResults(r, Profile, new[]
                 {
-                    (SteelDef, CheckResult.Evaluate("STEEL-GRADE", 1, 2)),
-                    (ShearDef, CheckResult.Evaluate("SHEAR-X", 1, 2)),
-                    (SteelDef, CheckResult.Evaluate("STEEL-GRADE", 1, 3)),
+                    CheckResult.Evaluate("STEEL-GRADE", 1, 2),
+                    CheckResult.Evaluate("SHEAR-X", 1, 2),
+                    CheckResult.Evaluate("STEEL-GRADE", 1, 3),
                 }));
                 Assert.Empty(s.GetResults(r));
                 Assert.Throws<SqliteException>(() => Raw(
@@ -368,9 +482,9 @@ namespace Ksd.Persistence.Tests
             using (s)
             {
                 rev = s.CreateRevision(p, snap, Profile.Hash, "e1");
-                s.AddResults(rev, Profile, new[] { (SteelDef, CheckResult.Evaluate("STEEL-GRADE", 0.999999, 1.0)) });
+                s.AddResults(rev, Profile, new[] { CheckResult.Evaluate("STEEL-GRADE", 0.999999, 1.0) });
             }
-            using var s2 = new KsdStore(Cs);
+            using var s2 = new KsdStore(Cs, null, TestRegistry);
             var res = s2.GetResults(rev).Single();
             Assert.Equal("PASS", res.Status);
             Assert.Equal(0.999999, res.Utilization!.Value);
