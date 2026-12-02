@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
 using Ksd.Abstractions;
 using Ksd.Application;
 using Ksd.Infrastructure.Fake;
@@ -8,7 +11,10 @@ using Xunit;
 
 namespace Ksd.P0.Tests
 {
-    /// <summary>Contract tests of the P0-01 source-protection check using the fake adapter (FD-04 T19, T42).</summary>
+    /// <summary>
+    /// Contract tests of the P0-01 source-protection check with the fake adapter (FD-04 T19, T42),
+    /// including regressions for PM review #4 findings F1–F6 (tagged in test names).
+    /// </summary>
     public sealed class SourceProtectionCheckTests : IDisposable
     {
         private readonly string _dir;
@@ -27,21 +33,28 @@ namespace Ksd.P0.Tests
             try { Directory.Delete(_dir, true); } catch (IOException) { }
         }
 
-        private SourceIdentity Id(string? path = null, bool? locked = true, string units = "kN_m_C", string version = "22.7.0") =>
-            new SourceIdentity("ETABS", version, 22.7, path ?? _fixture, locked, units, DateTime.UtcNow);
+        private SourceIdentity Id(string? path = null, bool? locked = true, string units = "kN_m_C",
+            string version = "22.7.0", double versionNumber = 22.7) =>
+            new SourceIdentity("ETABS", version, versionNumber, path ?? _fixture, locked, units, DateTime.UtcNow);
 
-        private SourceProtectionReport Run(FakeSourceReader reader, FakeProcessObserver? procs = null) =>
-            new SourceProtectionCheck(reader, new Sha256FileFingerprinter(), procs ?? new FakeProcessObserver().Then(4242))
-                .Run(_fixture);
+        private SourceProtectionReport Run(FakeSourceReader reader, FakeProcessObserver? procs = null,
+            IFileIdentityResolver? resolver = null, string? fixture = null) =>
+            new SourceProtectionCheck(reader, new Sha256FileFingerprinter(),
+                    procs ?? new FakeProcessObserver().Then(4242), resolver ?? new FileIdentityResolver())
+                .Run(fixture ?? _fixture);
 
+        // ------------------------------------------------------------------ baseline behaviour
         [Fact]
-        public void Unchanged_fixture_and_state_passes()
+        public void Unchanged_fixture_and_state_passes_with_narrowed_claim()
         {
             var reader = new FakeSourceReader().Then(Id()).Then(Id());
             var r = Run(reader);
             Assert.Equal(Verdict.Pass, r.Verdict);
             Assert.Equal(r.FingerprintBefore!.Sha256, r.FingerprintAfter!.Sha256);
             Assert.Equal(1, reader.DetachCalls);
+            Assert.Empty(r.MissingEvidence);
+            Assert.Contains("NOT covered", r.Summary);                           // F5 narrowed claim
+            Assert.StartsWith("NOT VERIFIED", r.ResultsAvailability);            // F1 lock != results
         }
 
         [Fact]
@@ -55,46 +68,21 @@ namespace Ksd.P0.Tests
             Assert.Contains("content changed", r.Summary);
         }
 
-        [Fact]
-        public void Lock_state_change_fails()
+        [Theory]
+        [InlineData("IsLocked")]
+        [InlineData("PresentUnits")]
+        [InlineData("VersionNumber")]
+        public void Selected_metadata_change_fails(string field)
         {
-            var r = Run(new FakeSourceReader().Then(Id(locked: true)).Then(Id(locked: false)));
+            var second = field switch
+            {
+                "IsLocked" => Id(locked: false),
+                "PresentUnits" => Id(units: "N_mm_C"),
+                _ => Id(versionNumber: 22.5),
+            };
+            var r = Run(new FakeSourceReader().Then(Id()).Then(second));
             Assert.Equal(Verdict.Fail, r.Verdict);
-            Assert.Contains("IsLocked", r.Summary);
-        }
-
-        [Fact]
-        public void Display_units_change_fails()
-        {
-            var r = Run(new FakeSourceReader().Then(Id(units: "kN_m_C")).Then(Id(units: "N_mm_C")));
-            Assert.Equal(Verdict.Fail, r.Verdict);
-            Assert.Contains("PresentUnits", r.Summary);
-        }
-
-        [Fact]
-        public void Wrong_model_attached_is_blocked_without_second_read()
-        {
-            var reader = new FakeSourceReader().Then(Id(path: @"C:\Projects\RealBuilding.EDB"));
-            var r = Run(reader);
-            Assert.Equal(Verdict.Blocked, r.Verdict);
-            Assert.Equal(1, reader.IdentifyCalls);   // aborted immediately
-            Assert.Equal(1, reader.DetachCalls);     // still detaches
-        }
-
-        [Fact]
-        public void Unsaved_model_is_blocked()
-        {
-            var r = Run(new FakeSourceReader().Then(new SourceIdentity("ETABS", "22.7.0", 22.7, null, false, "kN_m_C", DateTime.UtcNow)));
-            Assert.Equal(Verdict.Blocked, r.Verdict);
-        }
-
-        [Fact]
-        public void Attach_failure_is_blocked()
-        {
-            var reader = new FakeSourceReader(OperationResult<bool>.Failure("No running ETABS instance.", "etabs-attach", true));
-            var r = Run(reader);
-            Assert.Equal(Verdict.Blocked, r.Verdict);
-            Assert.Equal(0, reader.IdentifyCalls);
+            Assert.Contains(field, r.Summary);
         }
 
         [Fact]
@@ -103,15 +91,6 @@ namespace Ksd.P0.Tests
             var r = Run(new FakeSourceReader().ThenFailure("GetVersion returned non-zero."));
             Assert.Equal(Verdict.Blocked, r.Verdict);
             Assert.Contains("rc=1", r.Summary);
-        }
-
-        [Fact]
-        public void Process_started_or_terminated_during_check_fails()
-        {
-            var procs = new FakeProcessObserver().Then(4242).Then(4242, 5151);
-            var r = Run(new FakeSourceReader().Then(Id()).Then(Id()), procs);
-            Assert.Equal(Verdict.Fail, r.Verdict);
-            Assert.Contains("process set changed", r.Summary);
         }
 
         [Fact]
@@ -125,25 +104,266 @@ namespace Ksd.P0.Tests
         }
 
         [Fact]
-        public void Path_comparison_is_case_and_separator_insensitive()
-        {
-            Assert.True(SourceProtectionCheck.SamePath(@"D:\KSD\Fixture.EDB", "d:/ksd/fixture.edb"));
-            Assert.False(SourceProtectionCheck.SamePath(@"D:\KSD\Fixture.EDB", @"D:\KSD\Other.EDB"));
-            Assert.False(SourceProtectionCheck.SamePath(null, @"D:\KSD\Fixture.EDB"));
-        }
-
-        [Fact]
-        public void Evidence_json_contains_verdict_and_hashes()
+        public void Evidence_json_contains_verdict_hashes_scope_and_identities()
         {
             var r = Run(new FakeSourceReader().Then(Id()).Then(Id()));
-            var json = EvidenceJson.Serialize(r, new System.Collections.Generic.Dictionary<string, string?> { ["machineName"] = "TEST" });
+            var json = EvidenceJson.Serialize(r, new Dictionary<string, string?> { ["machineName"] = "TEST" });
             Assert.Contains("\"verdict\": \"PASS\"", json);
             Assert.Contains(r.FingerprintBefore!.Sha256, json);
             Assert.Contains("\"isLocked\": true", json);
+            Assert.Contains("\"claimScope\"", json);
+            Assert.Contains("\"resultsAvailability\"", json);
+            Assert.Contains("\"identityKey\"", json);
+            Assert.Contains("\"declaredIdentity\"", json);
+            Assert.Contains("\"missingEvidence\": []", json);
+        }
+
+        // ------------------------------------------------------------------ F1 locked fixture gate
+        [Fact]
+        public void F1_unlocked_fixture_is_blocked_not_passed()
+        {
+            var reader = new FakeSourceReader().Then(Id(locked: false)).Then(Id(locked: false));
+            var r = Run(reader);
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Contains("not locked", r.PrimaryReason);
+            Assert.Equal(1, reader.IdentifyCalls);        // no second read once the gate fails
+            Assert.NotNull(r.FingerprintAfter);           // post-evidence still captured
+        }
+
+        [Fact]
+        public void F1_unknown_lock_state_is_blocked()
+        {
+            var r = Run(new FakeSourceReader().Then(Id(locked: null)));
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Contains("lock state unknown", r.PrimaryReason);
+        }
+
+        // ------------------------------------------------------------------ F2 evidence on failure paths
+        [Fact]
+        public void F2_attach_failure_still_records_post_evidence_and_detaches()
+        {
+            var reader = new FakeSourceReader(OperationResult<bool>.Failure("No running ETABS instance.", "etabs-attach", true));
+            var r = Run(reader);
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Equal(0, reader.IdentifyCalls);
+            Assert.Equal(1, reader.DetachCalls);
+            Assert.NotNull(r.FingerprintBefore);
+            Assert.NotNull(r.FingerprintAfter);
+            Assert.NotEmpty(r.ProcessesAfter);
+            Assert.Contains("Attach to running instance failed", r.PrimaryReason);
+            Assert.Contains("model identity (first read)", r.MissingEvidence);
+        }
+
+        [Fact]
+        public void F2_identify_failure_preserves_primary_reason_and_captures_post_evidence()
+        {
+            var reader = new FakeSourceReader().ThenFailure("GetModelFilename failed");
+            var r = Run(reader);
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Contains("Identify failed", r.PrimaryReason);
+            Assert.NotNull(r.FingerprintAfter);
+            Assert.Equal(1, reader.DetachCalls);
+        }
+
+        [Fact]
+        public void F2_log_snapshot_includes_detach_and_post_observation()
+        {
+            var r = Run(new FakeSourceReader(OperationResult<bool>.Failure("x", "etabs-attach")));
+            Assert.Contains(r.Log, l => l.StartsWith("Detached"));
+            Assert.Contains(r.Log, l => l.StartsWith("Fixture SHA-256 after"));
+            Assert.Contains(r.Log, l => l.StartsWith("ETABS processes after"));
+        }
+
+        [Fact]
+        public void F2_unexpected_exception_is_contained_blocked_and_detached()
+        {
+            var reader = new FakeSourceReader().Then(Id());
+            reader.ThrowOnIdentify = new InvalidOperationException("RPC server unavailable");
+            var r = Run(reader);
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Contains("InvalidOperationException", r.PrimaryReason);
+            Assert.Equal(1, reader.DetachCalls);
+            Assert.NotNull(r.FingerprintAfter);
+        }
+
+        [Fact]
+        public void F2_detach_exception_is_recorded_and_prevents_pass()
+        {
+            var reader = new FakeSourceReader().Then(Id()).Then(Id());
+            reader.ThrowOnDetach = new InvalidCastException("RCW already released");
+            var r = Run(reader);
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Contains(r.SecondaryFindings, f => f.Contains("Detach raised"));
+        }
+
+        [Fact]
+        public void F2_demonstrated_change_after_an_early_block_escalates_to_fail_and_keeps_primary()
+        {
+            var reader = new FakeSourceReader().Then(Id(locked: false));
+            reader.OnIdentify = () => File.AppendAllText(_fixture, "x");   // file altered during session
+            var r = Run(reader);
+            Assert.Equal(Verdict.Fail, r.Verdict);
+            Assert.Contains("content changed", r.PrimaryReason);
+            Assert.Contains(r.SecondaryFindings, f => f.StartsWith("Earlier blocking reason") && f.Contains("not locked"));
+        }
+
+        // ------------------------------------------------------------------ F4 canonical identity / instances
+        [Fact]
+        public void F4_relative_fixture_path_is_blocked_before_attach()
+        {
+            var reader = new FakeSourceReader().Then(Id());
+            var r = Run(reader, fixture: "P0-01-fixture.EDB");
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Equal(0, reader.AttachCalls);
+            Assert.Contains("absolute", r.PrimaryReason);
+        }
+
+        [Fact]
+        public void F4_wrong_model_is_blocked_without_second_read()
+        {
+            var other = Path.Combine(_dir, "RealBuilding.EDB");
+            File.WriteAllBytes(other, new byte[] { 9 });
+            var reader = new FakeSourceReader().Then(Id(path: other));
+            var r = Run(reader);
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Equal(1, reader.IdentifyCalls);
+            Assert.Equal(1, reader.DetachCalls);
+            Assert.Contains("is not the declared fixture", r.PrimaryReason);
+        }
+
+        [Fact]
+        public void F4_unsaved_or_unresolvable_model_path_is_blocked()
+        {
+            var r1 = Run(new FakeSourceReader().Then(new SourceIdentity("ETABS", "22.7.0", 22.7, null, true, "kN_m_C", DateTime.UtcNow)));
+            Assert.Equal(Verdict.Blocked, r1.Verdict);
+            var r2 = Run(new FakeSourceReader().Then(Id(path: Path.Combine(_dir, "missing.EDB"))));
+            Assert.Equal(Verdict.Blocked, r2.Verdict);
+            Assert.Contains("could not be resolved", r2.PrimaryReason);
+        }
+
+        [Fact]
+        public void F4_alias_to_same_physical_file_is_accepted_via_file_id()
+        {
+            // Simulates D:\KSD\fixture.EDB opened in ETABS as Z:\fixture.EDB (subst/mapped drive).
+            const string declared = @"D:\KSD\fixture.EDB", alias = @"Z:\fixture.EDB";
+            var resolver = new FakeFileIdentityResolver()
+                .Map(declared, @"D:\KSD\fixture.EDB", "1A2B3C4D", "0001000000001234")
+                .Map(alias, @"D:\KSD\fixture.EDB", "1A2B3C4D", "0001000000001234");
+            var check = new SourceProtectionCheck(new FakeSourceReader().Then(Id(path: alias)).Then(Id(path: alias)),
+                new StaticFingerprinter(), new FakeProcessObserver().Then(4242), resolver);
+            Assert.Equal(Verdict.Pass, check.Run(declared).Verdict);
+        }
+
+        [Fact]
+        public void F4_same_looking_path_but_different_file_id_is_blocked()
+        {
+            const string declared = @"D:\KSD\fixture.EDB", model = @"D:\KSD\.\fixture.EDB";
+            var resolver = new FakeFileIdentityResolver()
+                .Map(declared, @"D:\KSD\fixture.EDB", "1A2B3C4D", "0001000000001234")
+                .Map(model, @"D:\KSD\fixture.EDB", "1A2B3C4D", "0001000000009999");   // e.g. replaced file
+            var check = new SourceProtectionCheck(new FakeSourceReader().Then(Id(path: model)),
+                new StaticFingerprinter(), new FakeProcessObserver().Then(4242), resolver);
+            var r = check.Run(declared);
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Contains("is not the declared fixture", r.PrimaryReason);
+        }
+
+        [Fact]
+        public void F4_symbolic_link_fixture_is_refused_on_portable_resolver()
+        {
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return; // Windows path uses final-path resolution
+            var link = Path.Combine(_dir, "link.EDB");
+            File.CreateSymbolicLink(link, _fixture);
+            var reader = new FakeSourceReader().Then(Id(path: link));
+            var r = Run(reader, fixture: link);
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Equal(0, reader.AttachCalls);
+            Assert.Contains("symbolic link", r.PrimaryReason);
+        }
+
+        [Fact]
+        public void F4_multiple_etabs_instances_are_blocked_without_attach()
+        {
+            var reader = new FakeSourceReader().Then(Id());
+            var r = Run(reader, new FakeProcessObserver().Then(4242, 5151));
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Equal(0, reader.AttachCalls);
+            Assert.Contains("ambiguous", r.PrimaryReason);
+        }
+
+        [Fact]
+        public void F4_no_running_instance_is_blocked_without_attach()
+        {
+            var reader = new FakeSourceReader().Then(Id());
+            var r = Run(reader, new FakeProcessObserver().Then(Array.Empty<int>()));
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Equal(0, reader.AttachCalls);
+        }
+
+        // ------------------------------------------------------------------ F6 process identity
+        [Fact]
+        public void F6_restart_with_reused_pid_fails()
+        {
+            var procs = new FakeProcessObserver().Then(4242).Then(FakeProcessObserver.Restarted(4242));
+            var r = Run(new FakeSourceReader().Then(Id()).Then(Id()), procs);
+            Assert.Equal(Verdict.Fail, r.Verdict);
+            Assert.Contains("terminated or restarted", r.PrimaryReason);
+        }
+
+        [Fact]
+        public void F6_attached_instance_disappearing_fails()
+        {
+            var procs = new FakeProcessObserver().Then(4242).Then(Array.Empty<int>());
+            var r = Run(new FakeSourceReader().Then(Id()).Then(Id()), procs);
+            Assert.Equal(Verdict.Fail, r.Verdict);
+        }
+
+        [Fact]
+        public void F6_unrelated_new_instance_makes_result_blocked_not_pass()
+        {
+            var procs = new FakeProcessObserver().Then(4242).Then(4242, 5151);
+            var r = Run(new FakeSourceReader().Then(Id()).Then(Id()), procs);
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Contains(r.SecondaryFindings, f => f.Contains("not controlled"));
+        }
+
+        [Fact]
+        public void F6_incomplete_process_identity_is_blocked_without_attach()
+        {
+            var reader = new FakeSourceReader().Then(Id());
+            var r = Run(reader, new FakeProcessObserver().Then(FakeProcessObserver.Unreadable(4242)));
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Equal(0, reader.AttachCalls);
+            Assert.Contains("identity incomplete", r.PrimaryReason);
+        }
+
+        [Fact]
+        public void F6_identity_key_distinguishes_pid_reuse()
+        {
+            var a = new FakeProcessObserver().Then(4242).FindProgramProcesses()[0];
+            var b = FakeProcessObserver.Restarted(4242);
+            Assert.Equal(a.ProcessId, b.ProcessId);
+            Assert.NotEqual(a.IdentityKey, b.IdentityKey);
+        }
+
+        [Theory]
+        [InlineData(@"C:\a\b.EDB", true)]
+        [InlineData(@"\\server\share\b.EDB", true)]
+        [InlineData("b.EDB", false)]
+        [InlineData(@"a\b.EDB", false)]
+        [InlineData("", false)]
+        public void Absolute_path_rule(string path, bool expected) =>
+            Assert.Equal(expected, SourceProtectionCheck.IsAbsolute(path));
+
+        /// <summary>Fingerprinter returning a constant (for tests whose paths are synthetic Windows paths).</summary>
+        private sealed class StaticFingerprinter : IFileFingerprinter
+        {
+            public OperationResult<FileFingerprint> Fingerprint(string path) =>
+                OperationResult<FileFingerprint>.Success(new FileFingerprint(path, 5, new string('a', 64), DateTime.UnixEpoch));
         }
     }
 
-    public sealed class FingerprintTests
+    public sealed class FingerprintAndIdentityTests
     {
         [Fact]
         public void Sha256_matches_known_vector()
@@ -182,6 +402,45 @@ namespace Ksd.P0.Tests
             var fp = new Sha256FileFingerprinter().Fingerprint(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".EDB"));
             Assert.False(fp.IsSuccess);
             Assert.Equal("fixture", fp.AffectedScope);
+        }
+
+        [Fact]
+        public void Portable_resolver_canonicalises_dot_segments()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "ksd-id-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.Combine(dir, "sub"));
+            var file = Path.Combine(dir, "f.EDB");
+            File.WriteAllText(file, "x");
+            try
+            {
+                var res = new FileIdentityResolver();
+                var a = res.Resolve(file);
+                var b = res.Resolve(Path.Combine(dir, "sub", "..", "f.EDB"));
+                Assert.True(a.IsSuccess && b.IsSuccess);
+                Assert.True(a.Value!.SameFileAs(b.Value!));
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        [Fact]
+        public void System_process_observer_returns_complete_identity_for_a_live_process()
+        {
+            using var self = System.Diagnostics.Process.GetCurrentProcess();
+            var seen = new SystemProcessObserver(self.ProcessName).FindProgramProcesses();
+            var me = Assert.Single(seen, p => p.ProcessId == self.Id);
+            Assert.True(me.IdentityComplete, me.IdentityKey);
+            Assert.Equal(me.IdentityKey, new SystemProcessObserver(self.ProcessName).FindProgramProcesses()
+                .Single(p => p.ProcessId == self.Id).IdentityKey);   // stable across observations
+        }
+
+        [Fact]
+        public void File_id_comparison_takes_precedence_over_path()
+        {
+            var x = new FileIdentity("a", @"C:\a.EDB", "win32-file-id", "0001", "AA");
+            var y = new FileIdentity("b", @"C:\other.EDB", "win32-file-id", "0001", "AA");   // hard link
+            var z = new FileIdentity("c", @"C:\a.EDB", "win32-file-id", "0001", "BB");       // replaced file
+            Assert.True(x.SameFileAs(y));
+            Assert.False(x.SameFileAs(z));
         }
     }
 }

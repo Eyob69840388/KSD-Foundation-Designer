@@ -24,6 +24,10 @@ namespace Ksd.Infrastructure.Fake
         public int DetachCalls { get; private set; }
         /// <summary>Optional hook run on each Identify call (e.g. to mutate a fixture file).</summary>
         public Action? OnIdentify { get; set; }
+        /// <summary>When set, Identify throws this exception (simulates an unexpected API fault).</summary>
+        public Exception? ThrowOnIdentify { get; set; }
+        /// <summary>When set, Detach throws this exception.</summary>
+        public Exception? ThrowOnDetach { get; set; }
 
         public string AdapterDescription => "FakeSourceReader (no ETABS)";
 
@@ -49,33 +53,71 @@ namespace Ksd.Infrastructure.Fake
         {
             IdentifyCalls++;
             OnIdentify?.Invoke();
+            if (ThrowOnIdentify != null) throw ThrowOnIdentify;
             if (_identities.Count > 0) _last = _identities.Dequeue();
             return _last ?? OperationResult<SourceIdentity>.Failure("No identity scripted.", "test-setup");
         }
 
-        public void Detach() => DetachCalls++;
+        public void Detach()
+        {
+            DetachCalls++;
+            if (ThrowOnDetach != null) throw ThrowOnDetach;
+        }
 
         public void Dispose() { }
     }
 
-    /// <summary>Scriptable process observer.</summary>
+    /// <summary>Scriptable process observer. Identity = PID + start time + path.</summary>
     public sealed class FakeProcessObserver : IProcessObserver
     {
+        public const string EtabsPath = @"C:\Program Files\Computers and Structures\ETABS 22\ETABS.exe";
+        private static readonly DateTime BaseStart = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
         private readonly Queue<IReadOnlyList<ProcessObservation>> _snapshots = new Queue<IReadOnlyList<ProcessObservation>>();
         private IReadOnlyList<ProcessObservation> _last = Array.Empty<ProcessObservation>();
 
+        /// <summary>Snapshot of processes with complete identity; start time derived from the PID.</summary>
         public FakeProcessObserver Then(params int[] processIds)
         {
             var list = new List<ProcessObservation>();
-            foreach (var id in processIds) list.Add(new ProcessObservation(id, "ETABS", @"C:\Program Files\Computers and Structures\ETABS 22\ETABS.exe", null));
+            foreach (var id in processIds) list.Add(new ProcessObservation(id, "ETABS", EtabsPath, BaseStart.AddSeconds(id)));
             _snapshots.Enqueue(list);
             return this;
         }
+
+        /// <summary>Snapshot with explicit observations (e.g. PID reuse or unreadable identity).</summary>
+        public FakeProcessObserver Then(params ProcessObservation[] observations)
+        {
+            _snapshots.Enqueue(observations);
+            return this;
+        }
+
+        public static ProcessObservation Restarted(int pid) =>
+            new ProcessObservation(pid, "ETABS", EtabsPath, BaseStart.AddSeconds(pid).AddMinutes(5));
+
+        public static ProcessObservation Unreadable(int pid) => new ProcessObservation(pid, "ETABS", null, null);
 
         public IReadOnlyList<ProcessObservation> FindProgramProcesses()
         {
             if (_snapshots.Count > 0) _last = _snapshots.Dequeue();
             return _last;
         }
+    }
+
+    /// <summary>Identity resolver mapping paths to scripted file identities (simulates Windows file IDs).</summary>
+    public sealed class FakeFileIdentityResolver : IFileIdentityResolver
+    {
+        private readonly Dictionary<string, (string Canonical, string Serial, string Index)> _map =
+            new Dictionary<string, (string, string, string)>(StringComparer.OrdinalIgnoreCase);
+
+        public FakeFileIdentityResolver Map(string path, string canonical, string serial, string index)
+        {
+            _map[path] = (canonical, serial, index);
+            return this;
+        }
+
+        public OperationResult<FileIdentity> Resolve(string path) =>
+            _map.TryGetValue(path, out var v)
+                ? OperationResult<FileIdentity>.Success(new FileIdentity(path, v.Canonical, "win32-file-id", v.Serial, v.Index))
+                : OperationResult<FileIdentity>.Failure($"Unmapped path {path}", "file-identity");
     }
 }

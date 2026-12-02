@@ -1,5 +1,8 @@
 # P0-01 development report: Environment and ownership
 
+> **Superseded in part (1 December 2026):** PM review #4 found defects in the source-protection check as submitted at `9820064`. The corrections, the narrowed PASS claim and the new evidence are in `outputs/P0-01-Correction-Report.md` on branch `dev/p0-01-corrections`. This report is kept unchanged below for traceability; the original branch `dev/p0-01-environment-ownership` is preserved.
+
+
 | | |
 |---|---|
 | Project | KSD Foundation Designer (ETABS V1) |

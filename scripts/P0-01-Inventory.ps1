@@ -52,6 +52,12 @@ function Get-PeMachine([string] $path) {
     } catch { "unreadable: $($_.Exception.Message)" }
 }
 
+function Safe-Hash([string] $path) {
+    # A file held open exclusively (e.g. by ETABS) must not abort the inventory; record the error instead.
+    try { return (Get-FileHash -Algorithm SHA256 -LiteralPath $path -ErrorAction Stop).Hash }
+    catch { return "ERROR: $($_.Exception.Message)" }
+}
+
 function Describe-File([string] $path) {
     $fi = Get-Item -LiteralPath $path -ErrorAction SilentlyContinue
     if (-not $fi) { return $null }
@@ -62,7 +68,7 @@ function Describe-File([string] $path) {
         path           = $fi.FullName
         length         = $fi.Length
         lastWriteUtc   = $fi.LastWriteTimeUtc.ToString('o')
-        sha256         = (Get-FileHash -Algorithm SHA256 -LiteralPath $fi.FullName).Hash
+        sha256         = (Safe-Hash $fi.FullName)
         fileVersion    = $ver.FileVersion
         productVersion = $ver.ProductVersion
         assemblyName   = $asmName
@@ -125,7 +131,7 @@ if (Test-Path -LiteralPath $FixturePath) {
     $base = [System.IO.Path]::GetFileNameWithoutExtension($FixturePath)
     $result.fixture.siblings = @(Get-ChildItem -LiteralPath $dir -File -ErrorAction SilentlyContinue |
         Where-Object { $_.BaseName -eq $base } |
-        ForEach-Object { [ordered]@{ name = $_.Name; length = $_.Length; sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash } })
+        ForEach-Object { [ordered]@{ name = $_.Name; length = $_.Length; sha256 = (Safe-Hash $_.FullName) } })
 } else {
     $result.fixture = [ordered]@{ path = $FixturePath; error = 'not found' }
 }
@@ -134,8 +140,9 @@ if (Test-Path -LiteralPath $FixturePath) {
 $result.verdicts.dotnetSdk      = if ($result.tools.dotnetSdks.found -and $result.tools.dotnetSdks.output) { 'PASS' } else { 'BLOCKED' }
 $result.verdicts.netFramework48 = if ($result.netFramework.atLeast48) { 'PASS' } else { 'BLOCKED' }
 $result.verdicts.etabsInstalled = if ($result.etabs.Count -gt 0) { 'PASS' } else { 'BLOCKED' }
-$result.verdicts.apiAssembly    = if (($result.apiAssemblies | Where-Object { $_.path -like '*ETABSv1.dll' }).Count -gt 0) { 'PASS' } else { 'BLOCKED' }
-$result.verdicts.fixturePresent = if ($result.fixture.sha256) { 'PASS' } else { 'BLOCKED' }
+$result.verdicts.apiAssembly    = if (@($result.apiAssemblies | Where-Object { $_.path -like '*ETABSv1.dll' }).Count -gt 0) { 'PASS' } else { 'BLOCKED' }
+$result.verdicts.fixturePresent = if ($result.fixture.sha256 -and -not ("$($result.fixture.sha256)".StartsWith('ERROR'))) { 'PASS' } else { 'BLOCKED' }
+$result.verdicts.singleEtabsInstance = if (@($result.processes).Count -eq 1) { 'PASS' } elseif (@($result.processes).Count -eq 0) { 'NOT RUN (ETABS not running)' } else { 'BLOCKED (multiple instances)' }
 $result.utcEnd = (Get-Date).ToUniversalTime().ToString('o')
 
 $json = Join-Path $OutDir "P0-01-inventory-$stamp.json"

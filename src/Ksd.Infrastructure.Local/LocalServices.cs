@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Security.Cryptography;
 using Ksd.Abstractions;
 
@@ -35,7 +37,13 @@ namespace Ksd.Infrastructure.Local
         }
     }
 
-    /// <summary>Observes running processes by name (default "ETABS"). Read-only.</summary>
+    /// <summary>
+    /// Observes running processes by name (default "ETABS"; the process name is an assumption to be
+    /// confirmed live). Read-only. Identity = PID + start time + executable path (PM review #4 F6).
+    /// On Windows the path is read with QueryFullProcessImageName, which needs only
+    /// PROCESS_QUERY_LIMITED_INFORMATION, so a non-elevated tool can still identify an ETABS
+    /// process running at a different integrity level (MainModule would need full query + VM read).
+    /// </summary>
     public sealed class SystemProcessObserver : IProcessObserver
     {
         private readonly string[] _names;
@@ -54,13 +62,43 @@ namespace Ksd.Infrastructure.Local
                 {
                     string? path = null;
                     DateTime? start = null;
-                    try { path = p.MainModule?.FileName; } catch (Exception) { /* access denied or bitness mismatch: recorded as null */ }
+                    try { path = ImagePath(p); } catch (Exception) { /* recorded as null => identity incomplete */ }
                     try { start = p.StartTime.ToUniversalTime(); } catch (Exception) { }
                     list.Add(new ProcessObservation(p.Id, p.ProcessName, path, start));
                     p.Dispose();
                 }
             }
             return list.OrderBy(o => o.ProcessId).ToArray();
+        }
+
+        private static string? ImagePath(Process p)
+        {
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return p.MainModule?.FileName;
+            var h = NativeMethods.OpenProcess(NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION, false, p.Id);
+            if (h == IntPtr.Zero) return null;
+            try
+            {
+                var sb = new StringBuilder(1024);
+                int size = sb.Capacity;
+                return NativeMethods.QueryFullProcessImageNameW(h, 0, sb, ref size) ? sb.ToString(0, size) : null;
+            }
+            finally { NativeMethods.CloseHandle(h); }
+        }
+
+        private static class NativeMethods
+        {
+            public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+
+            [DllImport("kernel32.dll", SetLastError = true)]
+            public static extern IntPtr OpenProcess(uint access, bool inherit, int processId);
+
+            [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            public static extern bool QueryFullProcessImageNameW(IntPtr process, uint flags, StringBuilder exeName, ref int size);
+
+            [DllImport("kernel32.dll", SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            public static extern bool CloseHandle(IntPtr handle);
         }
     }
 }

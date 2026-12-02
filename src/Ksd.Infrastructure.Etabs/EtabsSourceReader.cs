@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Ksd.Abstractions;
 #if KSD_ETABS_API
 using ETABSv1;
@@ -37,22 +38,35 @@ namespace Ksd.Infrastructure.Etabs
 
         public OperationResult<bool> AttachToRunningInstance()
         {
+            object? helperObj = null;
             try
             {
                 cHelper helper = new Helper();                         // [UNVERIFIED-API]
+                helperObj = helper;
                 _app = helper.GetObject(EtabsProgId);                  // [UNVERIFIED-API] attaches; does not start ETABS
                 if (_app == null)
+                {
+                    ReleaseAll();
                     return OperationResult<bool>.Failure(
                         "No running ETABS instance registered for API attach. Start ETABS manually and open the disposable fixture.",
                         "etabs-attach", retryable: true);
+                }
                 _model = _app.SapModel;                                // [UNVERIFIED-API]
-                return _model == null
-                    ? OperationResult<bool>.Failure("Attached, but SapModel is null.", "etabs-attach")
-                    : OperationResult<bool>.Success(true);
+                if (_model == null)
+                {
+                    ReleaseAll();                                      // finding 3: no partial references retained
+                    return OperationResult<bool>.Failure("Attached, but SapModel is null.", "etabs-attach");
+                }
+                return OperationResult<bool>.Success(true);
             }
             catch (Exception ex)
             {
+                ReleaseAll();                                          // finding 3: release whatever was acquired
                 return OperationResult<bool>.Failure($"{ex.GetType().Name}: {ex.Message}", "etabs-attach", retryable: true);
+            }
+            finally
+            {
+                ReleaseIfCom(helperObj);
             }
         }
 
@@ -84,13 +98,29 @@ namespace Ksd.Infrastructure.Etabs
             }
         }
 
-        public void Detach()
+        public void Detach() => ReleaseAll();
+
+        /// <summary>
+        /// Releases this process's runtime-callable wrappers only. Releasing a COM proxy decrements
+        /// our reference to the out-of-process ETABS server; it does not call ApplicationExit and
+        /// is not expected to close ETABS or the model. [UNVERIFIED-RUNTIME] - confirm live
+        /// (runbook §4: same process identity, model still open after the smoke run).
+        /// </summary>
+        private void ReleaseAll()
         {
-            // Release references only. The ETABS application and the model stay open.
-            _model = null;
-            _app = null;
+            var model = _model; var app = _app;
+            _model = null; _app = null;
+            ReleaseIfCom(model);
+            ReleaseIfCom(app);
             GC.Collect();
             GC.WaitForPendingFinalizers();
+        }
+
+        private static void ReleaseIfCom(object? o)
+        {
+            if (o == null) return;
+            try { if (Marshal.IsComObject(o)) Marshal.FinalReleaseComObject(o); }
+            catch (Exception) { /* best effort; never escalate to closing ETABS */ }
         }
 #else
         public string AdapterDescription => "EtabsSourceReader (BLOCKED stub: built without ETABSv1.dll)";

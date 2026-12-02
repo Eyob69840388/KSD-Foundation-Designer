@@ -30,6 +30,15 @@ namespace Ksd.Abstractions
         OperationResult<FileFingerprint> Fingerprint(string path);
     }
 
+    /// <summary>
+    /// Resolves the canonical identity of a file (final path after links/reparse points; file ID
+    /// where the platform provides it). Must fail, not guess, when an alias cannot be resolved.
+    /// </summary>
+    public interface IFileIdentityResolver
+    {
+        OperationResult<FileIdentity> Resolve(string path);
+    }
+
     /// <summary>Process observation port, used to prove KSD neither started nor terminated ETABS.</summary>
     public interface IProcessObserver
     {

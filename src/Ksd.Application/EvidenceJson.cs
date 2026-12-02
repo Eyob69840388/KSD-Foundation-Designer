@@ -22,7 +22,15 @@ namespace Ksd.Application
             Prop(sb, 1, "summary", Str(r.Summary)); sb.Append(",\n");
             Prop(sb, 1, "declaredFixturePath", Str(r.DeclaredFixturePath)); sb.Append(",\n");
             Prop(sb, 1, "adapter", Str(r.Adapter)); sb.Append(",\n");
+            Prop(sb, 1, "primaryReason", Str(r.PrimaryReason)); sb.Append(",\n");
+            Prop(sb, 1, "secondaryFindings", Arr(r.SecondaryFindings)); sb.Append(",\n");
+            Prop(sb, 1, "missingEvidence", Arr(r.MissingEvidence)); sb.Append(",\n");
+            Prop(sb, 1, "claimScope", Str(r.ClaimScope)); sb.Append(",\n");
+            Prop(sb, 1, "resultsAvailability", Str(r.ResultsAvailability)); sb.Append(",\n");
+            Prop(sb, 1, "attachAttempted", r.AttachAttempted ? "true" : "false"); sb.Append(",\n");
             Prop(sb, 1, "attachResult", Str(r.AttachResult)); sb.Append(",\n");
+            Prop(sb, 1, "declaredIdentity", FileId(r.DeclaredIdentity)); sb.Append(",\n");
+            Prop(sb, 1, "modelIdentity", FileId(r.ModelIdentity)); sb.Append(",\n");
             Prop(sb, 1, "environment", Obj(environment.OrderBy(k => k.Key, StringComparer.Ordinal)
                 .Select(k => (k.Key, Str(k.Value))), 1)); sb.Append(",\n");
             Prop(sb, 1, "fingerprintBefore", Fp(r.FingerprintBefore)); sb.Append(",\n");
@@ -45,6 +53,14 @@ namespace Ksd.Application
             _ => throw new ArgumentOutOfRangeException(nameof(v)),
         };
 
+        private static string Arr(IEnumerable<string> items) => "[" + string.Join(", ", items.Select(Str)) + "]";
+
+        private static string FileId(FileIdentity? f) => f == null ? "null" : Obj(new[]
+        {
+            ("declaredPath", Str(f.DeclaredPath)), ("canonicalPath", Str(f.CanonicalPath)), ("method", Str(f.Method)),
+            ("volumeSerial", Str(f.VolumeSerial)), ("fileIndex", Str(f.FileIndex)),
+        }, 1);
+
         private static string Fp(FileFingerprint? f) => f == null ? "null" : Obj(new[]
         {
             ("path", Str(f.Path)), ("length", f.Length.ToString(CultureInfo.InvariantCulture)),
@@ -64,6 +80,7 @@ namespace Ksd.Application
             "[" + string.Join(", ", ps.Select(p => Obj(new[]
             {
                 ("processId", p.ProcessId.ToString(CultureInfo.InvariantCulture)), ("name", Str(p.Name)),
+                ("identityKey", Str(p.IdentityKey)), ("identityComplete", p.IdentityComplete ? "true" : "false"),
                 ("executablePath", Str(p.ExecutablePath)),
                 ("startTimeUtc", p.StartTimeUtc.HasValue ? Str(p.StartTimeUtc.Value.ToString("o", CultureInfo.InvariantCulture)) : "null"),
             }, 0, inline: true))) + "]";

@@ -1,0 +1,30 @@
+$ dotnet build tests/EtabsApiCompileShapeStub -c Release
+MSBuild version 17.8.64+8859a167a for .NET
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  EtabsApiCompileShapeStub -> <repo>/tests/EtabsApiCompileShapeStub/bin/Release/net48/ETABSv1.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.09
+exit=0
+
+$ dotnet build tools/Ksd.P0.Smoke -c Release --no-incremental -p:EtabsApiDll=<stub> -o <scratch>   (compile-shape check of the #if KSD_ETABS_API branch; output discarded)
+MSBuild version 17.8.64+8859a167a for .NET
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Ksd.Abstractions -> <scratch>/shape2/Ksd.Abstractions.dll
+  Ksd.Infrastructure.Etabs: compiling against <repo>/tests/EtabsApiCompileShapeStub/bin/Release/net48/ETABSv1.dll.
+  Ksd.Infrastructure.Local -> <scratch>/shape2/Ksd.Infrastructure.Local.dll
+  Ksd.Infrastructure.Etabs -> <scratch>/shape2/Ksd.Infrastructure.Etabs.dll
+  Ksd.Application -> <scratch>/shape2/Ksd.Application.dll
+  Ksd.P0.Smoke -> <scratch>/shape2/Ksd.P0.Smoke.exe
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.87
+exit=0

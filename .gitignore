@@ -8,3 +8,5 @@ TestResults/
 *.edb
 ETABSv1.dll
 CSiAPIv1.dll
+# compile-shape stub output must never be committed or deployed
+tests/EtabsApiCompileShapeStub/bin/

@@ -70,6 +70,76 @@ namespace Ksd.P0.Tests
         }
     }
 
+    /// <summary>
+    /// PM review #4 finding 5: positive allowlist. The adapter may use only these CSI members; any
+    /// new member must be added here deliberately, documented in docs/dev/P0-01/ETABS-API-Allowlist.md
+    /// and verified live. Each use must carry the [UNVERIFIED-API] tag until P0-01-C confirms it.
+    /// </summary>
+    public sealed class EtabsApiAllowlistAuditTests
+    {
+        public static readonly string[] Allowlist =
+        {
+            "Helper", "GetObject", "SapModel", "GetVersion", "GetModelFilename", "GetModelIsLocked", "GetPresentUnits",
+        };
+
+        // Types constructed in the adapter that are NOT CSI types (KSD contracts and BCL).
+        private static readonly System.Collections.Generic.HashSet<string> KsdOrFrameworkTypes =
+            new System.Collections.Generic.HashSet<string>(
+                typeof(SourceIdentity).Assembly.GetTypes().Select(t => t.Name.Split('`')[0])
+                    .Concat(new[] { "List", "Exception", "InvalidOperationException", "ArgumentException", "Dictionary" }));
+
+        private static string ApiBranch()
+        {
+            var code = File.ReadAllText(Path.Combine(Repo.Root(), "src/Ksd.Infrastructure.Etabs/EtabsSourceReader.cs"));
+            int start = code.IndexOf("#if KSD_ETABS_API", code.IndexOf("class EtabsSourceReader", StringComparison.Ordinal), StringComparison.Ordinal);
+            int end = code.IndexOf("#else", start, StringComparison.Ordinal);
+            Assert.True(start > 0 && end > start, "API branch not found");
+            return code.Substring(start, end - start);
+        }
+
+        [Fact]
+        public void Adapter_uses_only_allowlisted_csi_members()
+        {
+            var code = ApiBranch();
+            // Member accesses on the CSI objects held by the adapter, plus construction of CSI types.
+            var used = Regex.Matches(code, @"\b(?:_model|_app|helper)\s*\.\s*([A-Za-z_]\w*)")
+                .Cast<Match>().Select(m => m.Groups[1].Value)
+                .Concat(Regex.Matches(code, @"new\s+([A-Za-z_]\w*)\s*[(<]").Cast<Match>().Select(m => m.Groups[1].Value)
+                    .Where(t => !KsdOrFrameworkTypes.Contains(t)))
+                .Distinct().ToArray();
+            var outside = used.Except(Allowlist).ToArray();
+            Assert.True(outside.Length == 0, "CSI members outside the allowlist: " + string.Join(", ", outside));
+        }
+
+        [Fact]
+        public void Every_csi_call_line_is_tagged_unverified_until_live_confirmation()
+        {
+            var lines = ApiBranch().Split('\n');
+            var untagged = lines.Where(l => Regex.IsMatch(l, @"\b(?:_model|_app|helper)\s*\.\s*(GetObject|SapModel|GetVersion|GetModelFilename|GetModelIsLocked|GetPresentUnits)\b|new\s+Helper\s*\("))
+                .Where(l => !l.Contains("[UNVERIFIED-API]")).ToArray();
+            Assert.True(untagged.Length == 0, "Untagged CSI calls: " + string.Join(" | ", untagged.Select(l => l.Trim())));
+        }
+
+        [Fact]
+        public void Every_attach_failure_path_releases_partial_references()
+        {
+            var code = ApiBranch();
+            int a = code.IndexOf("AttachToRunningInstance()", StringComparison.Ordinal);
+            int b = code.IndexOf("public OperationResult<SourceIdentity> Identify()", a, StringComparison.Ordinal);
+            var attach = code.Substring(a, b - a);
+            var lines = attach.Split('\n');
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (!lines[i].Contains("OperationResult<bool>.Failure")) continue;
+                var window = string.Join("\n", lines.Skip(Math.Max(0, i - 3)).Take(4));
+                Assert.True(window.Contains("ReleaseAll()"), "Failure return without prior ReleaseAll(): " + lines[i].Trim());
+            }
+            Assert.Contains("catch (Exception ex)", attach);
+            Assert.Contains("ReleaseIfCom(helperObj)", attach);
+            Assert.Contains("public void Detach() => ReleaseAll();", code);
+        }
+    }
+
     /// <summary>FD-04 T42: no CSI/ETABS reference in the engineering-free layers.</summary>
     public sealed class CoreDependencyAuditTests
     {
