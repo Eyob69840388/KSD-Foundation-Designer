@@ -66,14 +66,18 @@ namespace Ksd.Application
 
             if (pathOk)
             {
-                var declared = _identity.Resolve(declaredFixturePath);
+                var declared = Observe(() => _identity.Resolve(declaredFixturePath), "file-identity");
                 if (declared.IsSuccess) { r.DeclaredIdentity = declared.Value; log.Add($"Declared fixture identity: {Describe(declared.Value!)}"); }
                 else Block("Declared fixture identity could not be resolved: " + declared);
             }
 
-            r.ProcessesBefore = _processes.FindProgramProcesses();
-            log.Add($"ETABS processes before: {r.ProcessesBefore.Count} [{string.Join("; ", r.ProcessesBefore.Select(p => p.IdentityKey))}]");
-            if (r.ProcessesBefore.Count == 0)
+            var before = ObserveProcesses(_processes, log, "before", out var procErrBefore);
+            r.ProcessesBefore = before ?? Array.Empty<ProcessObservation>();
+            if (before != null)
+                log.Add($"ETABS processes before: {r.ProcessesBefore.Count} [{string.Join("; ", r.ProcessesBefore.Select(p => p.IdentityKey))}]");
+            if (before == null)
+                Block(procErrBefore + "; ownership cannot be proven.");
+            else if (r.ProcessesBefore.Count == 0)
                 Block("No running ETABS instance. Start ETABS manually and open the disposable fixture.");
             else if (r.ProcessesBefore.Count > 1)
                 Block($"{r.ProcessesBefore.Count} ETABS instances are running; the API attach target is ambiguous. Close all but the fixture instance.");
@@ -82,7 +86,7 @@ namespace Ksd.Application
 
             if (r.DeclaredIdentity != null)
             {
-                var fp = _fingerprinter.Fingerprint(declaredFixturePath);
+                var fp = Observe(() => _fingerprinter.Fingerprint(declaredFixturePath), "fixture");
                 if (fp.IsSuccess) { r.FingerprintBefore = fp.Value; log.Add($"Fixture SHA-256 before: {fp.Value!.Sha256}"); }
                 else Block("Fixture fingerprint (before) failed: " + fp);
             }
@@ -112,14 +116,16 @@ namespace Ksd.Application
                             Block($"Attached model has no absolute file path ('{modelPath ?? "<unsaved>"}'); cannot prove it is the fixture. Aborted without further API calls.");
                         else
                         {
-                            var mid = _identity.Resolve(modelPath!);
+                            var mid = Observe(() => _identity.Resolve(modelPath!), "file-identity");
                             if (!mid.IsSuccess)
                                 Block("Attached model identity could not be resolved: " + mid + ". Aborted without further API calls.");
                             else
                             {
                                 r.ModelIdentity = mid.Value;
                                 log.Add($"Attached model identity: {Describe(mid.Value!)}");
-                                if (!mid.Value!.SameFileAs(r.DeclaredIdentity!))
+                                if (mid.Value!.HasFileId != r.DeclaredIdentity!.HasFileId)
+                                    Block($"Identity methods differ (declared: {r.DeclaredIdentity.Method}; model: {mid.Value.Method}); identity cannot be proven. Aborted without further API calls.");
+                                else if (!mid.Value.SameFileAs(r.DeclaredIdentity))
                                     Block($"Attached model '{modelPath}' is not the declared fixture '{declaredFixturePath}'. Aborted without further API calls.");
                             }
                         }
@@ -156,12 +162,16 @@ namespace Ksd.Application
             // ---------------- Phase C: post-observation (always) ----------------
             if (r.DeclaredIdentity != null)
             {
-                var fp = _fingerprinter.Fingerprint(declaredFixturePath);
+                var fp = Observe(() => _fingerprinter.Fingerprint(declaredFixturePath), "fixture");
                 if (fp.IsSuccess) { r.FingerprintAfter = fp.Value; log.Add($"Fixture SHA-256 after:  {fp.Value!.Sha256}"); }
                 else log.Add("Fixture fingerprint (after) failed: " + fp);
             }
-            r.ProcessesAfter = _processes.FindProgramProcesses();
-            log.Add($"ETABS processes after: {r.ProcessesAfter.Count} [{string.Join("; ", r.ProcessesAfter.Select(p => p.IdentityKey))}]");
+            var after = ObserveProcesses(_processes, log, "after", out var procErrAfter);
+            r.ProcessesAfter = after ?? Array.Empty<ProcessObservation>();
+            if (after != null)
+                log.Add($"ETABS processes after: {r.ProcessesAfter.Count} [{string.Join("; ", r.ProcessesAfter.Select(p => p.IdentityKey))}]");
+            else
+                r.MissingEvidence.Add("ETABS process observation (after)");
 
             // ---------------- Evaluation ----------------
             var failures = new List<string>();
@@ -171,14 +181,14 @@ namespace Ksd.Application
 
             if (r.IdentityBefore != null && r.IdentityAfter != null)
             {
-                var after = r.IdentityAfter.ProtectedState().ToDictionary(p => p.Field, p => p.Value);
-                foreach (var (field, before) in r.IdentityBefore.ProtectedState())
-                    if (!string.Equals(before, after[field], StringComparison.Ordinal))
-                        failures.Add($"Selected metadata '{field}' changed: '{before}' -> '{after[field]}'.");
+                var stateAfter = r.IdentityAfter.ProtectedState().ToDictionary(p => p.Field, p => p.Value);
+                foreach (var (field, valueBefore) in r.IdentityBefore.ProtectedState())
+                    if (!string.Equals(valueBefore, stateAfter[field], StringComparison.Ordinal))
+                        failures.Add($"Selected metadata '{field}' changed: '{valueBefore}' -> '{stateAfter[field]}'.");
             }
 
             // Process identity (finding 6): PID + start time + path.
-            if (r.ProcessesBefore.Count == 1 && r.ProcessesBefore[0].IdentityComplete)
+            if (before != null && after != null && r.ProcessesBefore.Count == 1 && r.ProcessesBefore[0].IdentityComplete)
             {
                 var attachedKey = r.ProcessesBefore[0].IdentityKey;
                 var afterKeys = new HashSet<string>(r.ProcessesAfter.Select(p => p.IdentityKey));
@@ -190,6 +200,7 @@ namespace Ksd.Application
             }
 
             // Evidence completeness (finding 2): name what is missing; never claim PASS without it.
+            if (before == null) r.MissingEvidence.Insert(0, "ETABS process observation (before)");
             if (r.DeclaredIdentity == null) r.MissingEvidence.Add("declared fixture identity");
             if (r.FingerprintBefore == null) r.MissingEvidence.Add("fixture SHA-256 before");
             if (r.FingerprintAfter == null) r.MissingEvidence.Add("fixture SHA-256 after");
@@ -218,6 +229,28 @@ namespace Ksd.Application
                     : string.Join(" ", r.SecondaryFindings)),
             };
             return r.Finish(verdict, summary, log);
+        }
+
+        /// <summary>
+        /// Runs an observation port call; any exception becomes a typed failure so that it is recorded
+        /// as missing evidence instead of escaping the check (batch-01 QA).
+        /// </summary>
+        private static OperationResult<T> Observe<T>(Func<OperationResult<T>> call, string scope)
+        {
+            try { return call(); }
+            catch (Exception ex) { return OperationResult<T>.Failure($"{ex.GetType().Name}: {ex.Message}", scope); }
+        }
+
+        private static IReadOnlyList<ProcessObservation>? ObserveProcesses(IProcessObserver o, List<string> log, string when, out string? error)
+        {
+            error = null;
+            try { return o.FindProgramProcesses(); }
+            catch (Exception ex)
+            {
+                error = $"Process observation ({when}) raised {ex.GetType().Name}: {ex.Message}";
+                log.Add(error);
+                return null;
+            }
         }
 
         internal static bool IsAbsolute(string path)

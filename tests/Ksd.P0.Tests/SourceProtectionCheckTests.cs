@@ -346,6 +346,100 @@ namespace Ksd.P0.Tests
             Assert.NotEqual(a.IdentityKey, b.IdentityKey);
         }
 
+        // ------------------------------------------------------------------ batch-01 QA regressions
+        [Fact]
+        public void QA_identity_with_file_id_on_one_side_only_fails_closed()
+        {
+            var withId = new FileIdentity("a", @"D:\KSD\fixture.EDB", "win32-file-id", "1A2B3C4D", "0001");
+            var pathOnly = new FileIdentity("b", @"D:\KSD\fixture.EDB", "canonical-path", null, null);
+            Assert.False(withId.SameFileAs(pathOnly));
+            Assert.False(pathOnly.SameFileAs(withId));
+        }
+
+        [Fact]
+        public void QA_mixed_identity_methods_block_the_check()
+        {
+            const string declared = @"D:\KSD\fixture.EDB";
+            var resolver = new DelegateResolver(p => p == declared
+                ? new FileIdentity(p, declared, "win32-file-id", "1A2B3C4D", "0001")
+                : new FileIdentity(p, declared, "canonical-path", null, null));
+            var reader = new FakeSourceReader().Then(Id(path: @"D:\KSD\.\fixture.EDB"));
+            var r = new SourceProtectionCheck(reader, new StaticFingerprinter(), new FakeProcessObserver().Then(4242), resolver).Run(declared);
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Contains("Identity methods differ", r.PrimaryReason);
+            Assert.Equal(1, reader.IdentifyCalls);
+        }
+
+        [Fact]
+        public void QA_fingerprinter_exception_after_session_is_recorded_not_escaped()
+        {
+            var fp = new ThrowingFingerprinter(throwOnCall: 2);
+            var r = new SourceProtectionCheck(new FakeSourceReader().Then(Id()).Then(Id()), fp,
+                new FakeProcessObserver().Then(4242), new FileIdentityResolver()).Run(_fixture);
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Contains("fixture SHA-256 after", r.MissingEvidence);
+            Assert.Contains(r.Log, l => l.Contains("fingerprint (after) failed") && l.Contains("InvalidOperationException"));
+        }
+
+        [Fact]
+        public void QA_process_observer_exception_after_session_is_recorded_not_escaped()
+        {
+            var procs = new ThrowingProcessObserver(throwOnCall: 2);
+            var reader = new FakeSourceReader().Then(Id()).Then(Id());
+            var r = new SourceProtectionCheck(reader, new Sha256FileFingerprinter(), procs, new FileIdentityResolver()).Run(_fixture);
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Contains("ETABS process observation (after)", r.MissingEvidence);
+            Assert.NotNull(r.FingerprintAfter);
+            Assert.Equal(1, reader.DetachCalls);
+        }
+
+        [Fact]
+        public void QA_process_observer_exception_before_session_blocks_without_attach()
+        {
+            var reader = new FakeSourceReader().Then(Id());
+            var r = new SourceProtectionCheck(reader, new Sha256FileFingerprinter(), new ThrowingProcessObserver(throwOnCall: 1),
+                new FileIdentityResolver()).Run(_fixture);
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Equal(0, reader.AttachCalls);
+            Assert.Contains("ETABS process observation (before)", r.MissingEvidence);
+        }
+
+        [Fact]
+        public void QA_resolver_exception_is_recorded_and_blocks()
+        {
+            var reader = new FakeSourceReader().Then(Id());
+            var r = new SourceProtectionCheck(reader, new Sha256FileFingerprinter(), new FakeProcessObserver().Then(4242),
+                new DelegateResolver(_ => throw new NotSupportedException("boom"))).Run(_fixture);
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Contains("NotSupportedException", r.PrimaryReason);
+            Assert.Equal(0, reader.AttachCalls);
+        }
+
+        private sealed class DelegateResolver : IFileIdentityResolver
+        {
+            private readonly Func<string, FileIdentity> _f;
+            public DelegateResolver(Func<string, FileIdentity> f) { _f = f; }
+            public OperationResult<FileIdentity> Resolve(string path) => OperationResult<FileIdentity>.Success(_f(path));
+        }
+
+        private sealed class ThrowingFingerprinter : IFileFingerprinter
+        {
+            private readonly int _throwOn; private int _n;
+            private readonly Sha256FileFingerprinter _inner = new Sha256FileFingerprinter();
+            public ThrowingFingerprinter(int throwOnCall) { _throwOn = throwOnCall; }
+            public OperationResult<FileFingerprint> Fingerprint(string path) =>
+                ++_n == _throwOn ? throw new InvalidOperationException("disk vanished") : _inner.Fingerprint(path);
+        }
+
+        private sealed class ThrowingProcessObserver : IProcessObserver
+        {
+            private readonly int _throwOn; private int _n;
+            private readonly FakeProcessObserver _inner = new FakeProcessObserver().Then(4242);
+            public ThrowingProcessObserver(int throwOnCall) { _throwOn = throwOnCall; }
+            public IReadOnlyList<ProcessObservation> FindProgramProcesses() =>
+                ++_n == _throwOn ? throw new System.ComponentModel.Win32Exception(5, "Access is denied") : _inner.FindProgramProcesses();
+        }
+
         [Theory]
         [InlineData(@"C:\a\b.EDB", true)]
         [InlineData(@"\\server\share\b.EDB", true)]

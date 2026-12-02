@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure engineering mathematics. No CSI, UI, filesystem or DB dependency. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>Ksd.Engineering</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ksd.Domain\Ksd.Domain.csproj" />
+  </ItemGroup>
+</Project>

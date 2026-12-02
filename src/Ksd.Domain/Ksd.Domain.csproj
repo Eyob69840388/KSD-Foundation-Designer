@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure domain: units, utilization/status, tolerance registry. No CSI, UI, filesystem or DB
+       dependency (FD-02 ARC-01; FD-04 T42). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>Ksd.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>

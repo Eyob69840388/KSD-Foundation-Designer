@@ -87,12 +87,16 @@ namespace Ksd.Abstractions
 
         /// <summary>
         /// Same physical file? Uses the volume serial + file index when both sides have it
-        /// (immune to drive aliases, 8.3 names, junctions, hard links); otherwise compares the
-        /// canonical final paths case-insensitively (Windows semantics).
+        /// (immune to drive aliases, 8.3 names, junctions, hard links); when NEITHER has it,
+        /// compares the canonical final paths case-insensitively (Windows semantics); when only
+        /// one side has it, returns false (fail closed).
         /// </summary>
         public bool SameFileAs(FileIdentity other)
         {
             if (other == null) return false;
+            // Fail closed (batch-01 QA): if only ONE side carries a file ID the two identities were
+            // resolved by different methods, so a path comparison would silently weaken the check.
+            if (HasFileId != other.HasFileId) return false;
             if (HasFileId && other.HasFileId)
                 return string.Equals(VolumeSerial, other.VolumeSerial, StringComparison.OrdinalIgnoreCase)
                     && string.Equals(FileIndex, other.FileIndex, StringComparison.OrdinalIgnoreCase);
