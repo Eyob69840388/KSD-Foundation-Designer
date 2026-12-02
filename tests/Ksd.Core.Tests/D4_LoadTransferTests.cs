@@ -14,9 +14,9 @@ namespace Ksd.Core.Tests
         private static PointAction A(double x, double y, double z, double fx, double fy, double fz, double mx = 0, double my = 0, double mz = 0, string? id = null) =>
             new PointAction(new Point3(x, y, z), new ForceVector(fx, fy, fz), new MomentVector(mx, my, mz), id);
 
-        private static void Within(string tol, double actual, double reference)
+        private static void Within(string tol, double actual, double reference, FloorUnit unit)
         {
-            var c = ToleranceRegistry.Compare(tol, actual, reference);
+            var c = ToleranceRegistry.Compare(tol, actual, reference, floorUnit: unit);
             Assert.True(c.Outcome == ComparisonOutcome.Within, c.ToString());
         }
 
@@ -32,21 +32,21 @@ namespace Ksd.Core.Tests
                 A(3, 0, 0.5, -10, 0, -900, my: -10, id: "B"),
             };
             var r = LoadTransfer.Resultant(actions, Point3.Origin);
-            Within("TOL-T01", r.F.KN.X, 20);
-            Within("TOL-T01", r.F.KN.Y, 0);
-            Within("TOL-T01", r.F.KN.Z, -1500);
-            Within("TOL-T01", r.M.KNm.X, 0);
-            Within("TOL-T01", r.M.KNm.Y, 2720);
-            Within("TOL-T01", r.M.KNm.Z, 0);
+            Within("TOL-T01", r.F.KN.X, 20, FloorUnit.Kilonewton);
+            Within("TOL-T01", r.F.KN.Y, 0, FloorUnit.Kilonewton);
+            Within("TOL-T01", r.F.KN.Z, -1500, FloorUnit.Kilonewton);
+            Within("TOL-T01", r.M.KNm.X, 0, FloorUnit.KilonewtonMetre);
+            Within("TOL-T01", r.M.KNm.Y, 2720, FloorUnit.KilonewtonMetre);
+            Within("TOL-T01", r.M.KNm.Z, 0, FloorUnit.KilonewtonMetre);
 
             // individual contributions as documented
-            Within("TOL-T01", LoadTransfer.Resultant(new[] { actions[0] }, Point3.Origin).M.KNm.Y, 35);
-            Within("TOL-T01", LoadTransfer.Resultant(new[] { actions[1] }, Point3.Origin).M.KNm.Y, 2685);
+            Within("TOL-T01", LoadTransfer.Resultant(new[] { actions[0] }, Point3.Origin).M.KNm.Y, 35, FloorUnit.KilonewtonMetre);
+            Within("TOL-T01", LoadTransfer.Resultant(new[] { actions[1] }, Point3.Origin).M.KNm.Y, 2685, FloorUnit.KilonewtonMetre);
 
             var loc = LoadTransfer.VerticalResultantLocation(r);
             Assert.NotNull(loc);
-            Within("TOL-T01", loc!.Value.Xm, 2720.0 / 1500.0);    // 1.813333…
-            Within("TOL-T01", loc.Value.Ym, 0);
+            Within("TOL-T01", loc!.Value.Xm * 1000, 2720.0 / 1500.0 * 1000, FloorUnit.Millimetre);    // 1813.333… mm
+            Within("TOL-T01", loc.Value.Ym * 1000, 0, FloorUnit.Millimetre);
         }
 
         [Fact]
@@ -56,7 +56,7 @@ namespace Ksd.Core.Tests
                 ForceVector.From(Force.Newtons(-10000), Force.Newtons(0), Force.Newtons(-900000)),
                 MomentVector.From(Moment.NewtonMillimetres(0), Moment.NewtonMillimetres(-10e6), Moment.NewtonMillimetres(0)));
             var r = LoadTransfer.Resultant(new[] { a }, Point3.Origin);
-            Within("TOL-T01", r.M.KNm.Y, 2685);
+            Within("TOL-T01", r.M.KNm.Y, 2685, FloorUnit.KilonewtonMetre);
             Assert.Equal(-900000.0, r.F.Z.Newton, 6);
         }
 
@@ -170,7 +170,7 @@ namespace Ksd.Core.Tests
         {
             // 10 kN in +x applied 0.5 m above the reference: My = z·Fx = +5 kN·m (right-hand rule)
             var r = LoadTransfer.Resultant(new[] { A(0, 0, 0.5, 10, 0, 0) }, Point3.Origin);
-            Within("TOL-T01", r.M.KNm.Y, 5);
+            Within("TOL-T01", r.M.KNm.Y, 5, FloorUnit.KilonewtonMetre);
         }
 
         [Fact]

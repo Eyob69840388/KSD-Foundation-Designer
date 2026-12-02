@@ -53,10 +53,10 @@ namespace Ksd.Core.Tests
         [Fact]
         public void T01_relative_with_floor()
         {
-            Assert.Equal(ComparisonOutcome.Within, ToleranceRegistry.Compare("TOL-T01", 2720.0027, 2720).Outcome);   // 1e-6 rel = 0.00272
-            Assert.Equal(ComparisonOutcome.Exceeds, ToleranceRegistry.Compare("TOL-T01", 2720.003, 2720).Outcome);
-            Assert.Equal(ComparisonOutcome.Within, ToleranceRegistry.Compare("TOL-T01", 9e-7, 0).Outcome);          // floor near zero
-            Assert.Equal(ComparisonOutcome.Exceeds, ToleranceRegistry.Compare("TOL-T01", 2e-6, 0).Outcome);
+            Assert.Equal(ComparisonOutcome.Within, ToleranceRegistry.Compare("TOL-T01", 2720.0027, 2720, floorUnit: FloorUnit.Kilonewton).Outcome);   // 1e-6 rel = 0.00272
+            Assert.Equal(ComparisonOutcome.Exceeds, ToleranceRegistry.Compare("TOL-T01", 2720.003, 2720, floorUnit: FloorUnit.Kilonewton).Outcome);
+            Assert.Equal(ComparisonOutcome.Within, ToleranceRegistry.Compare("TOL-T01", 9e-7, 0, floorUnit: FloorUnit.Kilonewton).Outcome);          // floor near zero
+            Assert.Equal(ComparisonOutcome.Exceeds, ToleranceRegistry.Compare("TOL-T01", 2e-6, 0, floorUnit: FloorUnit.Kilonewton).Outcome);
         }
 
         [Fact]
@@ -132,7 +132,7 @@ namespace Ksd.Core.Tests
         [Fact]
         public void Non_finite_inputs_are_undecidable_never_within()
         {
-            Assert.Equal(ComparisonOutcome.Undecidable, ToleranceRegistry.Compare("TOL-T01", double.NaN, 1).Outcome);
+            Assert.Equal(ComparisonOutcome.Undecidable, ToleranceRegistry.Compare("TOL-T01", double.NaN, 1, floorUnit: FloorUnit.Kilonewton).Outcome);
             Assert.Equal(ComparisonOutcome.Undecidable, ToleranceRegistry.CheckResidual("TOL-T05", new[] { double.NaN }, new double[0], 1, 1).Outcome);
         }
     }

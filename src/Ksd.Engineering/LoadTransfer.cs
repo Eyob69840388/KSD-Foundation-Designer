@@ -185,26 +185,52 @@ namespace Ksd.Engineering.Actions
     /// </summary>
     public static class LoadTransfer
     {
-        /// <summary>Resultant of concurrent actions about reference point O.</summary>
+        /// <summary>
+        /// Resultant of concurrent actions about reference point O. Accumulates in raw doubles and
+        /// rejects a non-finite result arising from sum or cross-product overflow with an
+        /// <see cref="OverflowException"/> (PM review #5 item 6); inputs are already finite by construction.
+        /// </summary>
         public static PointAction Resultant(IEnumerable<PointAction> actions, Point3 reference)
         {
             if (actions == null) throw new ArgumentNullException(nameof(actions));
-            var f = Vec3.Zero;
-            var m = Vec3.Zero;
+            double fx = 0, fy = 0, fz = 0, mx = 0, my = 0, mz = 0;
             int n = 0;
             foreach (var a in actions)
             {
-                f += a.F.KN;
-                m += a.M.KNm + Vec3.Cross(a.At - reference, a.F.KN);
+                var f = a.F.KN;
+                var m = a.M.KNm;
+                var rx = a.At.M.X - reference.M.X;
+                var ry = a.At.M.Y - reference.M.Y;
+                var rz = a.At.M.Z - reference.M.Z;
+                fx += f.X; fy += f.Y; fz += f.Z;
+                mx += m.X + (ry * f.Z - rz * f.Y);
+                my += m.Y + (rz * f.X - rx * f.Z);
+                mz += m.Z + (rx * f.Y - ry * f.X);
                 n++;
             }
             if (n == 0) throw new ArgumentException("At least one action is required.", nameof(actions));
-            return new PointAction(reference, new ForceVector(f), new MomentVector(m), "resultant");
+            RequireFinite(fx, fy, fz, mx, my, mz, "resultant");
+            return new PointAction(reference, new ForceVector(fx, fy, fz), new MomentVector(mx, my, mz), "resultant");
         }
 
-        /// <summary>Move an action to a new reference point: M' = M + (r − O') × F; F unchanged.</summary>
-        public static PointAction TransferTo(PointAction a, Point3 newReference) =>
-            new PointAction(newReference, a.F, new MomentVector(a.M.KNm + Vec3.Cross(a.At - newReference, a.F.KN)), a.SourceId);
+        /// <summary>Move an action to a new reference point: M' = M + (r − O') × F; F unchanged. Overflow → OverflowException.</summary>
+        public static PointAction TransferTo(PointAction a, Point3 newReference)
+        {
+            var f = a.F.KN;
+            double rx = a.At.M.X - newReference.M.X, ry = a.At.M.Y - newReference.M.Y, rz = a.At.M.Z - newReference.M.Z;
+            double mx = a.M.KNm.X + (ry * f.Z - rz * f.Y);
+            double my = a.M.KNm.Y + (rz * f.X - rx * f.Z);
+            double mz = a.M.KNm.Z + (rx * f.Y - ry * f.X);
+            RequireFinite(mx, my, mz, 0, 0, 0, "transferred moment");
+            return new PointAction(newReference, a.F, new MomentVector(mx, my, mz), a.SourceId);
+        }
+
+        private static void RequireFinite(double a, double b, double c, double d, double e, double f, string what)
+        {
+            foreach (var v in new[] { a, b, c, d, e, f })
+                if (double.IsNaN(v) || double.IsInfinity(v))
+                    throw new OverflowException($"Non-finite {what} component (floating-point overflow); the input actions are outside the representable range.");
+        }
 
         /// <summary>
         /// Equilibrium residual of a set of actions about O (forces and moments that should sum to
@@ -228,7 +254,7 @@ namespace Ksd.Engineering.Actions
         /// Location of the vertical resultant on the plane z = z0 for a net downward force (Fz &lt; 0),
         /// from moment equilibrium of the actions about a point on that plane. Valid for the plane
         /// containing the reference; horizontal forces are assumed balanced in that plane. Returns
-        /// null when Fz ≥ 0 (no compressive resultant). Derivation: an upward reaction n = −Fz at
+        /// null when Fz ≥ 0 (no compressive resultant) or the location is not finite (near-zero Fz). Derivation: an upward reaction n = −Fz at
         /// (x, y, z0) has moment (y−Oy)·n, −(x−Ox)·n about O; equilibrium with M_O gives
         /// x = Ox + M_Oy / n and y = Oy − M_Ox / n.
         /// </summary>
@@ -238,7 +264,13 @@ namespace Ksd.Engineering.Actions
             if (!(fz < 0)) return null;
             double n = -fz;
             var o = resultantAboutPlanePoint.At.M;
-            return (o.X + resultantAboutPlanePoint.M.KNm.Y / n, o.Y - resultantAboutPlanePoint.M.KNm.X / n);
+            double x = o.X + resultantAboutPlanePoint.M.KNm.Y / n;
+            double y = o.Y - resultantAboutPlanePoint.M.KNm.X / n;
+            // A near-zero vertical force can push the location beyond the double range: no finite
+            // location exists, so report none. Whether a finite location lies within the base is
+            // the contact solver's decision (no threshold is invented here).
+            if (double.IsNaN(x) || double.IsInfinity(x) || double.IsNaN(y) || double.IsInfinity(y)) return null;
+            return (x, y);
         }
     }
 }

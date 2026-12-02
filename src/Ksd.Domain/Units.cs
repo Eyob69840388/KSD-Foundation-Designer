@@ -6,15 +6,21 @@ namespace Ksd.Domain.Units
     /// <summary>
     /// Strongly typed engineering quantities (FD-02 §3: global kN, m, kPa; section N, mm, MPa).
     ///
-    /// Precision policy: a quantity keeps the value and unit it was created with. Conversion is a
-    /// single multiplication or division by an exact power of ten, computed only when a value is
-    /// requested in another unit, so no value is ever rounded to a display precision and a value read
-    /// back in its own unit is bit-identical. A round trip through another unit is accurate to
-    /// IEEE-754 rounding of one operation each way (relative error ≤ 2 ulp), which is documented and tested.
-    /// Every constructor rejects NaN and infinities ("validated conversions").
+    /// Precision policy (corrected per PM review #5): a quantity keeps the value and unit it was
+    /// created with, and reading it back in that unit returns the stored double unchanged. A
+    /// conversion is ONE multiplication or division by a power of ten (10^3 or 10^6); those factors
+    /// are exactly representable, but the product or quotient is subject to IEEE-754 rounding, so a
+    /// converted value is correctly rounded, NOT exact in general (e.g. 0.1 kN → N is the nearest
+    /// double to 100). A round trip through another unit stays within 2 ulp (tested). Values are never
+    /// rounded to a display precision.
+    /// Validation: constructors reject NaN/±∞; conversions and arithmetic whose result overflows to
+    /// ±∞ throw <see cref="OverflowException"/> instead of returning a non-finite value.
     /// </summary>
     /// <summary>
-    /// HashPolicy: equality compares values after exact power-of-ten conversion. A value converted
+    /// HashPolicy: equality compares values after a single power-of-ten conversion (bit-exact
+    /// comparison of the converted double). Limitation: two quantities that are mathematically equal
+    /// but were rounded differently (e.g. built from different decimal inputs) may compare unequal, so
+    /// engineering comparisons must use the tolerance registry, never ==. A value converted
     /// across units can differ in the last bit from a direct construction, so any unit-dependent hash
     /// could break the Equals/GetHashCode contract. Quantities are not intended as hash keys; the hash
     /// is therefore constant (correct, if slow, in hashed collections).
@@ -28,12 +34,26 @@ namespace Ksd.Domain.Units
             return v;
         }
 
-        /// <summary>Exact power-of-ten scaling: multiply for positive exponents, divide for negative.</summary>
+        /// <summary>
+        /// Power-of-ten scaling (factor exactly representable; result correctly rounded):
+        /// multiply for positive exponents, divide for negative. Throws on overflow to ±∞.
+        /// </summary>
         public static double Scale(double v, int pow10)
         {
             if (pow10 == 0) return v;
             double f = Pow10(Math.Abs(pow10));
-            return pow10 > 0 ? v * f : v / f;
+            double r = pow10 > 0 ? v * f : v / f;
+            if (double.IsInfinity(r) || double.IsNaN(r))
+                throw new OverflowException($"Unit conversion of {v:R} by 10^{pow10} overflows the double range.");
+            return r;
+        }
+
+        /// <summary>Result guard for arithmetic: overflow to ±∞ becomes an OverflowException.</summary>
+        public static double Result(double v, string what)
+        {
+            if (double.IsInfinity(v) || double.IsNaN(v))
+                throw new OverflowException($"{what}: result is not finite (overflow).");
+            return v;
         }
 
         private static double Pow10(int n)
@@ -62,16 +82,16 @@ namespace Ksd.Domain.Units
         public double In(ForceUnit u) => u == Unit ? Value : Guard.Scale(Value, (int)Unit - (int)u);
         public double Kilonewton => In(ForceUnit.Kilonewton);
         public double Newton => In(ForceUnit.Newton);
-        public static Force operator +(Force a, Force b) => new Force(a.Value + b.In(a.Unit), a.Unit);
-        public static Force operator -(Force a, Force b) => new Force(a.Value - b.In(a.Unit), a.Unit);
+        public static Force operator +(Force a, Force b) => new Force(Guard.Result(a.Value + b.In(a.Unit), "Force arithmetic"), a.Unit);
+        public static Force operator -(Force a, Force b) => new Force(Guard.Result(a.Value - b.In(a.Unit), "Force arithmetic"), a.Unit);
         public static Force operator -(Force a) => new Force(-a.Value, a.Unit);
-        public static Force operator *(Force a, double k) => new Force(a.Value * Guard.Finite(k, "factor"), a.Unit);
+        public static Force operator *(Force a, double k) => new Force(Guard.Result(a.Value * Guard.Finite(k, "factor"), "Force × factor"), a.Unit);
         public static Force operator *(double k, Force a) => a * k;
-        public static Moment operator *(Force f, Length l) => Moment.KilonewtonMetres(f.Kilonewton * l.Metre);
+        public static Moment operator *(Force f, Length l) => Moment.KilonewtonMetres(Guard.Result(f.Kilonewton * l.Metre, "Force × Length"));
         public static Stress operator /(Force f, Area a)
         {
             if (a.SquareMetre == 0) throw new DivideByZeroException("Area is zero.");
-            return Stress.Kilopascals(f.Kilonewton / a.SquareMetre);
+            return Stress.Kilopascals(Guard.Result(f.Kilonewton / a.SquareMetre, "Force ÷ Area"));
         }
         public bool Equals(Force o) => o.In(Unit) == Value;
         public override bool Equals(object? o) => o is Force f && Equals(f);
@@ -94,11 +114,11 @@ namespace Ksd.Domain.Units
         public double In(LengthUnit u) => u == Unit ? Value : Guard.Scale(Value, (int)Unit - (int)u);
         public double Metre => In(LengthUnit.Metre);
         public double Millimetre => In(LengthUnit.Millimetre);
-        public static Length operator +(Length a, Length b) => new Length(a.Value + b.In(a.Unit), a.Unit);
-        public static Length operator -(Length a, Length b) => new Length(a.Value - b.In(a.Unit), a.Unit);
+        public static Length operator +(Length a, Length b) => new Length(Guard.Result(a.Value + b.In(a.Unit), "Length arithmetic"), a.Unit);
+        public static Length operator -(Length a, Length b) => new Length(Guard.Result(a.Value - b.In(a.Unit), "Length arithmetic"), a.Unit);
         public static Length operator -(Length a) => new Length(-a.Value, a.Unit);
-        public static Length operator *(Length a, double k) => new Length(a.Value * Guard.Finite(k, "factor"), a.Unit);
-        public static Area operator *(Length a, Length b) => Area.SquareMetres(a.Metre * b.Metre);
+        public static Length operator *(Length a, double k) => new Length(Guard.Result(a.Value * Guard.Finite(k, "factor"), "Length × factor"), a.Unit);
+        public static Area operator *(Length a, Length b) => Area.SquareMetres(Guard.Result(a.Metre * b.Metre, "Length × Length"));
         public bool Equals(Length o) => o.In(Unit) == Value;
         public override bool Equals(object? o) => o is Length l && Equals(l);
         public override int GetHashCode() => 0; // see HashPolicy
@@ -120,14 +140,14 @@ namespace Ksd.Domain.Units
         public double In(MomentUnit u) => u == Unit ? Value : Guard.Scale(Value, (int)Unit - (int)u);
         public double KilonewtonMetre => In(MomentUnit.KilonewtonMetre);
         public double NewtonMillimetre => In(MomentUnit.NewtonMillimetre);
-        public static Moment operator +(Moment a, Moment b) => new Moment(a.Value + b.In(a.Unit), a.Unit);
-        public static Moment operator -(Moment a, Moment b) => new Moment(a.Value - b.In(a.Unit), a.Unit);
+        public static Moment operator +(Moment a, Moment b) => new Moment(Guard.Result(a.Value + b.In(a.Unit), "Moment arithmetic"), a.Unit);
+        public static Moment operator -(Moment a, Moment b) => new Moment(Guard.Result(a.Value - b.In(a.Unit), "Moment arithmetic"), a.Unit);
         public static Moment operator -(Moment a) => new Moment(-a.Value, a.Unit);
-        public static Moment operator *(Moment a, double k) => new Moment(a.Value * Guard.Finite(k, "factor"), a.Unit);
+        public static Moment operator *(Moment a, double k) => new Moment(Guard.Result(a.Value * Guard.Finite(k, "factor"), "Moment × factor"), a.Unit);
         public static Force operator /(Moment m, Length l)
         {
             if (l.Metre == 0) throw new DivideByZeroException("Lever arm is zero.");
-            return Force.Kilonewtons(m.KilonewtonMetre / l.Metre);
+            return Force.Kilonewtons(Guard.Result(m.KilonewtonMetre / l.Metre, "Moment ÷ Length"));
         }
         public bool Equals(Moment o) => o.In(Unit) == Value;
         public override bool Equals(object? o) => o is Moment m && Equals(m);
@@ -151,10 +171,10 @@ namespace Ksd.Domain.Units
         public double In(StressUnit u) => u == Unit ? Value : Guard.Scale(Value, (int)Unit - (int)u);
         public double Kilopascal => In(StressUnit.Kilopascal);
         public double Megapascal => In(StressUnit.Megapascal);
-        public static Stress operator +(Stress a, Stress b) => new Stress(a.Value + b.In(a.Unit), a.Unit);
-        public static Stress operator -(Stress a, Stress b) => new Stress(a.Value - b.In(a.Unit), a.Unit);
-        public static Stress operator *(Stress a, double k) => new Stress(a.Value * Guard.Finite(k, "factor"), a.Unit);
-        public static Force operator *(Stress s, Area a) => Force.Kilonewtons(s.Kilopascal * a.SquareMetre);
+        public static Stress operator +(Stress a, Stress b) => new Stress(Guard.Result(a.Value + b.In(a.Unit), "Stress arithmetic"), a.Unit);
+        public static Stress operator -(Stress a, Stress b) => new Stress(Guard.Result(a.Value - b.In(a.Unit), "Stress arithmetic"), a.Unit);
+        public static Stress operator *(Stress a, double k) => new Stress(Guard.Result(a.Value * Guard.Finite(k, "factor"), "Stress × factor"), a.Unit);
+        public static Force operator *(Stress s, Area a) => Force.Kilonewtons(Guard.Result(s.Kilopascal * a.SquareMetre, "Stress × Area"));
         public bool Equals(Stress o) => o.In(Unit) == Value;
         public override bool Equals(object? o) => o is Stress s && Equals(s);
         public override int GetHashCode() => 0; // see HashPolicy

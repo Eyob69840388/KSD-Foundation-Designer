@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Branch | `dev/batch-01-d1-d3-d4`, created from `dev/p0-01-corrections` @ `88a6557`. **Not merged.** |
+| Branch | `dev/batch-01-d1-d3-d4`, created from `dev/p0-01-corrections` @ `88a6557`. Original submission `023a817`; corrections after PM review #5 in the following commit (§7). **Not merged.** |
 | Preserved | `dev/p0-01-environment-ownership` @ `9820064` and `dev/p0-01-corrections` @ `88a6557`, both untouched. P0-01 evidence (`evidence/P0-01/**`) untouched. |
 | Gates | P0-01 live Windows/ETABS acceptance remains **BLOCKED**. P0-02 has **not** been started. No ETABS, CSI, Windows or live-model gate was changed. |
 | Environment | Ubuntu 24.04 x86_64, .NET SDK 8.0.134. No paid services used. |
@@ -19,8 +19,8 @@
 
 ### D1 design
 - **Quantity types:** `Force` (kN, N), `Length` (m, mm), `Moment` (kN·m, N·mm), `Stress` (kPa = kN/m², MPa = N/mm²), `Area` (m², mm²) and `LineLoad` (kN/m = N/mm).
-- **Precision:** a value is stored in the unit it was created with. A conversion is one exact power-of-ten multiply or divide, done only on request, so there is no display rounding. Round-trip error is ≤ 2 ulp, tested on 100,000 random values.
-- **Validation:** NaN and ±∞ are rejected. Mixed-unit arithmetic and derived operations are covered (stress × area, force × length, moment ÷ length, force ÷ area). Equality works across units; the hash is constant so that the equality/hash contract always holds.
+- **Precision:** a value is stored in the unit it was created with and read back unchanged in that unit. A conversion is one multiply or divide by an exactly representable power of ten, done only on request; the result is **correctly rounded, not exact in general** (corrected after review #5). There is no display rounding. Round-trip error is ≤ 2 ulp, tested on 100,000 random values.
+- **Validation:** NaN and ±∞ are rejected; overflow in conversions or arithmetic throws `OverflowException` (added after review #5). Mixed-unit arithmetic and derived operations are covered (stress × area, force × length, moment ÷ length, force ÷ area). Equality works across units; the hash is constant so that the equality/hash contract always holds.
 - **Utilization:** `Utilization.Of(demand, resistance)`, compared **exactly** with U ≤ 1.0 in binary64. No rounding, and no registry tolerance is ever applied. A non-positive or non-finite resistance, or a negative demand, gives no utilization and can never PASS.
 - **Status vocabularies:**
   - Engineering check status `CheckStatus`: PASS, FAIL, BLOCKED, NOT VERIFIED, NOT APPLICABLE.
@@ -33,7 +33,7 @@
 - **Values:** transcribed exactly from FD-04 Rev 0.4 §2 and stored with the `TOL-` prefix (legacy IDs such as `T01` are rejected).
 - **Kinds:** Relative, ScaledResidual, RelativeChange, InvestigationTrigger, AbsoluteUtilization, AbsoluteLengthMm.
 - **Floors:**
-  - Only TOL-T01 has a specified floor (1e-6, in the canonical unit of the compared quantity, the unit interpretation per E11 §5).
+  - Only TOL-T01 has a specified floor: 1e-6 in kN, kN·m, kPa or mm, with the unit **declared at every call site** (interpretation from E11 §5, conditionally accepted; see §7).
   - TOL-T02/T03/T04–T08/T11 require a **fixture-declared floor**. Without one the outcome is `Undecidable`, never `Within`. **No thresholds were invented.**
   - TOL-T09 and TOL-T10 need no floor.
 - **Scaled residuals:** every component is checked separately; force ÷ Σ|applied forces|, moment ÷ (force scale × characteristic length); no combined norm, no cancellation.
@@ -93,8 +93,8 @@ Invariance tests (seeded random, hundreds of cases):
 
 ## 5. Open items and limitations
 
-1. **The dimensional floor unit for TOL-T01** is interpreted as the canonical unit of each compared quantity (from E11 §5, since FD-04 §2 gives no unit). PM confirmation requested.
-2. **The TOL-T08 relative base** is taken as |FEM value|, an interpretation. FD-04 does not state the base; a fixture-declared floor is needed when the FEM value is 0.
+1. **TOL-T01 floor unit:** conditionally accepted by the PM (review #5 item 3). It is now enforced with explicit unit metadata and the provenance recorded in the registry; formal confirmation is still pending.
+2. **TOL-T08 base:** |FEM| is used as the nominated reference for this provisional diagnostic only (review #5 item 4). It is marked provisional, and the scale and floor are reported with every result.
 3. Fixture-specific floors for TOL-T02–T08/T11 must be declared per fixture when those tests are written. None exists yet, by design.
 4. **Unchanged blockers:**
    - P0-01 live acceptance (Windows, ETABS, CSI API);
@@ -107,3 +107,40 @@ Independent of ETABS, fixture-backed, no gated assumptions:
 - **D5:** rigid full-contact and compression-only biaxial contact solver (FD-03 §4). Oracles: V01, V07, E04-03, plus the exact reference Qx = Qy = 600 → pmax = 470.211243 kPa, A = 8.683389 m². Residuals via TOL-T04.
 - **D7:** persistence schema (SQLite), immutable snapshots and revisions (P1-01/02).
 - **D2:** code-profile record mechanism with pending-decision values stored as flagged data (no disputed value activated).
+
+## 7. Corrections after PM review (issue #5, review of `023a817`)
+
+The PM verdict was **CHANGES REQUIRED**. The PM checked the unit-conversion exponent direction and found it **not a defect**; it was left unchanged.
+
+| Item | Review request | Correction | Regression tests (`tests/Ksd.Core.Tests/Review05_RegressionTests.cs`) |
+|---|---|---|---|
+| R1 | Explicit unit fixtures, derived operations, documented equality/hash limitation; don't claim exact powers of ten | Fixtures: 1 kN = 1000 N; 1 kN·m = 10⁶ N·mm; 1 MPa = 1000 kPa; 1 m = 1000 mm; 1 m² = 10⁶ mm²; 1 kN/m = 1 N/mm, in both directions. Derived operations tested in both unit systems. The precision and hash/equality documentation is corrected: conversion is "correctly rounded, not exact"; equality is bit-exact after conversion, so engineering comparisons must use the registry. | `Review05_R1_UnitFixtures` (3) |
+| R2 | Utilization overflow from finite inputs; non-finite results in unit types | `Utilization.Of` returns null for a non-finite quotient, so the check is **NOT VERIFIED** (never PASS, never FAIL with U = ∞). Unit conversions and every arithmetic or derived operation throw `OverflowException` on overflow to ±∞. | `Review05_R2_Overflow` (2) |
+| R3 | TOL-T01 floor: canonical units, explicit unit metadata, no silent kN/N mixing | Confirmed against source: FD-04 §2 says "dimensional floor 10⁻⁶" (no unit), and E11 §5 / FD-03 §9.5 say "floors 1e−6 kN, kNm, kPa or mm as appropriate". New `FloorUnit` enum (kN, kN·m, kPa, mm). A T01 comparison **without unit metadata is Undecidable**. Typed overloads for Force, Moment, Stress and Length convert to the floor's unit first. Provenance is recorded in `ToleranceEntry.FloorProvenance` as "conditionally accepted". | `Review05_R3_T01FloorUnits` (4) |
+| R3b / R5 | `ResolveFloor` must not let a caller loosen the specified T01 floor | A declared floor **above** 1e-6 gives Undecidable ("not permitted"); a tighter one is allowed and reported. | in R3 tests |
+| R4 | TOL-T08: provisional; expose scale and floor; FEM = 0, invalid floors, near-zero FEM | Entry marked `Provisional`. Every result carries `Scale` (|FEM|), `FloorUsed` and `Limit`. FEM = 0 with no positive floor gives Undecidable. Negative, NaN or ∞ floors give Undecidable. For a near-zero FEM value the floor governs. | `Review05_R4_T08` (5) |
+| R5 | Validate floors and scales in `CheckAnalyticalVsFem`, `CheckMeshConvergence`, `CheckResidual`; overflow of force scale × length | Every declared floor must be finite and ≥ 0, otherwise Undecidable. `CheckResidual` rejects null collections, invalid scales or floors, and overflow of the moment scale (Undecidable, never Within). Zero scale with a zero floor gives Undecidable. A relative difference that overflows gives Undecidable. | `Review05_R5_FloorAndScaleValidity` (12) |
+| R6 | D4: reject non-finite resultants from sum or cross-product overflow; zero and near-zero vertical force; horizontal-force lever arms | `Resultant` and `TransferTo` accumulate in doubles and throw `OverflowException` ("Non-finite resultant…") on overflow. `VerticalResultantLocation` returns null for Fz ≥ 0 **or** a non-finite location (near-zero Fz); no threshold invented. Lever-arm fixtures: Fx at z = +0.5 → My = +5; Fy at z = −0.4 → Mx = +4; reversed force reverses the sign; combined vertical load shifts the location (x = 0.01 m). Signs preserved; no ETABS assumption. | `Review05_R6_LoadTransfer` (6) |
+
+Existing TOL-T01 call sites in D3/D4 tests now pass explicit units. Resultant locations are compared in millimetres.
+
+### Corrected evidence (`evidence/batch-01-corrections/`; the original `evidence/batch-01/` is unchanged)
+
+| # | Command | Exit code | Result |
+|---|---|---|---|
+| 1 | `dotnet --version` | 0 | 8.0.134 |
+| 2 | `dotnet restore KSD.FoundationDesigner.sln` | 0 | restored |
+| 3 | `dotnet build KSD.FoundationDesigner.sln -c Release --no-restore --no-incremental` | 0 | **0 warnings, 0 errors** |
+| 4 | `dotnet test tests/Ksd.Core.Tests -c Release --no-build` | 0 | **80 passed, 0 failed** (48 previous + 32 review #5 regressions) |
+| 5 | `dotnet test tests/Ksd.P0.Tests -c Release --no-build` | 0 | **55 passed, 0 failed** |
+
+**Total: 135 passed, 0 failed.** This is developer-run evidence, not independent execution.
+
+**Files changed in the correction commit:**
+- `src/Ksd.Domain/Units.cs`, `src/Ksd.Domain/Checks.cs`, `src/Ksd.Domain/Tolerances.cs`, `src/Ksd.Engineering/LoadTransfer.cs`;
+- `tests/Ksd.Core.Tests/D3_ToleranceRegistryTests.cs`, `tests/Ksd.Core.Tests/D4_LoadTransferTests.cs` (explicit units);
+- `tests/Ksd.Core.Tests/Review05_RegressionTests.cs` (new);
+- `evidence/batch-01-corrections/*`;
+- this report.
+
+**Gates unchanged:** P0-01 live Windows/ETABS acceptance remains BLOCKED; P0-02, D5, D7 and D2 have not been started; nothing is merged. `9820064`, `88a6557` and `023a817` are preserved.

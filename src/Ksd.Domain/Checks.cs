@@ -55,13 +55,19 @@ namespace Ksd.Domain.Checks
         /// <summary>
         /// Computes U from non-negative magnitudes in the SAME quantity and unit system (the caller
         /// converts with the typed units first). Returns null (no utilization) for a non-positive or
-        /// non-finite resistance, or a negative/non-finite demand: such a check cannot pass.
+        /// non-finite resistance, a negative/non-finite demand, or a quotient that overflows to ±∞:
+        /// such a check cannot pass and is reported NOT VERIFIED by <see cref="CheckResult.Evaluate"/>.
         /// </summary>
         public static Utilization? Of(double demand, double resistance)
         {
             if (double.IsNaN(demand) || double.IsInfinity(demand) || demand < 0) return null;
             if (double.IsNaN(resistance) || double.IsInfinity(resistance) || resistance <= 0) return null;
-            return new Utilization(demand / resistance);
+            double u = demand / resistance;
+            // Finite inputs can still overflow (e.g. double.MaxValue / double.Epsilon = +∞).
+            // A non-finite quotient is not a utilization: return null so the check is NOT VERIFIED,
+            // never PASS and never a FAIL carrying an infinite U (PM review #5, item 2).
+            if (double.IsNaN(u) || double.IsInfinity(u)) return null;
+            return new Utilization(u);
         }
 
         /// <summary>For tests and imported values: a raw utilization value (must be finite and ≥ 0).</summary>
