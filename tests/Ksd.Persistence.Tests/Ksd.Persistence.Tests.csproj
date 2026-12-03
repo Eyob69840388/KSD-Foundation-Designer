@@ -12,5 +12,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Ksd.Persistence\Ksd.Persistence.csproj" />
     <ProjectReference Include="..\..\src\Ksd.Domain\Ksd.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Ksd.Engineering\Ksd.Engineering.csproj" />
   </ItemGroup>
 </Project>

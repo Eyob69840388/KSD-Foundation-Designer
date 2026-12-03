@@ -23,9 +23,17 @@ namespace Ksd.Core.Tests
         public void Controlled_registry_contains_only_fd05_sourced_mappings_and_no_mandatory_sets()
         {
             var reg = CheckDefinitionRegistry.Controlled;
-            Assert.Equal(new[] { "RC04-ONE-WAY-SHEAR", "RC06-PUNCHING-FOOTING", "RC07-PUNCHING-FACE" },
-                reg.Definitions.Select(d => d.CheckId).OrderBy(x => x));
-            Assert.All(reg.Definitions, d => { Assert.NotEmpty(d.RequiredParameterIds); Assert.StartsWith("FD-05", d.MappingSource); });
+            // Batch 04 extension (CDR-0.2): FD-05 RC02/RC03/GT01/GT02/AC01 via ADV-01 ALG-C11–C14, C20.
+            Assert.Equal(new[] { "AC01-EQU-OVERTURNING", "AC01-UPL-UPLIFT", "GT01-BEARING-SEISMIC", "GT01-BEARING-SLS", "GT01-BEARING-ULS", "GT02-SLIDING",
+                                 "RC02-COVER", "RC03-FLEXURE", "RC04-ONE-WAY-SHEAR", "RC06-PUNCHING-FOOTING", "RC07-PUNCHING-FACE" },
+                reg.Definitions.Select(d => d.CheckId).OrderBy(x => x, StringComparer.Ordinal));
+            // Only the screening-basis allowable/EQU/UPL checks carry no code parameter (engineer inputs; never a final PASS).
+            var screeningOnly = new[] { "AC01-EQU-OVERTURNING", "AC01-UPL-UPLIFT", "GT01-BEARING-SEISMIC", "GT01-BEARING-SLS" };
+            Assert.All(reg.Definitions, d =>
+            {
+                if (!screeningOnly.Contains(d.CheckId)) Assert.NotEmpty(d.RequiredParameterIds);
+                Assert.StartsWith("FD-05", d.MappingSource);
+            });
             Assert.True(reg.TryGet("RC07-PUNCHING-FACE", out var face));
             Assert.Contains("P10", face.RequiredParameterIds);          // PD-1 dependency explicit
             Assert.Empty(reg.MandatorySets);                            // not yet defined: compliance NOT VERIFIED

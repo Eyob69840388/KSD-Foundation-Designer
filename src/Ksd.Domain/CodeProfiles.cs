@@ -264,9 +264,26 @@ namespace Ksd.Domain.CodeProfiles
 
         private const string Fd05 = "FD-05 Rev 0.4 §3 (P01, P03, P07–P10) and §5 clause register";
 
+        private const string Adv01 = "FD-05 Rev 0.4 §5/§6 code register (RC02, RC03, GT01, GT02, AC01) with ADV-01 Rev 0.2 ALG-C11–C14, C20";
+
         /// <summary>The controlled registry used by production code.</summary>
-        public static CheckDefinitionRegistry Controlled { get; } = new CheckDefinitionRegistry("CDR-0.1 (FD-05 Rev 0.4)", new[]
+        public static CheckDefinitionRegistry Controlled { get; } = new CheckDefinitionRegistry("CDR-0.2 (FD-05 Rev 0.4; ADV-01 Rev 0.2)", new[]
         {
+            // FD-05 §5 RC02 (durability/cover, pending): minimum cover depends on PD-3 (P13); nominal cover P17 needs confirmation.
+            new CheckDefinition("RC02-COVER", "CES 149 §4.4.1 (FD-05 RC02)", new[] { "P13", "P17" }, Adv01),
+            // FD-05 §5 RC03 / ALG-C20: fcd = αcc fck/γc (P01, P03), fyd = fyk/γs (P04, P05).
+            new CheckDefinition("RC03-FLEXURE", "CES 149 §6.1, §9.2.1.1 (FD-05 RC03; ALG-C20)", new[] { "P01", "P03", "P04", "P05" }, Adv01),
+            // ALG-C11 allowable-pressure screens (FD-05 GT01 screen only; §8 soil pressure is a project setting, not code
+            // resistance): no code parameters; results are screening-basis, never a final PASS.
+            new CheckDefinition("GT01-BEARING-SLS", "FD-03 ETD-03; FD-05 GT01 (screen; ALG-C11)", Array.Empty<string>(), Adv01),
+            new CheckDefinition("GT01-BEARING-SEISMIC", "FD-03 ETD-03; FD-05 GT01, §8 (screen; ALG-C11/C10)", Array.Empty<string>(), Adv01),
+            // ALG-C12: EC7 ULS bearing resistance requires the design approach (P12, PD-2).
+            new CheckDefinition("GT01-BEARING-ULS", "CES 158 §6.5.2, Annex D (FD-05 GT01; ALG-C12)", new[] { "P12" }, Adv01),
+            // ALG-C13: sliding resistance factors from the design approach (P12, PD-2).
+            new CheckDefinition("GT02-SLIDING", "CES 158 §6.5.3 (FD-05 GT02; ALG-C13)", new[] { "P12" }, Adv01),
+            // ALG-C14: EQU / UPL on the selected EQU combinations (FD-05 AC01); factors come from the imported combination.
+            new CheckDefinition("AC01-EQU-OVERTURNING", "CES 141 §6.4.2 (FD-05 AC01; ALG-C14)", Array.Empty<string>(), Adv01),
+            new CheckDefinition("AC01-UPL-UPLIFT", "CES 141 §6.4.2; CES 158 §2.4.7.4 (FD-05 AC01; ALG-C14)", Array.Empty<string>(), Adv01),
             // FD-05 §5 RC04; §3 P07/P08 are the one-way shear constants; C_Rd,c = 0.18/γc requires P03.
             new CheckDefinition("RC04-ONE-WAY-SHEAR", "CES 149 §6.2.2 (FD-05 RC04)", new[] { "P03", "P07", "P08" }, Fd05),
             // FD-05 §5 RC06; §3 P09 punching C_Rd,c / k1 kept separate from one-way values; /γc requires P03.

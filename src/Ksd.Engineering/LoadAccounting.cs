@@ -105,6 +105,8 @@ namespace Ksd.Engineering.Loads
         public double UpliftKN { get; internal set; }
         /// <summary>Design water pressure on the base u (kPa).</summary>
         public double BaseWaterPressure { get; internal set; }
+        /// <summary>Characteristic (unfactored) water pressure at the founding level u0 = γw·hw (kPa); 0 when dry.</summary>
+        public double CharacteristicBaseWaterPressure { get; internal set; }
         /// <summary>Effective (skeleton) vertical force N' = total − uplift (kN): the D5 input.</summary>
         public double EffectiveVerticalKN { get; internal set; }
         public RectangularContactInput? ContactInput { get; internal set; }
@@ -163,6 +165,44 @@ namespace Ksd.Engineering.Loads
                 stemArea = Math.Max(0, Math.Min(x1, sx1) - Math.Max(x0, sx0)) * Math.Max(0, Math.Min(y1, sy1) - Math.Max(y0, sy0));
             }
             return eff + (BaseWaterPressure - SlabDownwardPressure) * area - (BackfillDownwardPressure + SurchargeDownwardPressure) * (area - stemArea);
+        }
+
+        /// <summary>
+        /// First moment of the STRUCTURAL net upward pressure over [x0,x1]×[y0,y1] (clipped to the base) about the
+        /// line coordinate = <paramref name="about"/> parallel to the other axis: ∫ p_struct·(c − about) dA (kN·m),
+        /// with c = x for <paramref name="aboutXCoordinate"/> = true, else c = y. Exact polygon integrals (FD-03 ETD-05).
+        /// </summary>
+        public double StructuralUpwardMoment(double x0, double x1, double y0, double y1, bool aboutXCoordinate, double about)
+        {
+            if (!IsValid || Contact == null || !Contact.IsMathematicallyValid) throw new InvalidOperationException("No valid contact solution.");
+            if (double.IsNaN(about) || double.IsInfinity(about)) throw new ArgumentOutOfRangeException(nameof(about));
+            double L2 = L.Metre / 2, B2 = B.Metre / 2;
+            x0 = Math.Max(x0, -L2); x1 = Math.Min(x1, L2); y0 = Math.Max(y0, -B2); y1 = Math.Min(y1, B2);
+            if (!(x1 > x0) || !(y1 > y0)) return 0;
+            IReadOnlyList<PlanPoint> poly = Contact.ContactPolygon;
+            poly = RigidContactSolver.Clip(poly, -x0, 1, 0);
+            poly = RigidContactSolver.Clip(poly, x1, -1, 0);
+            poly = RigidContactSolver.Clip(poly, -y0, 0, 1);
+            poly = RigidContactSolver.Clip(poly, y1, 0, -1);
+            var m = RigidContactSolver.Moments(poly);   // [A, ∫x, ∫y, ∫x², ∫xy, ∫y²]
+            double a = Contact.CoefA, bx = Contact.CoefBx, by = Contact.CoefBy, c = about;
+            double eff = aboutXCoordinate
+                ? a * (m[1] - c * m[0]) + bx * (m[3] - c * m[1]) + by * (m[4] - c * m[2])
+                : a * (m[2] - c * m[0]) + bx * (m[4] - c * m[1]) + by * (m[5] - c * m[2]);
+            double RectMoment(double rx0, double rx1, double ry0, double ry1)
+            {
+                if (!(rx1 > rx0) || !(ry1 > ry0)) return 0;
+                double ar = (rx1 - rx0) * (ry1 - ry0);
+                return ar * ((aboutXCoordinate ? (rx0 + rx1) / 2 : (ry0 + ry1) / 2) - c);
+            }
+            double full = RectMoment(x0, x1, y0, y1), stem = 0;
+            if (Stem != null)
+            {
+                double sx0 = Stem.X0.Metre - Stem.Cx.Metre / 2, sx1 = Stem.X0.Metre + Stem.Cx.Metre / 2;
+                double sy0 = Stem.Y0.Metre - Stem.Cy.Metre / 2, sy1 = Stem.Y0.Metre + Stem.Cy.Metre / 2;
+                stem = RectMoment(Math.Max(x0, sx0), Math.Min(x1, sx1), Math.Max(y0, sy0), Math.Min(y1, sy1));
+            }
+            return eff + (BaseWaterPressure - SlabDownwardPressure) * full - (BackfillDownwardPressure + SurchargeDownwardPressure) * (full - stem);
         }
     }
 
@@ -245,6 +285,7 @@ namespace Ksd.Engineering.Loads
             r.EffectiveResultant = res;
             r.UpliftKN = U * i.UpliftFactor;
             r.BaseWaterPressure = u * i.UpliftFactor;
+            r.CharacteristicBaseWaterPressure = u;
             r.EffectiveVerticalKN = -res.F.KN.Z;
             r.TotalVerticalKN = r.EffectiveVerticalKN + r.UpliftKN;
             r.SlabDownwardPressure = i.PermanentFactor * i.ConcreteUnitWeight * h;

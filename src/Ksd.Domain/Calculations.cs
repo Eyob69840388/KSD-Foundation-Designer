@@ -82,4 +82,31 @@ namespace Ksd.Domain.Checks
             return sb.Append('"').ToString();
         }
     }
+
+    /// <summary>
+    /// A multi-location / multi-combination check: every evaluated record (sections, faces, edges, load cases)
+    /// with the same check ID, and the governing record chosen deterministically: worst computed status
+    /// (BLOCKED, FAIL, NOT VERIFIED, then others), then highest utilization, then first in input order.
+    /// </summary>
+    public sealed class CalculationSet
+    {
+        public CalculationSet(IEnumerable<CalculationRecord> details)
+        {
+            if (details == null) throw new ArgumentNullException(nameof(details));
+            Details = details.ToArray();
+            if (Details.Count == 0) throw new ArgumentException("At least one record required.", nameof(details));
+            if (Details.Any(d => d == null)) throw new ArgumentNullException(nameof(details), "Null record.");
+            CheckId = Details[0].Result.CheckId;
+            if (Details.Any(d => d.Result.CheckId != CheckId)) throw new ArgumentException("All records must share one check ID.", nameof(details));
+            Governing = Details.Select((d, i) => (d, i))
+                .OrderBy(t => Rank(t.d.Result.Status)).ThenByDescending(t => t.d.Result.Utilization?.Value ?? -1).ThenBy(t => t.i).First().d;
+        }
+
+        public string CheckId { get; }
+        public IReadOnlyList<CalculationRecord> Details { get; }
+        public CalculationRecord Governing { get; }
+
+        public static int Rank(CheckStatus s) => s == CheckStatus.Blocked ? 0 : s == CheckStatus.Fail ? 1 : s == CheckStatus.NotVerified ? 2 : 3;
+    }
 }
+

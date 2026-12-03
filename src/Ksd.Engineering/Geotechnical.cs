@@ -1,0 +1,440 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Ksd.Domain.Checks;
+using Ksd.Domain.Tolerances;
+using Ksd.Domain.Units;
+using Ksd.Engineering.Contact;
+using Ksd.Engineering.Loads;
+
+namespace Ksd.Engineering.Geotechnical
+{
+    /// <summary>Design situation of an imported, already-combined load case (no combination generator; FD-05 AC01).</summary>
+    public enum DesignSituation
+    {
+        /// <summary>Selected SLS combination (allowable-pressure screen, static full-contact policy).</summary>
+        SLS,
+        /// <summary>Persistent/transient ULS (STR/GEO): EC7 bearing (PD-2) and sliding.</summary>
+        ULS,
+        /// <summary>EQU / UPL combination: overturning and uplift equilibrium.</summary>
+        EQU,
+        /// <summary>Seismic combination: allowable screen if the report permits, contact limit, sliding, EQU.</summary>
+        Seismic,
+    }
+
+    /// <summary>Basis of the engineer-supplied allowable bearing pressure (geotechnical report).</summary>
+    public enum AllowableBasis { Net, Gross }
+
+    /// <summary>
+    /// Net-pressure convention under groundwater. PROVISIONAL and configurable until approved (PM, Batch 04):
+    /// with u = u0 both conventions coincide; they differ when the base water pressure is factored.
+    /// </summary>
+    public enum NetGroundwaterConvention
+    {
+        /// <summary>No convention selected: net comparison with groundwater above the founding plane is BLOCKED.</summary>
+        NotSelected,
+        /// <summary>q_net = p′ − σ′v0 (E04 §3, ALG-C11 working method).</summary>
+        EffectiveStressIncrement,
+        /// <summary>q_net = (p′ + u) − (σ′v0 + u0).</summary>
+        TotalStressIncrement,
+    }
+
+    /// <summary>One imported load case with its accounted loads and design situation.</summary>
+    public sealed class GeotechnicalCase
+    {
+        public GeotechnicalCase(LoadAccountingResult loads, DesignSituation situation)
+        {
+            Loads = loads ?? throw new ArgumentNullException(nameof(loads));
+            Situation = situation;
+        }
+
+        public LoadAccountingResult Loads { get; }
+        public DesignSituation Situation { get; }
+    }
+
+    /// <summary>Engineer-supplied geotechnical inputs. Nothing is defaulted: missing data → NOT VERIFIED / BLOCKED.</summary>
+    public sealed class GeotechnicalInput
+    {
+        /// <summary>Allowable bearing pressure (kPa) from the geotechnical report; NOT an EC7 design resistance.</summary>
+        public double? AllowablePressureKPa { get; set; }
+        public AllowableBasis AllowableBasis { get; set; } = AllowableBasis.Net;
+        public string? AllowableSource { get; set; }
+        /// <summary>True only if the report permits the same allowable for seismic combinations (no automatic increase).</summary>
+        public bool? ReportPermitsSameAllowableForSeismic { get; set; }
+        /// <summary>Separate seismic allowable from the report (kPa), same basis; used when the same value is not permitted.</summary>
+        public double? SeismicAllowablePressureKPa { get; set; }
+        public NetGroundwaterConvention NetConvention { get; set; } = NetGroundwaterConvention.NotSelected;
+
+        /// <summary>Engineer-confirmed minimum contact fraction for static ULS partial contact (OD-1); null → partial contact BLOCKED.</summary>
+        public double? UlsMinimumContactFraction { get; set; }
+        /// <summary>Engineer-confirmed minimum contact fraction for seismic partial contact (OD-2); null → partial contact BLOCKED.</summary>
+        public double? SeismicMinimumContactFraction { get; set; }
+
+        /// <summary>EC7 design bearing resistance per unit effective area q_Rd (kPa), engineer-supplied (ALG-C12, PD-2).</summary>
+        public double? UlsDesignBearingResistanceKPa { get; set; }
+
+        /// <summary>Design interface friction tan δd (drained sliding, ALG-C13), engineer-supplied; never inferred.</summary>
+        public double? DesignInterfaceFrictionTanDelta { get; set; }
+        /// <summary>Design undrained interface adhesion/strength (kPa) on the effective area, engineer-supplied (undrained alternative).</summary>
+        public double? DesignUndrainedAdhesionKPa { get; set; }
+        /// <summary>Design passive resistance (kN), only with an explicit justification.</summary>
+        public double? DesignPassiveResistanceKN { get; set; }
+        public string? PassiveResistanceJustification { get; set; }
+
+        /// <summary>Additional design stabilising uplift resistance R_d (kN, e.g. anchors), only with justification.</summary>
+        public double? UpliftAdditionalResistanceKN { get; set; }
+        public string? UpliftAdditionalResistanceJustification { get; set; }
+    }
+
+    /// <summary>Result of a geotechnical evaluation: one <see cref="CalculationSet"/> per check ID.</summary>
+    public sealed class GeotechnicalResult
+    {
+        internal GeotechnicalResult(IReadOnlyList<CalculationSet> sets) { Sets = sets; }
+        public IReadOnlyList<CalculationSet> Sets { get; }
+        public CalculationSet? this[string checkId] => Sets.FirstOrDefault(s => s.CheckId == checkId);
+    }
+
+    /// <summary>
+    /// Geotechnical screening on the accounted loads and the D5 contact solution (FD-03 ETD-03/ETD-04;
+    /// ADV-01 ALG-C10–C14). Allowable pressure is never treated as EC7 design resistance; no EC7 design approach,
+    /// friction coefficient, passive resistance, safety factor or universal contact limit is assumed.
+    /// All screens use CheckBasis.Screening (a computed U ≤ 1 is NOT VERIFIED, never a final PASS).
+    /// </summary>
+    public static class GeotechnicalChecks
+    {
+        public const string BearingSls = "GT01-BEARING-SLS";
+        public const string BearingUls = "GT01-BEARING-ULS";
+        public const string BearingSeismic = "GT01-BEARING-SEISMIC";
+        public const string Sliding = "GT02-SLIDING";
+        public const string Overturning = "AC01-EQU-OVERTURNING";
+        public const string Uplift = "AC01-UPL-UPLIFT";
+
+        public static GeotechnicalResult Evaluate(IEnumerable<GeotechnicalCase> cases, GeotechnicalInput input)
+        {
+            if (cases == null) throw new ArgumentNullException(nameof(cases));
+            if (input == null) throw new ArgumentNullException(nameof(input));
+            var list = cases.ToList();
+            if (list.Count == 0) throw new ArgumentException("At least one load case required.", nameof(cases));
+            if (list.Any(c => c == null)) throw new ArgumentNullException(nameof(cases), "Null case.");
+            if (list.Select(c => c.Loads.LoadCaseId).Distinct().Count() != list.Count) throw new ArgumentException("Load case IDs must be unique.", nameof(cases));
+
+            var sets = new List<CalculationSet>();
+            void Add(string id, IEnumerable<CalculationRecord> recs)
+            {
+                var r = recs.ToList();
+                if (r.Count > 0) sets.Add(new CalculationSet(r));
+            }
+            Add(BearingSls, list.Where(c => c.Situation == DesignSituation.SLS).Select(c => Allowable(c, input, BearingSls)));
+            Add(BearingSeismic, list.Where(c => c.Situation == DesignSituation.Seismic).Select(c => Allowable(c, input, BearingSeismic)));
+            Add(BearingUls, list.Where(c => c.Situation == DesignSituation.ULS).Select(c => UlsBearing(c, input)));
+            Add(Sliding, list.Where(c => c.Situation == DesignSituation.ULS || c.Situation == DesignSituation.Seismic).Select(c => SlidingCheck(c, input)));
+            Add(Overturning, list.Where(c => c.Situation == DesignSituation.EQU || c.Situation == DesignSituation.Seismic).SelectMany(OverturningCheck));
+            Add(Uplift, list.Where(c => c.Situation == DesignSituation.EQU || c.Situation == DesignSituation.Seismic).Select(c => UpliftCheck(c, input)));
+            return new GeotechnicalResult(sets);
+        }
+
+        private static bool Fin(double v) => !double.IsNaN(v) && !double.IsInfinity(v);
+        private static string Tag(GeotechnicalCase c) => $"{c.Situation} {c.Loads.LoadCaseId}";
+
+        private static CalculationRecord Rec(string id, GeotechnicalCase c, string loc, CheckResult r, IEnumerable<TraceEntry> t) =>
+            new CalculationRecord(r, c.Loads.LoadCaseId, $"{c.Situation}: {loc}", t);
+
+        private static CalculationRecord BlockedRec(string id, GeotechnicalCase c, string loc, string why, IEnumerable<TraceEntry>? t = null) =>
+            Rec(id, c, loc, CheckResult.Evaluate(id, null, null, CheckBasis.Screening, blockedReason: why), t ?? Array.Empty<TraceEntry>());
+
+        private static CalculationRecord MissingRec(string id, GeotechnicalCase c, string loc, IEnumerable<TraceEntry> t, params string[] missing) =>
+            Rec(id, c, loc, CheckResult.Evaluate(id, null, null, CheckBasis.Screening, missingInputs: missing), t);
+
+        private static string? LoadsInvalid(GeotechnicalCase c) =>
+            !c.Loads.IsValid || c.Loads.Contact == null || !c.Loads.Contact.IsMathematicallyValid
+                ? "Load accounting / contact not valid (no compression-only equilibrium): " + c.Loads.Detail
+                : null;
+
+        private static List<TraceEntry> ContactTrace(LoadAccountingResult l)
+        {
+            var k = l.Contact!;
+            return new List<TraceEntry>
+            {
+                new TraceEntry("N'", l.EffectiveVerticalKN, "kN", "effective vertical resultant (D5 input)", "FD-03 ETD-02/ETD-03"),
+                new TraceEntry("Qx", l.ContactInput!.Qx.KilonewtonMetre, "kN·m", "signed first moment ∫x q dA", "FD-03 ETD-03"),
+                new TraceEntry("Qy", l.ContactInput.Qy.KilonewtonMetre, "kN·m", "signed first moment ∫y q dA", "FD-03 ETD-03"),
+                new TraceEntry("contact_fraction", k.ContactFraction, "-", k.Status == ContactStatus.FullContact ? "full contact" : "compression-only partial contact (re-equilibrated)", "D5 / ALG-C10"),
+                new TraceEntry("A_contact", k.ContactArea.SquareMetre, "m²", "compressed contact polygon area", "D5"),
+                new TraceEntry("p'_max", k.MaxPressure.Kilopascal, "kPa", "maximum effective contact pressure (representative maximum, rigid base)", "D5 / ALG-C10"),
+                new TraceEntry("p'_min", k.MinPressure.Kilopascal, "kPa", "minimum effective contact pressure over the contact area", "D5"),
+                new TraceEntry("u", l.BaseWaterPressure, "kPa", "design water pressure on the base", "FD-03 ETD-02 (E04 §3)"),
+            };
+        }
+
+        // ---------------------------------------------------------------- ALG-C11 / ALG-C10 allowable screen + contact
+        private static CalculationRecord Allowable(GeotechnicalCase c, GeotechnicalInput i, string id)
+        {
+            string loc = "maximum base pressure";
+            var invalid = LoadsInvalid(c);
+            if (invalid != null) return BlockedRec(id, c, loc, invalid);
+            var l = c.Loads;
+            var k = l.Contact!;
+            var t = ContactTrace(l);
+            bool seismic = c.Situation == DesignSituation.Seismic;
+
+            // contact requirement: static SLS full contact (SRS-06); seismic partial only within engineer-confirmed minimum (OD-2)
+            double fReq;
+            if (!seismic) fReq = 1.0;
+            else if (k.Status == ContactStatus.FullContact) fReq = 0;
+            else if (i.SeismicMinimumContactFraction is double fs && Fin(fs) && fs > 0 && fs <= 1) fReq = fs;
+            else return BlockedRec(id, c, loc, "Seismic partial contact: engineer-confirmed minimum contact fraction not supplied (OD-2); no universal limit adopted.", t);
+            // contact utilization applies only when the base is in partial contact (full contact satisfies every requirement)
+            double uContact = k.Status == ContactStatus.PartialContact && fReq > 0 ? fReq / k.ContactFraction : 0;
+            t.Add(new TraceEntry("f_req", fReq, "-", seismic ? "engineer-confirmed seismic minimum contact (0 when in full contact)" : "static SLS full-contact policy", seismic ? "OD-2 input" : "FD-05 §6; SRS-06"));
+            t.Add(new TraceEntry("U_contact", uContact, "-", "f_req / contact_fraction when in partial contact; 0 in full contact", "ALG-C10"));
+
+            // allowable
+            double? qa = i.AllowablePressureKPa;
+            string qaSrc = "report allowable";
+            if (seismic)
+            {
+                if (i.ReportPermitsSameAllowableForSeismic == true) qaSrc = "report allowable (report permits same static/seismic value; no automatic increase)";
+                else { qa = i.SeismicAllowablePressureKPa; qaSrc = "report seismic allowable"; }
+            }
+            if (qa is double q0 && !(Fin(q0) && q0 > 0)) return BlockedRec(id, c, loc, "Allowable bearing pressure must be finite and positive.", t);
+
+            double pMax = k.MaxPressure.Kilopascal, u = l.BaseWaterPressure;
+            double? demand = null;
+            string? missing = null;
+            if (i.AllowableBasis == AllowableBasis.Gross)
+            {
+                demand = pMax + u;
+                t.Add(new TraceEntry("q_gross,max", pMax + u, "kPa", "p'_max + u", "E04 §3"));
+            }
+            else
+            {
+                bool wet = l.CharacteristicBaseWaterPressure > 0;
+                if (!l.NetReference.HasValue) missing = "net reference basis (σ'v0 or supplied) for net allowable comparison";
+                else if (wet && i.NetConvention == NetGroundwaterConvention.NotSelected)
+                    return BlockedRec(id, c, loc, "Groundwater above the founding plane: net-pressure convention not selected (provisional, pending approval); comparison BLOCKED.", t);
+                else
+                {
+                    double r = l.NetReference.Value;
+                    t.Add(new TraceEntry("sigma'_v0", r, "kPa", l.NetBasisNote, "E04 §3"));
+                    if (i.NetConvention == NetGroundwaterConvention.TotalStressIncrement)
+                    {
+                        double u0 = l.CharacteristicBaseWaterPressure;
+                        demand = pMax + u - (r + u0);
+                        t.Add(new TraceEntry("u0", u0, "kPa", "characteristic water pressure at founding level", "E04 §3"));
+                        t.Add(new TraceEntry("q_net,max", demand.Value, "kPa", "(p'_max + u) − (σ'v0 + u0)  [total-stress convention, PROVISIONAL]", "convention input"));
+                    }
+                    else
+                    {
+                        demand = pMax - r;
+                        t.Add(new TraceEntry("q_net,max", demand.Value, "kPa",
+                            "p'_max − σ'v0" + (wet ? "  [effective-stress convention, PROVISIONAL]" : "  [dry: conventions coincide]"), "E04 §3; ALG-C11"));
+                    }
+                }
+            }
+            var miss = new List<string>();
+            if (qa == null) miss.Add(seismic ? "seismic allowable (or report permission to use the static value)" : "allowable bearing pressure");
+            if (missing != null) miss.Add(missing);
+            if (miss.Count > 0)
+            {
+                // contact requirement can still FAIL on its own (static SLS partial contact = FAIL, ALG-C10)
+                if (uContact > 1 && !seismic)
+                    return Rec(id, c, loc, CheckResult.Evaluate(id, uContact, 1.0, CheckBasis.Screening), t);
+                return MissingRec(id, c, loc, t, miss.ToArray());
+            }
+            t.Add(new TraceEntry("q_allow", qa!.Value, "kPa", $"{qaSrc}; basis {i.AllowableBasis}" + (i.AllowableSource != null ? $"; {i.AllowableSource}" : ""), "engineer input (not EC7 design resistance)"));
+            double uq = Math.Max(0, demand!.Value) / qa.Value;
+            t.Add(new TraceEntry("U_pressure", uq, "-", "max(q,0) / q_allow", "ALG-C11"));
+            double uGov = Math.Max(uq, uContact);
+            t.Add(new TraceEntry("U", uGov, "-", "max(U_pressure, U_contact)", "ALG-C10/C11"));
+            return Rec(id, c, loc, CheckResult.Evaluate(id, uGov, 1.0, CheckBasis.Screening), t);
+        }
+
+        // ---------------------------------------------------------------- ALG-C12 EC7 ULS bearing (PD-2)
+        private static CalculationRecord UlsBearing(GeotechnicalCase c, GeotechnicalInput i)
+        {
+            string loc = "effective area";
+            var invalid = LoadsInvalid(c);
+            if (invalid != null) return BlockedRec(BearingUls, c, loc, invalid);
+            var l = c.Loads;
+            var k = l.Contact!;
+            var t = ContactTrace(l);
+            if (k.Status == ContactStatus.PartialContact)
+            {
+                if (!(i.UlsMinimumContactFraction is double fu && Fin(fu) && fu > 0 && fu <= 1))
+                    return BlockedRec(BearingUls, c, loc, "Static ULS partial contact: approved stability/bearing policy (minimum contact, OD-1) not supplied.", t);
+                t.Add(new TraceEntry("f_req", fu, "-", "engineer-confirmed static ULS minimum contact", "OD-1 input"));
+                if (k.ContactFraction < fu)
+                    return Rec(BearingUls, c, loc, CheckResult.Evaluate(BearingUls, fu / k.ContactFraction, 1.0), t);
+            }
+            double N = l.EffectiveVerticalKN, ex = l.ContactInput!.Qx.KilonewtonMetre / N, ey = l.ContactInput.Qy.KilonewtonMetre / N;
+            double Lp = l.L.Metre - 2 * Math.Abs(ex), Bp = l.B.Metre - 2 * Math.Abs(ey);
+            t.Add(new TraceEntry("e_x", ex, "m", "Qx/N'", "ALG-C12"));
+            t.Add(new TraceEntry("e_y", ey, "m", "Qy/N'", "ALG-C12"));
+            if (!(Lp > 0 && Bp > 0)) return BlockedRec(BearingUls, c, loc, "Effective area is not positive (resultant outside the middle of the base).", t);
+            double Ap = Lp * Bp;
+            t.Add(new TraceEntry("L'", Lp, "m", "L − 2|e_x|", "CES 158 Annex D (ALG-C12)"));
+            t.Add(new TraceEntry("B'", Bp, "m", "B − 2|e_y|", "CES 158 Annex D (ALG-C12)"));
+            t.Add(new TraceEntry("A'", Ap, "m²", "L'·B' (not the structural pressure distribution)", "ALG-C12"));
+            t.Add(new TraceEntry("V_d", N, "kN", "design effective vertical action", "imported ULS combination"));
+            if (!(i.UlsDesignBearingResistanceKPa is double qrd)) return MissingRec(BearingUls, c, loc, t, "EC7 design bearing resistance q_Rd (PD-2 design approach)");
+            if (!(Fin(qrd) && qrd > 0)) return BlockedRec(BearingUls, c, loc, "Design bearing resistance must be finite and positive.", t);
+            double Rd = qrd * Ap;
+            t.Add(new TraceEntry("q_Rd", qrd, "kPa", "engineer-supplied EC7 design bearing resistance per effective area (not the allowable pressure)", "engineer input"));
+            t.Add(new TraceEntry("R_d", Rd, "kN", "q_Rd·A'", "CES 158 §6.5.2"));
+            var r = CheckResult.Evaluate(BearingUls, N, Rd);   // final basis: the profile gate blocks it while P12 (PD-2) is unresolved
+            if (r.Utilization.HasValue) t.Add(new TraceEntry("U", r.Utilization.Value.Value, "-", "V_d/R_d", "D1"));
+            return Rec(BearingUls, c, loc, r, t);
+        }
+
+        // ---------------------------------------------------------------- ALG-C13 sliding
+        private static CalculationRecord SlidingCheck(GeotechnicalCase c, GeotechnicalInput i)
+        {
+            string loc = "base interface";
+            if (!c.Loads.IsValid || c.Loads.ContactInput == null)
+                return BlockedRec(Sliding, c, loc, "Load accounting not valid: " + c.Loads.Detail);
+            var l = c.Loads;
+            var F = l.EffectiveResultant.F.KN;
+            var M = l.EffectiveResultant.M.KNm;
+            double Hx = F.X, Hy = F.Y, Hd = Math.Sqrt(Hx * Hx + Hy * Hy), V = l.EffectiveVerticalKN;
+            var t = new List<TraceEntry>
+            {
+                new TraceEntry("H_x", Hx, "kN", "concurrent horizontal action at the base", "FD-03 ETD-04"),
+                new TraceEntry("H_y", Hy, "kN", "concurrent horizontal action at the base", "FD-03 ETD-04"),
+                new TraceEntry("H_d", Hd, "kN", "√(H_x² + H_y²)", "FD-03 ETD-04; ALG-C13"),
+                new TraceEntry("V'_d", V, "kN", "concurrent effective compression (after uplift)", "ALG-C13"),
+            };
+            if (ToleranceRegistry.Compare("TOL-T01", Moment.KilonewtonMetres(M.Z), Moment.KilonewtonMetres(0)).Outcome != ComparisonOutcome.Within)
+                return BlockedRec(Sliding, c, loc, "Torsion about z requires an approved transfer model (FD-03 ETD-04): unsupported.", t);
+            if (!(V > 0)) return BlockedRec(Sliding, c, loc, "No effective compression on the base: sliding resistance by friction not available.", t);
+            t.Add(new TraceEntry("mu_req", Hd / V, "-", "H_d / V'_d (required design friction)", "ALG-C13"));
+            if (Hd == 0)
+                t.Add(new TraceEntry("H_zero", 0, "-", "no horizontal action in this combination", "ALG-C13"));
+
+            bool drained = i.DesignInterfaceFrictionTanDelta.HasValue, undrained = i.DesignUndrainedAdhesionKPa.HasValue;
+            if (drained && undrained)
+                return BlockedRec(Sliding, c, loc, "Drained friction and undrained adhesion are alternative resistance models; combining them double-counts resistance.", t);
+            bool passive = i.DesignPassiveResistanceKN.HasValue;
+            if (passive && string.IsNullOrWhiteSpace(i.PassiveResistanceJustification))
+                return BlockedRec(Sliding, c, loc, "Passive resistance requires an explicit justification (embedment, strength, mobilisation, construction).", t);
+            if (!drained && !undrained)
+                return MissingRec(Sliding, c, loc, t, "design interface strength (tan δd or undrained adhesion); μ_req reported");
+
+            double R;
+            if (drained)
+            {
+                double td = i.DesignInterfaceFrictionTanDelta!.Value;
+                if (!(Fin(td) && td > 0)) return BlockedRec(Sliding, c, loc, "Design interface friction must be finite and positive.", t);
+                R = V * td;
+                t.Add(new TraceEntry("tan_delta_d", td, "-", "engineer-supplied design interface friction", "engineer input"));
+                t.Add(new TraceEntry("R_friction", R, "kN", "V'_d·tan δd", "CES 158 §6.5.3 (drained)"));
+            }
+            else
+            {
+                double ca = i.DesignUndrainedAdhesionKPa!.Value;
+                if (!(Fin(ca) && ca > 0)) return BlockedRec(Sliding, c, loc, "Design undrained adhesion must be finite and positive.", t);
+                if (l.Contact == null || !l.Contact.IsMathematicallyValid) return BlockedRec(Sliding, c, loc, "No valid contact: effective area undefined.", t);
+                double ex = l.ContactInput.Qx.KilonewtonMetre / V, ey = l.ContactInput.Qy.KilonewtonMetre / V;
+                double Ap = Math.Max(0, l.L.Metre - 2 * Math.Abs(ex)) * Math.Max(0, l.B.Metre - 2 * Math.Abs(ey));
+                R = Ap * ca;
+                t.Add(new TraceEntry("A'", Ap, "m²", "effective area", "CES 158 §6.5.3 (undrained)"));
+                t.Add(new TraceEntry("c_ad,d", ca, "kPa", "engineer-supplied design undrained adhesion", "engineer input"));
+                t.Add(new TraceEntry("R_adhesion", R, "kN", "A'·c_ad,d", "CES 158 §6.5.3 (undrained)"));
+            }
+            if (passive)
+            {
+                double rp = i.DesignPassiveResistanceKN!.Value;
+                if (!(Fin(rp) && rp >= 0)) return BlockedRec(Sliding, c, loc, "Design passive resistance must be finite and non-negative.", t);
+                R += rp;
+                t.Add(new TraceEntry("R_p,d", rp, "kN", "justified passive resistance: " + i.PassiveResistanceJustification, "engineer input"));
+            }
+            t.Add(new TraceEntry("R_d", R, "kN", "total design sliding resistance (each contribution once)", "ALG-C13"));
+            var r = CheckResult.Evaluate(Sliding, Hd, R);   // final basis: the profile gate blocks it while P12 (PD-2) is unresolved
+            if (r.Utilization.HasValue) t.Add(new TraceEntry("U", r.Utilization.Value.Value, "-", "H_d/R_d", "D1"));
+            return Rec(Sliding, c, loc, r, t);
+        }
+
+        // ---------------------------------------------------------------- ALG-C14 EQU overturning
+        /// <summary>Overturning about each base edge: E_dst ≤ E_stb, actions as imported (already EQU-factored).</summary>
+        private static IEnumerable<CalculationRecord> OverturningCheck(GeotechnicalCase c)
+        {
+            var l = c.Loads;
+            if (!l.IsValid && l.ContactInput == null)
+            {
+                yield return BlockedRec(Overturning, c, "all edges", "Load accounting not valid: " + l.Detail);
+                yield break;
+            }
+            double L2 = l.L.Metre / 2, B2 = l.B.Metre / 2;
+            var structural = l.Contributions.First(x => x.Name == "Structural action (vertical)");
+            // structural action moment about the base centroid (incl. horizontal-force lever arms, D4), without its vertical lever
+            var sM = StructuralMomentAtCentroid(l, structural);
+            foreach (var (name, axisSign, isX) in new[] { ("edge x = +L/2", +1, true), ("edge x = −L/2", -1, true), ("edge y = +B/2", +1, false), ("edge y = −B/2", -1, false) })
+            {
+                double lever(double px, double py) => isX ? (L2 - axisSign * px) : (B2 - axisSign * py);   // distance inside the edge
+                double dst = 0, stb = 0;
+                var t = new List<TraceEntry>();
+                // vertical contributions (down +) at their positions; uplift is upward (negative)
+                foreach (var ct in l.Contributions.Where(x => x.AddedToResultant))
+                {
+                    double V = ct.DesignKN, arm = lever(ct.X, ct.Y);
+                    double m = V * arm;          // > 0 stabilising
+                    if (m >= 0) stb += m; else dst += -m;
+                    t.Add(new TraceEntry($"M[{ct.Name}]", m, "kN·m", $"{V:R} kN × {arm:R} m (+ stabilising, − destabilising)", "ALG-C14"));
+                }
+                // structural moment component tending to overturn about this edge
+                double mOver = isX ? axisSign * sM.My : -axisSign * sM.Mx;
+                if (mOver >= 0) dst += mOver; else stb += -mOver;
+                t.Add(new TraceEntry("M[structural moment]", -mOver, "kN·m", "structural moment about the centroid incl. H·lever (D4); + stabilising", "FD-03 ETD-02/ETD-04"));
+                t.Add(new TraceEntry("E_dst", dst, "kN·m", "Σ destabilising moments about the edge", "CES 141 §6.4.2 (EQU)"));
+                t.Add(new TraceEntry("E_stb", stb, "kN·m", "Σ stabilising moments about the edge", "CES 141 §6.4.2 (EQU)"));
+                var r = CheckResult.Evaluate(Overturning, dst, stb, CheckBasis.Screening);
+                if (r.Utilization.HasValue) t.Add(new TraceEntry("U", r.Utilization.Value.Value, "-", "E_dst/E_stb", "D1"));
+                yield return Rec(Overturning, c, name, r, t);
+            }
+        }
+
+        /// <summary>Structural action moment about the base centroid minus the lever of its own vertical force.</summary>
+        private static (double Mx, double My) StructuralMomentAtCentroid(LoadAccountingResult l, LoadContribution s)
+        {
+            // EffectiveResultant moment about the centroid = Σ r×F of all added actions + applied moments. Remove the
+            // vertical levers of every added vertical contribution (they are taken explicitly about each edge):
+            // r × F for F = (0, 0, −V) at (x, y): Mx = −y·V, My = x·V.
+            double Mx = l.EffectiveResultant.M.KNm.X, My = l.EffectiveResultant.M.KNm.Y;
+            foreach (var ct in l.Contributions.Where(x => x.AddedToResultant))
+            {
+                double V = ct.DesignKN;
+                Mx -= -ct.Y * V; My -= ct.X * V;
+            }
+            return (Mx, My);
+        }
+
+        // ---------------------------------------------------------------- ALG-C14 UPL uplift
+        private static CalculationRecord UpliftCheck(GeotechnicalCase c, GeotechnicalInput i)
+        {
+            string loc = "vertical equilibrium";
+            var l = c.Loads;
+            if (!l.IsValid && l.ContactInput == null) return BlockedRec(Uplift, c, loc, "Load accounting not valid: " + l.Detail);
+            double dst = 0, stb = 0;
+            var t = new List<TraceEntry>();
+            foreach (var ct in l.Contributions.Where(x => x.AddedToResultant))
+            {
+                double V = ct.DesignKN;
+                if (V >= 0) stb += V; else dst += -V;
+                t.Add(new TraceEntry($"V[{ct.Name}]", V, "kN", "design vertical (down +)", "imported EQU combination / declared factors"));
+            }
+            if (i.UpliftAdditionalResistanceKN.HasValue)
+            {
+                double rd = i.UpliftAdditionalResistanceKN.Value;
+                if (string.IsNullOrWhiteSpace(i.UpliftAdditionalResistanceJustification))
+                    return BlockedRec(Uplift, c, loc, "Additional uplift resistance requires an explicit justification.", t);
+                if (!(Fin(rd) && rd >= 0)) return BlockedRec(Uplift, c, loc, "Additional uplift resistance must be finite and non-negative.", t);
+                stb += rd;
+                t.Add(new TraceEntry("R_d", rd, "kN", "justified additional resistance: " + i.UpliftAdditionalResistanceJustification, "engineer input"));
+            }
+            t.Add(new TraceEntry("V_dst", dst, "kN", "Σ upward design actions (water uplift, structural tension)", "ALG-C14"));
+            t.Add(new TraceEntry("G_stb+R_d", stb, "kN", "Σ downward design actions + justified resistance", "ALG-C14"));
+            var r = CheckResult.Evaluate(Uplift, dst, stb, CheckBasis.Screening);
+            if (r.Utilization.HasValue) t.Add(new TraceEntry("U", r.Utilization.Value.Value, "-", "V_dst/(G_stb + R_d)", "D1"));
+            return Rec(Uplift, c, loc, r, t);
+        }
+    }
+}

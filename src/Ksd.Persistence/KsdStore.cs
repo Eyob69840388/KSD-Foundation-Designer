@@ -472,6 +472,13 @@ CREATE TRIGGER detail_only_on_draft BEFORE INSERT ON check_result_detail
             return id;
         }
 
+        /// <summary>Stores a <see cref="CalculationSet"/>: gated governing row plus all detail records.</summary>
+        public long AddCalculationSet(string revisionId, CodeProfile profile, CalculationSet set)
+        {
+            if (set == null) throw new ArgumentNullException(nameof(set));
+            return AddCalculationSet(revisionId, profile, set.Governing, set.Details);
+        }
+
         public IReadOnlyList<StoredDetail> GetDetails(long resultId)
         {
             var list = new List<StoredDetail>();
