@@ -51,6 +51,33 @@ namespace Ksd.Engineering.Concrete
             return missing.Count == 0;
         }
 
+        /// <summary>
+        /// Controlled input/geometry validation shared by RC04 and RC06. A non-null message means the
+        /// configuration is invalid or unsupported and the check is returned BLOCKED (never an engineering PASS).
+        /// </summary>
+        public static string? ValidateInputs(LoadAccountingResult loads, ColumnFootprint col, SlabReinforcement reo, Stress fck)
+        {
+            bool Fin(double v) => !double.IsNaN(v) && !double.IsInfinity(v);
+            bool Pos(double v) => Fin(v) && v > 0;
+            if (!loads.IsValid || loads.Contact == null || !loads.Contact.IsMathematicallyValid)
+                return "Load accounting / contact not valid: " + loads.Detail;
+            if (!Pos(col.Cx.Metre) || !Pos(col.Cy.Metre)) return "Column dimensions must be finite and positive.";
+            if (!Fin(col.X0.Metre) || !Fin(col.Y0.Metre)) return "Column position must be finite.";
+            double L2 = loads.L.Metre / 2, B2 = loads.B.Metre / 2;
+            if (Exceeds(Math.Abs(col.X0.Metre) + col.Cx.Metre / 2, L2) || Exceeds(Math.Abs(col.Y0.Metre) + col.Cy.Metre / 2, B2))
+                return "Column footprint must lie within the foundation plan.";
+            if (!Pos(reo.DX.Millimetre) || !Pos(reo.DY.Millimetre)) return "Effective depths dX and dY must be finite and positive.";
+            if (Exceeds(reo.DX.Metre, loads.Thickness.Metre) || Exceeds(reo.DY.Metre, loads.Thickness.Metre))
+                return "Effective depth cannot exceed the foundation thickness.";
+            if (!Pos(reo.AsX) || !Pos(reo.AsY)) return "Reinforcement areas AsX and AsY must be finite and positive (mm²/m).";
+            if (!Pos(fck.Megapascal)) return "Concrete strength fck must be finite and positive.";
+            return null;
+        }
+
+        /// <summary>a > b beyond the TOL-T01 length floor.</summary>
+        private static bool Exceeds(double aM, double bM) =>
+            aM > bM && ToleranceRegistry.Compare("TOL-T01", Length.Metres(aM), Length.Metres(bM)).Outcome != ComparisonOutcome.Within;
+
         public static CheckDefinition Def(string id) =>
             CheckDefinitionRegistry.Controlled.TryGet(id, out var d) ? d : throw new InvalidOperationException($"{id} missing from the controlled registry.");
     }
@@ -77,9 +104,10 @@ namespace Ksd.Engineering.Concrete
             if (loads == null || col == null || reo == null || profile == null) throw new ArgumentNullException();
             var def = Params.Def(CheckId);
             var res = new Result();
-            if (!loads.IsValid)
+            string? invalid = Params.ValidateInputs(loads, col, reo, fck);
+            if (invalid != null)
             {
-                var blocked = CheckResult.Evaluate(CheckId, null, null, blockedReason: "Load accounting / contact not valid: " + loads.Detail);
+                var blocked = CheckResult.Evaluate(CheckId, null, null, blockedReason: invalid);
                 res.Governing = new CalculationRecord(blocked, loads.LoadCaseId, "n/a", Array.Empty<TraceEntry>());
                 res.Sections = new[] { res.Governing };
                 return res;
@@ -111,6 +139,7 @@ namespace Ksd.Engineering.Concrete
                     new TraceEntry("b_w", bw * 1000, "mm", "full foundation width", "FD-03 ETD-07"),
                     new TraceEntry("V_Ed", V, "kN", beyond ? "section beyond the foundation edge: no demand" : "∫ (p_eff + u − w_down) dA beyond section", "FD-03 ETD-05/E06 §2"),
                 };
+                if (beyond) trace.Add(new TraceEntry("section_inside", 0, "-", "critical section lies at or beyond the foundation edge: no shear plane, result not a PASS", "validation"));
                 if (V < 0) trace.Add(new TraceEntry("V_Ed_sign", -1, "-", "net downward load beyond section (shear reversal); magnitude used", "FD-03 ETD-05"));
                 CheckResult cr;
                 if (blockedReason != null)
@@ -137,7 +166,9 @@ namespace Ksd.Engineering.Concrete
                         new TraceEntry("v_min", vmin, "MPa", "0.035·k^1.5·√fck", "CES 149 Eq. 6.3N"),
                         new TraceEntry("V_Rd,c", VRd, "kN", "max(v_Rd,c,1, v_min)·b_w·d", "CES 149 Eq. 6.2a/b"),
                     });
-                    cr = CheckResult.Evaluate(CheckId, Math.Abs(V), VRd);
+                    // A section beyond the edge has no shear plane inside the foundation: zero demand is reported but the
+                    // result is screening-only (NOT VERIFIED) so a non-existent section can never yield PASS.
+                    cr = CheckResult.Evaluate(CheckId, Math.Abs(V), VRd, basis: beyond ? CheckBasis.Screening : CheckBasis.Final);
                     if (cr.Utilization.HasValue) trace.Add(new TraceEntry("U", cr.Utilization.Value.Value, "-", "|V_Ed|/V_Rd,c (unrounded)", "D1"));
                 }
                 list.Add(new CalculationRecord(cr, loads.LoadCaseId, loc, trace));
@@ -185,7 +216,7 @@ namespace Ksd.Engineering.Concrete
             CalculationRecord Blocked(string id, string why) =>
                 new CalculationRecord(CheckResult.Evaluate(id, null, null, blockedReason: why), lc, "n/a", Array.Empty<TraceEntry>());
 
-            string? scope = ScopeBlock(loads, col, reo);
+            string? scope = ScopeBlock(loads, col, reo, fck);
             if (scope != null)
             {
                 res.Punching = Blocked(CheckId, scope);
@@ -194,7 +225,11 @@ namespace Ksd.Engineering.Concrete
             }
 
             double cx = col.Cx.Metre, cy = col.Cy.Metre, d = (reo.DX.Metre + reo.DY.Metre) / 2, dmm = d * 1000;
-            double N = loads.Contributions.First(c => c.Name == "Structural action (vertical)").DesignKN; // design vertical of the loaded area (kN, down +)
+            // Punching load basis: column force at the top of the slab, net of any weights the imported action already
+            // includes (LoadAccountingResult.ColumnLoadKN). Relief below uses the same distributed loads, so each
+            // distributed load enters exactly once (whole-plan relief = ColumnLoadKN).
+            double N = loads.ColumnLoadKN;
+            double Nimp = loads.Contributions.First(c => c.Name == "Structural action (vertical)").DesignKN;
             double pEff = loads.Contact!.CoefA;
             double stemA = loads.Stem == null ? 0 : loads.Stem.Cx.Metre * loads.Stem.Cy.Metre;
             double uniformUp = pEff + loads.BaseWaterPressure - loads.SlabDownwardPressure;
@@ -202,6 +237,14 @@ namespace Ksd.Engineering.Concrete
             double Ar(double a) => cx * cy + 2 * (cx + cy) * a + Math.PI * a * a;
             double Up(double a) => 2 * (cx + cy) + 2 * Math.PI * a;
             double Relief(double a) => uniformUp * Ar(a) - wOut * (Ar(a) - stemA);
+
+            if (!(N > 0))
+            {
+                string why = $"Column force at the top of the foundation is not compressive (N = {N:R} kN): concentric punching screening not applicable; uplift/tension punching is out of scope.";
+                res.Punching = Blocked(CheckId, why);
+                res.Face = Blocked(FaceCheckId, why);
+                return res;
+            }
 
             // ---------- face (Eq. 6.53): demand reported; resistance BLOCKED (PD-1)
             double u0 = 2 * (cx + cy);
@@ -256,7 +299,8 @@ namespace Ksd.Engineering.Concrete
             res.Samples = new[] { d / 4, d / 2, d, 1.5 * d, 2 * d, aStar }.Select(a => (a, U(a))).ToArray();
             var trace = new List<TraceEntry>
             {
-                new TraceEntry("V_Ed", N, "kN", "design vertical action of the loaded area", "imported combination"),
+                new TraceEntry("N_imported", Nimp, "kN", "imported vertical structural action", "imported combination"),
+                new TraceEntry("V_Ed", N, "kN", "column force = N_imported − included design weights (foundation, backfill, surcharge)", "FD-03 ETD-02 (no double counting)"),
                 new TraceEntry("d", dmm, "mm", $"(dx + dy)/2 = ({reo.DX.Millimetre:R} + {reo.DY.Millimetre:R})/2", "CES 149 §6.4.2 / Eq. 6.38"),
                 new TraceEntry("rho_x", rhoX, "-", $"{reo.AsX:R}/(1000·{reo.DX.Millimetre:R})", "uniform bottom bars (width averaging c + 3d each side is uniform)"),
                 new TraceEntry("rho_y", rhoY, "-", $"{reo.AsY:R}/(1000·{reo.DY.Millimetre:R})", "CES 149 §6.4.4(1)"),
@@ -283,6 +327,12 @@ namespace Ksd.Engineering.Concrete
         /// <summary>Utilization at one perimeter offset a (m), for fixture checks such as V08.</summary>
         public static double UtilizationAt(double aM, double cx, double cy, double dM, double rho, double fckMPa, double nKN, double qStruct, double gammaC, double cRdcNumerator)
         {
+            foreach (var (v, n) in new[] { (cx, nameof(cx)), (cy, nameof(cy)), (dM, nameof(dM)), (rho, nameof(rho)), (fckMPa, nameof(fckMPa)),
+                                           (nKN, nameof(nKN)), (gammaC, nameof(gammaC)), (cRdcNumerator, nameof(cRdcNumerator)) })
+                if (double.IsNaN(v) || double.IsInfinity(v) || v <= 0)
+                    throw new ArgumentOutOfRangeException(n, v, "Must be finite and positive (a non-compressive column force is out of scope).");
+            if (double.IsNaN(qStruct) || double.IsInfinity(qStruct)) throw new ArgumentOutOfRangeException(nameof(qStruct), qStruct, "Must be finite.");
+            if (double.IsNaN(aM) || !(aM > 0) || aM > 2 * dM) throw new ArgumentOutOfRangeException(nameof(aM), aM, "Control perimeter offset must satisfy 0 < a ≤ 2d.");
             double dmm = dM * 1000, k = Math.Min(1 + Math.Sqrt(200 / dmm), 2.0);
             double vBase = Math.Max(cRdcNumerator / gammaC * k * Math.Pow(100 * Math.Min(rho, 0.02) * fckMPa, 1.0 / 3.0), 0.035 * Math.Pow(k, 1.5) * Math.Sqrt(fckMPa));
             double A = cx * cy + 2 * (cx + cy) * aM + Math.PI * aM * aM, u = 2 * (cx + cy) + 2 * Math.PI * aM;
@@ -290,18 +340,16 @@ namespace Ksd.Engineering.Concrete
             return vEd / (vBase * 2 * dM / aM);
         }
 
-        private static string? ScopeBlock(LoadAccountingResult loads, ColumnFootprint col, SlabReinforcement reo)
+        private static string? ScopeBlock(LoadAccountingResult loads, ColumnFootprint col, SlabReinforcement reo, Stress fck)
         {
-            if (!loads.IsValid || loads.Contact == null || !loads.Contact.IsMathematicallyValid)
-                return "Load accounting / contact not valid: " + loads.Detail;
+            string? invalid = Params.ValidateInputs(loads, col, reo, fck);
+            if (invalid != null) return invalid;
             bool Zero(Moment m) => ToleranceRegistry.Compare("TOL-T01", m, Moment.KilonewtonMetres(0)).Outcome == ComparisonOutcome.Within;
             bool ZeroLen(Length l) => ToleranceRegistry.Compare("TOL-T01", l, Length.Metres(0)).Outcome == ComparisonOutcome.Within;
             if (!Zero(loads.ContactInput!.Qx) || !Zero(loads.ContactInput.Qy))
                 return "Eccentric loading (non-zero first moments at the base): eccentric punching (Eq. 6.51) is outside this concentric screening.";
             if (!ZeroLen(col.X0) || !ZeroLen(col.Y0))
                 return "Loaded area is not at the base centroid: outside concentric screening.";
-            if (!(reo.DX.Metre > 0) || !(reo.DY.Metre > 0) || !(reo.AsX > 0) || !(reo.AsY > 0))
-                return "Effective depths and reinforcement areas must be positive.";
             double d = (reo.DX.Metre + reo.DY.Metre) / 2;
             if (col.Cx.Metre / 2 + 2 * d > loads.L.Metre / 2 || col.Cy.Metre / 2 + 2 * d > loads.B.Metre / 2)
                 return "Control perimeters within 2d reach a free edge: unsupported edge condition (not in scope).";

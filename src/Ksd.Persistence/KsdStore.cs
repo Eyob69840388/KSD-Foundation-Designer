@@ -64,6 +64,21 @@ namespace Ksd.Persistence
         public string? TraceJson { get; set; }
     }
 
+    /// <summary>Immutable per-location detail of a multi-location check (e.g. one RC04 critical section).</summary>
+    public sealed class StoredDetail
+    {
+        public long ResultId { get; set; }
+        public int Seq { get; set; }
+        public bool Governing { get; set; }
+        public string LoadCaseId { get; set; } = "";
+        public string Location { get; set; } = "";
+        /// <summary>Status computed before the profile gate (the gated status is on the governing check_result row).</summary>
+        public string ComputedStatus { get; set; } = "";
+        public double? Utilization { get; set; }
+        public string Reason { get; set; } = "";
+        public string TraceJson { get; set; } = "";
+    }
+
     /// <summary>Compliance as recorded by gated check statuses; separate from revision approval.</summary>
     public sealed class ComplianceSummary
     {
@@ -207,9 +222,27 @@ ALTER TABLE check_result ADD COLUMN load_case TEXT;
 ALTER TABLE check_result ADD COLUMN location TEXT;
 ALTER TABLE check_result ADD COLUMN trace_json TEXT;
 "),
+            new Migration(5, "multi-location calculation details (one gated governing result per check ID)", @"
+CREATE TABLE check_result_detail (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, result_id INTEGER NOT NULL REFERENCES check_result(id),
+  seq INTEGER NOT NULL CHECK (seq >= 0), governing INTEGER NOT NULL CHECK (governing IN (0,1)),
+  load_case TEXT NOT NULL, location TEXT NOT NULL,
+  computed_status TEXT NOT NULL CHECK (computed_status IN ('PASS','FAIL','BLOCKED','NOT VERIFIED','NOT APPLICABLE')),
+  utilization REAL CHECK (utilization IS NULL OR utilization >= 0), reason TEXT NOT NULL, trace_json TEXT NOT NULL,
+  UNIQUE (result_id, seq));
+CREATE UNIQUE INDEX check_result_detail_one_governing ON check_result_detail(result_id) WHERE governing = 1;
+CREATE TRIGGER detail_no_update BEFORE UPDATE ON check_result_detail BEGIN SELECT RAISE(ABORT, 'check_result_detail is immutable'); END;
+CREATE TRIGGER detail_no_delete BEFORE DELETE ON check_result_detail BEGIN SELECT RAISE(ABORT, 'check_result_detail is immutable'); END;
+CREATE TRIGGER detail_no_replace BEFORE INSERT ON check_result_detail
+  WHEN EXISTS (SELECT 1 FROM check_result_detail WHERE id = NEW.id OR (result_id = NEW.result_id AND seq = NEW.seq))
+  BEGIN SELECT RAISE(ABORT, 'check_result_detail is immutable (replace refused)'); END;
+CREATE TRIGGER detail_only_on_draft BEFORE INSERT ON check_result_detail
+  WHEN (SELECT dr.status FROM check_result cr JOIN design_revision dr ON dr.id = cr.revision_id WHERE cr.id = NEW.result_id) IS NOT 'Draft'
+  BEGIN SELECT RAISE(ABORT, 'details can only be added to a result of a Draft revision'); END;
+"),
         };
 
-        public const int CurrentSchemaVersion = 4;
+        public const int CurrentSchemaVersion = 5;
 
         /// <summary>
         /// Meaning of revision approval: the engineer has approved the revision RECORD (inputs, profile,
@@ -406,7 +439,59 @@ ALTER TABLE check_result ADD COLUMN trace_json TEXT;
             }));
         }
 
-        private void Insert(string revisionId, CodeProfile profile, IEnumerable<(CheckResult Result, string? LoadCase, string? Location, string? Trace)> items)
+        /// <summary>
+        /// Stores a multi-location check (e.g. RC04's four critical sections): ONE gated governing row in
+        /// check_result (governing load case, location and trace) plus every location as an immutable
+        /// check_result_detail row with its own computed status, utilization and full trace, in one transaction.
+        /// </summary>
+        public long AddCalculationSet(string revisionId, CodeProfile profile, CalculationRecord governing, IReadOnlyList<CalculationRecord> details)
+        {
+            if (governing == null) throw new ArgumentNullException(nameof(governing));
+            if (details == null || details.Count == 0) throw new ArgumentException("At least one detail record required.", nameof(details));
+            if (details.Any(d => d == null)) throw new ArgumentNullException(nameof(details), "Null detail.");
+            if (details.Count(d => ReferenceEquals(d, governing)) != 1)
+                throw new ArgumentException("The governing record must be exactly one of the detail records.", nameof(governing));
+            if (details.Any(d => d.Result.CheckId != governing.Result.CheckId))
+                throw new ArgumentException("All detail records must have the governing check ID.", nameof(details));
+            long id = 0;
+            Insert(revisionId, profile, new[] { (governing.Result, (string?)governing.LoadCaseId, (string?)governing.Location, (string?)governing.TraceJson()) },
+                (tx, ids) =>
+                {
+                    id = ids[0];
+                    for (int i = 0; i < details.Count; i++)
+                    {
+                        var d = details[i];
+                        Exec("INSERT INTO check_result_detail(result_id, seq, governing, load_case, location, computed_status, utilization, reason, trace_json) " +
+                             "VALUES ($id,$q,$g,$lc,$loc,$cs,$u,$re,$tr)", tx,
+                            ("$id", id), ("$q", i), ("$g", ReferenceEquals(d, governing) ? 1 : 0), ("$lc", d.LoadCaseId), ("$loc", d.Location),
+                            ("$cs", StatusText.Of(d.Result.Status)),
+                            ("$u", d.Result.Utilization.HasValue ? (object)d.Result.Utilization.Value.Value : DBNull.Value),
+                            ("$re", d.Result.Reason), ("$tr", d.TraceJson()));
+                    }
+                });
+            return id;
+        }
+
+        public IReadOnlyList<StoredDetail> GetDetails(long resultId)
+        {
+            var list = new List<StoredDetail>();
+            using (var c = Cmd("SELECT result_id, seq, governing, load_case, location, computed_status, utilization, reason, trace_json FROM check_result_detail WHERE result_id=$id ORDER BY seq"))
+            {
+                c.Parameters.AddWithValue("$id", resultId);
+                using (var r = c.ExecuteReader())
+                    while (r.Read())
+                        list.Add(new StoredDetail
+                        {
+                            ResultId = r.GetInt64(0), Seq = r.GetInt32(1), Governing = r.GetInt32(2) == 1, LoadCaseId = r.GetString(3),
+                            Location = r.GetString(4), ComputedStatus = r.GetString(5),
+                            Utilization = r.IsDBNull(6) ? (double?)null : r.GetDouble(6), Reason = r.GetString(7), TraceJson = r.GetString(8),
+                        });
+            }
+            return list;
+        }
+
+        private void Insert(string revisionId, CodeProfile profile, IEnumerable<(CheckResult Result, string? LoadCase, string? Location, string? Trace)> items,
+            Action<SqliteTransaction, IReadOnlyList<long>>? after = null)
         {
             if (profile == null) throw new ArgumentNullException(nameof(profile));
             var results = items.ToList();
@@ -423,6 +508,7 @@ ALTER TABLE check_result ADD COLUMN trace_json TEXT;
             }).ToList();
             using (var tx = _cn.BeginTransaction())
             {
+                var ids = new List<long>();
                 foreach (var (res, g, clause, required, lc, loc, trace) in rows)
                 {
                     Exec("INSERT INTO check_result(revision_id, check_id, status, utilization, basis, reason, clause_ref, created_utc, " +
@@ -436,7 +522,9 @@ ALTER TABLE check_result ADD COLUMN trace_json TEXT;
                         ("$cs", StatusText.Of(res.Status)), ("$rq", required),
                         ("$ur", string.Join(",", g.UnresolvedParameters)), ("$pv", string.Join(",", g.ProvisionalParameters)),
                         ("$rv", _registry.Version));
+                    ids.Add((long)Scalar("SELECT last_insert_rowid()", tx)!);
                 }
+                after?.Invoke(tx, ids);
                 tx.Commit();
             }
         }

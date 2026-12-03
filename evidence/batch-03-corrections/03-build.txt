@@ -1,0 +1,22 @@
+MSBuild version 17.8.64+8859a167a for .NET
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Ksd.Abstractions -> <repo>/src/Ksd.Abstractions/bin/Release/netstandard2.0/Ksd.Abstractions.dll
+  Ksd.Domain -> <repo>/src/Ksd.Domain/bin/Release/netstandard2.0/Ksd.Domain.dll
+  Ksd.Infrastructure.Etabs: EtabsApiDll not supplied or not found - compiling BLOCKED stub (no ETABS API).
+  Ksd.Infrastructure.Etabs -> <repo>/src/Ksd.Infrastructure.Etabs/bin/Release/net48/Ksd.Infrastructure.Etabs.dll
+  Ksd.Infrastructure.Fake -> <repo>/src/Ksd.Infrastructure.Fake/bin/Release/netstandard2.0/Ksd.Infrastructure.Fake.dll
+  Ksd.Application -> <repo>/src/Ksd.Application/bin/Release/netstandard2.0/Ksd.Application.dll
+  Ksd.Infrastructure.Local -> <repo>/src/Ksd.Infrastructure.Local/bin/Release/netstandard2.0/Ksd.Infrastructure.Local.dll
+  Ksd.Engineering -> <repo>/src/Ksd.Engineering/bin/Release/netstandard2.0/Ksd.Engineering.dll
+  Ksd.Persistence -> <repo>/src/Ksd.Persistence/bin/Release/netstandard2.0/Ksd.Persistence.dll
+  Ksd.Core.Tests -> <repo>/tests/Ksd.Core.Tests/bin/Release/net8.0/Ksd.Core.Tests.dll
+  Ksd.P0.Smoke -> <repo>/tools/Ksd.P0.Smoke/bin/Release/net48/Ksd.P0.Smoke.exe
+  Ksd.Persistence.Tests -> <repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll
+  Ksd.P0.Tests -> <repo>/tests/Ksd.P0.Tests/bin/Release/net8.0/Ksd.P0.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:07.75

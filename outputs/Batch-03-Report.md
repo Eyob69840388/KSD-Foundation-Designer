@@ -82,6 +82,32 @@ Evidence is in `evidence/batch-03/`: dotnet version, restore, build, console log
 - The F01–F06 mandatory check sets are not yet defined (a PM/engineering decision).
 - Live ETABS tests remain BLOCKED (no ETABS or Windows host).
 
+## 7. Targeted corrections (PM review of `18c5d47`)
+
+| # | Correction | Implementation |
+|---|---|---|
+| 1 | RC06 consistent punching load basis | `LoadAccountingResult.ColumnLoadKN` = the imported vertical action minus the design weights it already includes (foundation, backfill, surcharge), using the declared combination factors. Punching demand and face demand both use this column force. The relief uses the same distributed loads, so each load enters exactly once. Whole-plan relief equals ColumnLoadKN (tested). A column force ≤ 0 gives BLOCKED for RC06 and RC07 (tension/uplift punching is out of scope). The trace now records `N_imported` and `V_Ed`. |
+| 2 | RC04/RC06 input and geometry validation | A shared `ValidateInputs` blocks the check when any of the following holds: column dimensions are not positive, or the column lies outside the plan (beyond the TOL-T01 floor); dX or dY ≤ 0 or greater than the thickness; AsX or AsY is non-finite or ≤ 0; fck ≤ 0. Unit types already reject non-finite lengths and stresses. An RC04 section at or beyond the edge reports zero demand but is screening-only (NOT VERIFIED), never PASS. `UtilizationAt` throws for non-finite or non-positive arguments, a column force ≤ 0, or an offset a outside (0, 2d]. |
+| 3 | Persistence of four shear sections | Migration 5 adds the immutable `check_result_detail` table: no update, delete or replace; inserts only on a Draft revision; one governing row per result. `AddCalculationSet(rev, profile, governing, details)` stores one gated governing `check_result` row per check ID (with its load case, location and trace) plus every section's computed status, U and full trace, all in one transaction. `GetDetails(resultId)` retrieves them in order. Sending four rows with the same check ID through `AddCalculations` is still rejected, with nothing written. |
+
+Methodology justification for item 1: this is not a change of method. The distributed loads in the relief were always computed from geometry, so the old demand included the weights twice whenever the imported action already contained them. The correction puts the demand on the same basis as the relief. When no weights are included, as in all the FD-03 benchmarks, the results are unchanged (E05, C04 F01, C04 F04 equivalent-pad and V08 reproduce as before).
+
+Status of earlier deviations: C04 F04 is still classified as an equivalent isolated-pad benchmark. Eccentric, edge and face cases remain BLOCKED.
+
+New tests: 20 core cases (including theories) and 1 persistence test.
+- They cover included vs excluded weights, both dry and with groundwater, plus backfill, stem and surcharge.
+- They also cover zero and tension column force, 9 invalid-input cases for each check, a column at the plan edge, `UtilizationAt` guards and detail immutability.
+
+| Suite (corrections) | Passed | Failed |
+|---|---|---|
+| Build | 0 warnings, 0 errors | – |
+| Ksd.Core.Tests | 179 | 0 |
+| Ksd.Persistence.Tests | 29 | 0 |
+| Ksd.P0.Tests | 55 | 0 |
+| **Total** | **263** | **0** |
+
+Evidence: `evidence/batch-03-corrections/`. The original `evidence/batch-03/` is preserved.
+
 ## 6. Recommended next assignment
 Batch 04:
 - Geotechnical bearing and sliding/overturning screening on top of the load accounting (requires the GEO profile parameters).

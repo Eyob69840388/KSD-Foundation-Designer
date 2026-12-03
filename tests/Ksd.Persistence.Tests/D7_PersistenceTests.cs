@@ -56,21 +56,21 @@ namespace Ksd.Persistence.Tests
         {
             using (var s = new KsdStore(Cs)) Assert.Equal(KsdStore.CurrentSchemaVersion, s.SchemaVersion);
             using (var s = new KsdStore(Cs)) Assert.Equal(KsdStore.CurrentSchemaVersion, s.SchemaVersion);
-            Assert.Equal(4, KsdStore.CurrentSchemaVersion);
+            Assert.Equal(5, KsdStore.CurrentSchemaVersion);
         }
 
         [Fact]
         public void Version_1_database_upgrades_to_version_2()
         {
             using (var s = new KsdStore(Cs, new[] { KsdStore.Migrations[0] })) Assert.Equal(1, s.SchemaVersion);
-            using (var s = new KsdStore(Cs)) Assert.Equal(4, s.SchemaVersion);
+            using (var s = new KsdStore(Cs)) Assert.Equal(5, s.SchemaVersion);
         }
 
         [Fact]
         public void Altered_applied_migration_is_detected()
         {
             using (new KsdStore(Cs)) { }
-            var tampered = new[] { new Migration(1, "initial schema", KsdStore.Migrations[0].Sql + "\n-- edited"), KsdStore.Migrations[1], KsdStore.Migrations[2], KsdStore.Migrations[3] };
+            var tampered = new[] { new Migration(1, "initial schema", KsdStore.Migrations[0].Sql + "\n-- edited"), KsdStore.Migrations[1], KsdStore.Migrations[2], KsdStore.Migrations[3], KsdStore.Migrations[4] };
             var ex = Assert.Throws<InvalidOperationException>(() => new KsdStore(Cs, tampered));
             Assert.Contains("checksum mismatch", ex.Message);
         }
@@ -78,8 +78,8 @@ namespace Ksd.Persistence.Tests
         [Fact]
         public void Database_newer_than_build_is_rejected()
         {
-            var plus = KsdStore.Migrations.Concat(new[] { new Migration(5, "future", "CREATE TABLE future_table (x INTEGER);") }).ToArray();
-            using (var s = new KsdStore(Cs, plus)) Assert.Equal(5, s.SchemaVersion);
+            var plus = KsdStore.Migrations.Concat(new[] { new Migration(6, "future", "CREATE TABLE future_table (x INTEGER);") }).ToArray();
+            using (var s = new KsdStore(Cs, plus)) Assert.Equal(6, s.SchemaVersion);
             Assert.Throws<InvalidOperationException>(() => new KsdStore(Cs));
         }
 
@@ -87,9 +87,9 @@ namespace Ksd.Persistence.Tests
         public void Failing_migration_rolls_back_completely()
         {
             using (new KsdStore(Cs)) { }
-            var bad = KsdStore.Migrations.Concat(new[] { new Migration(5, "bad", "CREATE TABLE ok_part (x INTEGER); CREATE TABLE project (dup INTEGER);") }).ToArray();
+            var bad = KsdStore.Migrations.Concat(new[] { new Migration(6, "bad", "CREATE TABLE ok_part (x INTEGER); CREATE TABLE project (dup INTEGER);") }).ToArray();
             Assert.ThrowsAny<SqliteException>(() => new KsdStore(Cs, bad));
-            using (var s = new KsdStore(Cs)) Assert.Equal(4, s.SchemaVersion);
+            using (var s = new KsdStore(Cs)) Assert.Equal(5, s.SchemaVersion);
             Assert.Throws<SqliteException>(() => Raw("INSERT INTO ok_part VALUES (1)"));   // table was rolled back
         }
 
@@ -408,6 +408,45 @@ namespace Ksd.Persistence.Tests
             Assert.Equal(CheckStatus.Blocked, c.Verdict);          // face check BLOCKED (PD-1); also no mandatory set defined
             Assert.False(c.MandatorySetDefined);
             Assert.False(c.AllChecksPass);
+        }
+
+        [Fact]
+        public void Multi_section_check_stores_one_gated_governing_row_and_immutable_section_details()
+        {
+            using var s = new KsdStore(Cs);
+            var p = s.CreateProject("B03C");
+            var snap = s.AddSnapshot(p, "actions", "{\"lc\":\"ULS-1\"}").Id;
+            s.RegisterProfile(Profile);
+            var rev = s.CreateRevision(p, snap, Profile.Hash, "ksd-core batch-03c");
+            CalculationRecord Sec(string loc, double v, double vrd) => new CalculationRecord(CheckResult.Evaluate("RC04-ONE-WAY-SHEAR", v, vrd), "ULS-1", loc,
+                new[] { new TraceEntry("V_Ed", v, "kN", "∫ q dA", "FD-03 ETD-05"), new TraceEntry("V_Rd,c", vrd, "kN", "Eq. 6.2", "CES 149") });
+            var secs = new[] { Sec("X+ section", 603.0, 702.3), Sec("X− section", 603.0, 702.3), Sec("Y+ section", 621.0, 689.7), Sec("Y− section", 621.0, 689.7) };
+            // four records with the same check ID cannot go through AddCalculations (one row per check ID) — and nothing is written
+            Assert.ThrowsAny<SqliteException>(() => s.AddCalculations(rev, Profile, secs));
+            Assert.Empty(s.GetResults(rev));
+            // governing must be one of the details, with the same check ID
+            Assert.Throws<ArgumentException>(() => s.AddCalculationSet(rev, Profile, Sec("other", 1, 2), secs));
+            long id = s.AddCalculationSet(rev, Profile, secs[2], secs);
+            var r = Assert.Single(s.GetResults(rev));
+            Assert.Equal(id, r.Id);
+            Assert.Equal("NOT VERIFIED", r.Status);          // gated (provisional parameters)
+            Assert.Equal("PASS", r.ComputedStatus);
+            Assert.Equal("Y+ section", r.Location);
+            Assert.Equal("ULS-1", r.LoadCaseId);
+            var d = s.GetDetails(id);
+            Assert.Equal(4, d.Count);
+            Assert.Equal(new[] { "X+ section", "X− section", "Y+ section", "Y− section" }, d.Select(x => x.Location));
+            Assert.Equal(new[] { false, false, true, false }, d.Select(x => x.Governing));
+            Assert.All(d, x => Assert.Equal("ULS-1", x.LoadCaseId));
+            Assert.Equal(621.0 / 689.7, d[2].Utilization!.Value, 12);
+            Assert.Equal(secs[1].TraceJson(), d[1].TraceJson);
+            Assert.Throws<SqliteException>(() => Raw($"UPDATE check_result_detail SET location='x' WHERE result_id={id}"));
+            Assert.Throws<SqliteException>(() => Raw($"DELETE FROM check_result_detail WHERE result_id={id}"));
+            Assert.Throws<SqliteException>(() => Raw($"INSERT OR REPLACE INTO check_result_detail(result_id, seq, governing, load_case, location, computed_status, reason, trace_json) VALUES ({id}, 0, 0, 'x', 'x', 'PASS', 'x', '[]')"));
+            Assert.Throws<SqliteException>(() => Raw($"INSERT INTO check_result_detail(result_id, seq, governing, load_case, location, computed_status, reason, trace_json) VALUES ({id}, 9, 1, 'x', 'x', 'PASS', 'x', '[]')"));  // second governing
+            s.Approve(rev, "Eng");
+            Assert.Throws<SqliteException>(() => Raw($"INSERT INTO check_result_detail(result_id, seq, governing, load_case, location, computed_status, reason, trace_json) VALUES ({id}, 8, 0, 'x', 'x', 'PASS', 'x', '[]')"));  // approved revision
+            Assert.Equal(4, s.GetDetails(id).Count);
         }
 
         // ------------------------------------------------------------------ revisions, immutability, history

@@ -246,7 +246,8 @@ namespace Ksd.Core.Tests
             var loads = FoundationLoadAccounting.Evaluate(B3.Pad(1.2, 1.2, 0.6, 0.6, 400));
             var r = OneWayShear.Evaluate(loads, B3.Col(0.4), B3.Reo(500, 500, B3.Ø16at150, B3.Ø16at150), Stress.Megapascals(30), B3.Seed);
             Assert.All(r.Sections, s => Assert.Equal(0.0, s.Value("V_Ed")));
-            Assert.Equal(CheckStatus.Pass, r.Governing!.Result.Status);
+            Assert.All(r.Sections, s => Assert.Equal(CheckStatus.NotVerified, s.Result.Status));   // no shear plane inside: never PASS
+            Assert.Equal(CheckStatus.NotVerified, r.Governing!.Result.Status);
         }
 
         [Fact]
@@ -349,6 +350,143 @@ namespace Ksd.Core.Tests
             Assert.Equal(CheckStatus.Blocked, ProfileGate.Apply(CheckDefinitionRegistry.Controlled, r.Face.Result, B3.Seed).Status);
             Assert.Equal(6, r.Samples.Count);
             Assert.True(r.Samples.Take(5).All(s => s.U <= r.Punching.Result.Utilization!.Value.Value + 1e-12));
+        }
+    }
+
+    /// <summary>Batch 03 corrections: RC06 load basis, RC04/RC06 input validation.</summary>
+    public sealed class B3_CorrectionTests
+    {
+        private static readonly SlabReinforcement Reo500 = B3.Reo(500, 500, 2000, 2000);
+        private static readonly Stress C30 = Stress.Megapascals(30);
+
+        private static StemFootprint Stem06() => new StemFootprint(Length.Metres(0.6), Length.Metres(0.6), Length.Metres(0), Length.Metres(0));
+
+        private static FoundationLoadInput Buried(double N, bool inclW, bool inclB, double? wt = null)
+        {
+            var i = B3.Pad(3, 3, 0.5, 1.5, N, gSoil: 18, inclWeight: inclW, inclBackfill: inclB, stem: Stem06(), gG: 1.35);
+            i.BackfillSaturatedUnitWeight = 20; i.WaterUnitWeight = 9.81;
+            if (wt.HasValue) i.WaterTableDepth = Length.Metres(wt.Value);
+            i.Surcharge = 10; i.SurchargeFactor = 1.5;
+            return i;
+        }
+
+        private static (double Wc, double Wb, double Ws) DesignWeights(double? wt)
+        {
+            double hbAbove = wt.HasValue ? Math.Min(1.0, wt.Value) : 1.0, hbBelow = 1.0 - hbAbove;
+            return (1.35 * 25 * 9 * 0.5, 1.35 * (18 * hbAbove + 20 * hbBelow) * (9 - 0.36), 1.5 * 10 * (9 - 0.36));
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData(1.2)]     // groundwater 0.3 m above the founding plane: saturated backfill + base uplift
+        public void Punching_is_identical_whether_weights_are_excluded_or_included_in_the_imported_action(double? wt)
+        {
+            const double Ncol = 2700;
+            var (Wc, Wb, Ws) = DesignWeights(wt);
+            var cases = new[]
+            {
+                Buried(Ncol, false, false, wt),
+                Buried(Ncol + Wc, true, false, wt),
+                Buried(Ncol + Wc + Wb, true, true, wt),
+            };
+            var results = cases.Select(c =>
+            {
+                var loads = FoundationLoadAccounting.Evaluate(c);
+                Assert.True(loads.IsValid, loads.Detail);
+                B3.KN(loads.ColumnLoadKN, Ncol);
+                B3.KN(loads.StructuralUpwardForce(-1.5, 1.5, -1.5, 1.5), loads.ColumnLoadKN);   // relief basis = column basis
+                return ConcentricPunching.Evaluate(loads, B3.Col(0.6), Reo500, C30, B3.Seed);
+            }).ToList();
+            foreach (var r in results)
+            {
+                B3.KN(r.Punching.Value("V_Ed"), Ncol);
+                B3.KN(r.Punching.Value("dV_Ed(a*)"), results[0].Punching.Value("dV_Ed(a*)"));
+                B3.U(r.Punching.Result.Utilization!.Value.Value, results[0].Punching.Result.Utilization!.Value.Value);
+                Assert.Equal(Ncol / (2.4 * 0.5) / 1000, r.Face.Value("v_Ed,0"), 9);     // face demand on the column force
+            }
+            Assert.Equal(Ncol, results[1].Punching.Value("N_imported") - Wc, 6);   // imported action carried in the trace
+        }
+
+        [Fact]
+        public void Groundwater_does_not_change_the_column_basis_and_relief_is_not_double_counted()
+        {
+            var dry = FoundationLoadAccounting.Evaluate(Buried(2700, false, false));
+            var wet = FoundationLoadAccounting.Evaluate(Buried(2700, false, false, 1.2));
+            var pd = ConcentricPunching.Evaluate(dry, B3.Col(0.6), Reo500, C30, B3.Seed);
+            var pw = ConcentricPunching.Evaluate(wet, B3.Col(0.6), Reo500, C30, B3.Seed);
+            // Uniform pressure field: relief over A(a) = (N_col / A_plan)·A(a) + w_bf·A_stem (stem carries no backfill/surcharge)
+            foreach (var (loads, p) in new[] { (dry, pd), (wet, pw) })
+            {
+                double a = p.Punching.Value("a*"), A = 0.36 + 2.4 * a + Math.PI * a * a;
+                double wOut = loads.BackfillDownwardPressure + loads.SurchargeDownwardPressure;
+                B3.KN(p.Punching.Value("dV_Ed(a*)"), (2700 - wOut * 0.36) / 9 * A + wOut * 0.36);
+            }
+        }
+
+        [Theory]
+        [InlineData(100, true)]     // imported 100 kN includes 151.875 kN design self-weight: column in tension
+        [InlineData(0, false)]      // zero column force
+        public void Non_compressive_column_force_blocks_punching(double N, bool inclW)
+        {
+            var i = B3.Pad(3, 3, 0.5, 0.5, N, inclWeight: inclW, gG: 1.35);
+            var loads = FoundationLoadAccounting.Evaluate(i);
+            if (!loads.IsValid) { Assert.Contains("NoCompression", loads.Detail); return; }
+            Assert.True(loads.ColumnLoadKN <= 0);
+            var r = ConcentricPunching.Evaluate(loads, B3.Col(0.6), Reo500, C30, B3.Seed);
+            Assert.Equal(CheckStatus.Blocked, r.Punching.Result.Status);
+            Assert.Equal(CheckStatus.Blocked, r.Face.Result.Status);
+            Assert.Contains("not compressive", r.Punching.Result.Reason);
+        }
+
+        public static TheoryData<string, double, double, double, double, double, double> InvalidInputs => new TheoryData<string, double, double, double, double, double, double>
+        {
+            // reason fragment, col, x0, dX(mm), dY(mm), As, fck
+            { "within the foundation plan", 0.6, 1.3, 500, 500, 2000, 30 },
+            { "Column dimensions", 0, 0, 500, 500, 2000, 30 },
+            { "Effective depths", 0.6, 0, 0, 500, 2000, 30 },
+            { "Effective depths", 0.6, 0, 500, -10, 2000, 30 },
+            { "exceed the foundation thickness", 0.6, 0, 650, 500, 2000, 30 },
+            { "Reinforcement areas", 0.6, 0, 500, 500, 0, 30 },
+            { "Reinforcement areas", 0.6, 0, 500, 500, double.NaN, 30 },
+            { "Reinforcement areas", 0.6, 0, 500, 500, double.PositiveInfinity, 30 },
+            { "fck", 0.6, 0, 500, 500, 2000, 0 },
+        };
+
+        [Theory]
+        [MemberData(nameof(InvalidInputs))]
+        public void Invalid_geometry_or_material_inputs_block_RC04_and_RC06(string reason, double c, double x0, double dx, double dy, double As, double fck)
+        {
+            var loads = FoundationLoadAccounting.Evaluate(B3.Pad(3, 3, 0.6, 0.6, 2700));
+            Assert.True(loads.IsValid);
+            var col = B3.Col(c, x0);
+            var reo = B3.Reo(dx, dy, As, 2000);
+            var shear = OneWayShear.Evaluate(loads, col, reo, Stress.Megapascals(fck), B3.Seed);
+            Assert.Equal(CheckStatus.Blocked, shear.Governing!.Result.Status);
+            Assert.Contains(reason, shear.Governing.Result.Reason);
+            Assert.Single(shear.Sections);
+            var punch = ConcentricPunching.Evaluate(loads, col, reo, Stress.Megapascals(fck), B3.Seed);
+            Assert.Equal(CheckStatus.Blocked, punch.Punching.Result.Status);
+            Assert.Contains(reason, punch.Punching.Result.Reason);
+        }
+
+        [Fact]
+        public void Column_at_the_plan_edge_is_accepted_within_tolerance()
+        {
+            var loads = FoundationLoadAccounting.Evaluate(B3.Pad(3, 3, 0.6, 0.6, 2700));
+            var r = OneWayShear.Evaluate(loads, B3.Col(0.6, 1.2), B3.Reo(530, 510, B3.Ø20at150, B3.Ø20at150), C30, B3.Seed);
+            Assert.NotEqual(CheckStatus.Blocked, r.Governing!.Result.Status);
+            Assert.Equal(4, r.Sections.Count);
+        }
+
+        [Theory]
+        [InlineData(0.0, 2700)]        // a = 0
+        [InlineData(0.81, 2700)]       // a > 2d
+        [InlineData(0.4, 0)]           // zero column force
+        [InlineData(0.4, -100)]        // tension
+        [InlineData(0.4, double.NaN)]
+        public void UtilizationAt_rejects_invalid_arguments(double a, double n)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => ConcentricPunching.UtilizationAt(a, 0.6, 0.6, 0.4, 0.005, 30, n, 300, 1.5, 0.18));
         }
     }
 }

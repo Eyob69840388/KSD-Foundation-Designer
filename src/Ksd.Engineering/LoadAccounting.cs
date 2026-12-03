@@ -124,6 +124,14 @@ namespace Ksd.Engineering.Loads
         public double BackfillDownwardPressure { get; internal set; }
         public double SurchargeDownwardPressure { get; internal set; }
         public StemFootprint? Stem { get; internal set; }
+        public Length Thickness { get; internal set; }
+        /// <summary>
+        /// Design column (loaded-area) force at the top of the foundation, kN down + (punching load basis, RC06).
+        /// = vertical structural action − design weights the structural action already includes (foundation,
+        /// backfill, surcharge), taken with the declared combination factors. Consistent with
+        /// <see cref="StructuralUpwardForce"/>: the structural upward force over the whole plan equals this value.
+        /// </summary>
+        public double ColumnLoadKN { get; internal set; }
         public Length L { get; internal set; }
         public Length B { get; internal set; }
 
@@ -169,7 +177,7 @@ namespace Ksd.Engineering.Loads
         public static LoadAccountingResult Evaluate(FoundationLoadInput i)
         {
             if (i == null) throw new ArgumentNullException(nameof(i));
-            var r = new LoadAccountingResult { LoadCaseId = i.LoadCaseId, L = i.L, B = i.B, Stem = i.Stem };
+            var r = new LoadAccountingResult { LoadCaseId = i.LoadCaseId, L = i.L, B = i.B, Stem = i.Stem, Thickness = i.Thickness };
             string? err = Validate(i);
             if (err != null) { r.Detail = err; return r; }
 
@@ -243,6 +251,9 @@ namespace Ksd.Engineering.Loads
             r.BackfillDownwardPressure = i.PermanentFactor * wBf;
             r.SurchargeDownwardPressure = i.SurchargeFactor * i.Surcharge;
             r.Contributions = contributions;
+            r.ColumnLoadKN = contributions[0].DesignKN - contributions.Skip(1).Where(c => !c.AddedToResultant).Sum(c => c.DesignKN);
+            if (contributions.Skip(1).Any(c => !c.AddedToResultant))
+                assumptions.Add("Weights declared as included in the structural action are removed from it with the declared combination factors to obtain the column force (punching load basis).");
             r.Assumptions = assumptions;
 
             r.ContactInput = RectangularContactInput.FromResultantAtBaseCentroid(i.L, i.B, res);
