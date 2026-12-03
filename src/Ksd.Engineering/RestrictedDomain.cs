@@ -1,0 +1,212 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Ksd.Domain.Checks;
+using Ksd.Domain.CodeProfiles;
+using Ksd.Domain.Units;
+using Ksd.Engineering.Actions;
+using Ksd.Engineering.Concrete;
+using Ksd.Engineering.Geotechnical;
+using Ksd.Engineering.Loads;
+
+namespace Ksd.Engineering.Pipeline
+{
+    /// <summary>Basis of the foundation actions in seismic combinations (PD-4; R1 domain restriction).</summary>
+    public enum SeismicActionBasis
+    {
+        /// <summary>Not declared: KSD does not derive capacity-design actions, so seismic RC checks are BLOCKED.</summary>
+        NotDeclared,
+        /// <summary>Imported actions already derived by capacity design (CES 160-5 / EN 1998-5 §5.3.1), with provenance.</summary>
+        CapacityDesignDerived,
+        /// <summary>Imported actions from an elastic (non-dissipative) analysis that the engineer declares governing, with provenance.</summary>
+        ElasticNonDissipative,
+    }
+
+    /// <summary>Column/wall–footing construction-joint data for RC09 (CES 149 §6.2.5).</summary>
+    public sealed class InterfaceShearInput
+    {
+        /// <summary>Roughness category (very smooth, smooth, rough, indented) with provenance; c and μ (P31/P32) are for this category.</summary>
+        public string? RoughnessCategory { get; set; }
+        public string? RoughnessProvenance { get; set; }
+        /// <summary>Area of reinforcement crossing the interface (starters), mm². Null → 0 (no dowel contribution).</summary>
+        public double? CrossingSteelAreaMm2 { get; set; }
+    }
+
+    /// <summary>Geometry-dependent applicability (B11).</summary>
+    public static class Applicability
+    {
+        public const string SeismicRestriction =
+            "R1 domain restriction (PD-4): KSD does not derive seismic capacity-design foundation actions. Declare the seismic action basis " +
+            "(capacity-design derived or elastic non-dissipative) with provenance; until then seismic structural checks are BLOCKED.";
+
+        public sealed class PunchingDecision
+        {
+            internal PunchingDecision(bool evaluate, string? na, string? blocked, IReadOnlyList<TraceEntry> trace)
+            {
+                Evaluate = evaluate; NotApplicableReason = na; BlockedReason = blocked; Trace = trace;
+            }
+
+            public bool Evaluate { get; }
+            public string? NotApplicableReason { get; }
+            public string? BlockedReason { get; }
+            public IReadOnlyList<TraceEntry> Trace { get; }
+        }
+
+        /// <summary>
+        /// RC06/RC07 applicability. F01: evaluate. F02 (B11, no blanket exemption): wall along its longer plan dimension; end margin
+        /// m = min distance from a wall end to the footing edge along the wall. m ≤ 0 (wall runs the full length): NOT APPLICABLE, transverse
+        /// one-way shear (RC04) governs; m ≥ 2d: evaluated with the closed perimeter around the wall; 0 &lt; m &lt; 2d: BLOCKED (wall-end
+        /// punching geometry unsupported in R1).
+        /// </summary>
+        public static PunchingDecision Punching(FoundationType type, ColumnFootprint wall, Length L, Length B, ReinforcementLayout actual)
+        {
+            if (type == FoundationType.F01) return new PunchingDecision(true, null, null, Array.Empty<TraceEntry>());
+            bool alongX = wall.Cx.Metre >= wall.Cy.Metre;
+            double half = (alongX ? L : B).Metre / 2, c0 = (alongX ? wall.X0 : wall.Y0).Metre, lw = (alongX ? wall.Cx : wall.Cy).Metre;
+            double m = Math.Min(half - (c0 + lw / 2), (c0 - lw / 2) + half) * 1000;
+            double h = actual.Thickness.Millimetre;
+            double d = (actual.Bottom.EffectiveDepthMm(LayerDirection.X, h) + actual.Bottom.EffectiveDepthMm(LayerDirection.Y, h)) / 2;
+            var t = new List<TraceEntry>
+            {
+                new TraceEntry("wall_direction", alongX ? 0 : 1, "-", alongX ? "wall along X (longer plan dimension)" : "wall along Y", "B11"),
+                new TraceEntry("m_end", m, "mm", "minimum wall-end margin to the footing edge along the wall", "B11"),
+                new TraceEntry("d_avg", d, "mm", "mean effective depth", "CES 149 §6.4.2"),
+            };
+            if (m <= 0.5) return new PunchingDecision(false,
+                "F02: the wall runs the full footing length, so no closed control perimeter exists; transverse one-way shear (RC04) governs (B11 geometry rule).", null, t);
+            if (m >= 2 * d) return new PunchingDecision(true, null, null, t);
+            return new PunchingDecision(false, null,
+                $"F02 wall-end margin {m:0} mm is between 0 and 2d = {2 * d:0} mm: wall-end punching geometry is not supported in R1 (B11).", t);
+        }
+    }
+
+    /// <summary>GT03 and RC09 within the explicitly restricted R1 domain.</summary>
+    public static class RestrictedDomain
+    {
+        public const string SettlementCheckId = "GT03-SETTLEMENT";
+        public const string InterfaceShearCheckId = "RC09-INTERFACE-SHEAR";
+
+        /// <summary>
+        /// GT03 R1 domain: KSD does not compute settlement. The geotechnical engineer's settlement estimate and limit, each with provenance,
+        /// are compared on the screening basis (U ≤ 1 is NOT VERIFIED, U &gt; 1 is FAIL). Missing data: NOT VERIFIED.
+        /// </summary>
+        public static CalculationRecord Settlement(GeotechnicalInput g, string slsCase)
+        {
+            const string loc = "foundation (engineer-declared settlement)";
+            var missing = new List<string>();
+            if (!(g.DeclaredSettlementMm >= 0) || string.IsNullOrWhiteSpace(g.SettlementProvenance)) missing.Add("settlement estimate with provenance (geotechnical engineer; KSD does not compute settlement in R1)");
+            if (!(g.AllowableSettlementMm > 0) || string.IsNullOrWhiteSpace(g.AllowableSettlementSource)) missing.Add("allowable settlement with source");
+            if (missing.Count > 0)
+                return new CalculationRecord(CheckResult.Evaluate(SettlementCheckId, null, null, CheckBasis.Screening, missingInputs: missing), slsCase, loc, Array.Empty<TraceEntry>());
+            var t = new List<TraceEntry>
+            {
+                new TraceEntry("s", g.DeclaredSettlementMm!.Value, "mm", "engineer-declared settlement: " + g.SettlementProvenance, "R1 GT03 domain"),
+                new TraceEntry("s_allow", g.AllowableSettlementMm!.Value, "mm", g.AllowableSettlementSource!, "CES 158 §6.6 (limit from the project)"),
+            };
+            return new CalculationRecord(CheckResult.ScreeningWithOpenItems(SettlementCheckId, g.DeclaredSettlementMm.Value, g.AllowableSettlementMm.Value,
+                new[] { "settlement computed outside KSD (R1 restricted domain)" }), slsCase, loc, t);
+        }
+
+        /// <summary>
+        /// RC09 R1 domain: horizontal shear transfer across the support–footing construction joint, α = 90° crossing steel.
+        /// v_Edi = H/A_i; v_Rdi = c·f_ctd + μ·σ_n + ρ·f_yd·μ with σ_n = N/A_i ≤ 0.6 f_cd; c, μ = P31, P32 for the declared roughness.
+        /// The upper limit 0.5·ν·f_cd is not checked (ν NDP not in the profile): the result stays on the screening basis.
+        /// Tension across the joint (N ≤ 0) is outside the R1 domain (BLOCKED).
+        /// </summary>
+        public static CalculationRecord InterfaceShear(LoadAccountingResult loads, PointAction action, ColumnFootprint col, Stress fck,
+            DetailingInput det, InterfaceShearInput ii, CodeProfile profile)
+        {
+            string lc = loads.LoadCaseId, loc = "support–footing interface";
+            CalculationRecord Blocked(string why, IEnumerable<TraceEntry>? t = null) =>
+                new CalculationRecord(CheckResult.Evaluate(InterfaceShearCheckId, null, null, blockedReason: why), lc, loc, t ?? Array.Empty<TraceEntry>());
+            if (!loads.IsValid) return Blocked("Load accounting not valid: " + loads.Detail);
+            double ai = col.Cx.Metre * col.Cy.Metre * 1e6, H = Math.Sqrt(action.F.KN.X * action.F.KN.X + action.F.KN.Y * action.F.KN.Y), N = loads.ColumnLoadKN;
+            double vEdi = H * 1000 / ai;
+            var t = new List<TraceEntry>
+            {
+                new TraceEntry("H", H, "kN", "horizontal resultant of the support action", "imported combination"),
+                new TraceEntry("A_i", ai, "mm²", "interface (support footprint) area", "geometry"),
+                new TraceEntry("v_Edi", vEdi, "MPa", "H/A_i", "CES 149 §6.2.5(1)"),
+            };
+            if (!(N > 0)) return Blocked("Tension or no compression across the interface: outside the R1 RC09 domain.", t);
+            if (Detailing.BondOf(profile, fck, det, out var b) is string why) return Blocked(why, t);
+            if (!Params.TryGet(profile, new[] { "P01", "P31", "P32" }, out var p, out var blocked)) return Blocked(blocked!, t);
+            if (string.IsNullOrWhiteSpace(ii.RoughnessCategory) || string.IsNullOrWhiteSpace(ii.RoughnessProvenance))
+                return new CalculationRecord(CheckResult.Evaluate(InterfaceShearCheckId, null, null, CheckBasis.Screening,
+                    missingInputs: new[] { "interface roughness category with provenance (RC09)" }), lc, loc, t);
+            double fcd = p["P01"] * fck.Megapascal / profile.ValueOf("P03")!.Value;
+            double sigmaN = Math.Min(N * 1000 / ai, 0.6 * fcd), As = Math.Max(0, ii.CrossingSteelAreaMm2 ?? 0), rho = As / ai;
+            double vRdi = p["P31"] * b.Fctd + p["P32"] * sigmaN + rho * b.Fyd * p["P32"];
+            t.Add(new TraceEntry("roughness", 0, "-", ii.RoughnessCategory + "; " + ii.RoughnessProvenance, "RC09 input"));
+            t.Add(new TraceEntry("c", p["P31"], "-", "cohesion factor (P31)", profile.ProfileId + " P31"));
+            t.Add(new TraceEntry("mu", p["P32"], "-", "friction factor (P32)", profile.ProfileId + " P32"));
+            t.Add(new TraceEntry("sigma_n", sigmaN, "MPa", "min(N/A_i, 0.6 f_cd)", "CES 149 §6.2.5(1)"));
+            t.Add(new TraceEntry("rho", rho, "-", "A_s/A_i (α = 90°)", "CES 149 §6.2.5(1)"));
+            t.Add(new TraceEntry("v_Rdi", vRdi, "MPa", "c·f_ctd + μσ_n + ρ f_yd μ", "CES 149 Eq. 6.25"));
+            return new CalculationRecord(CheckResult.ScreeningWithOpenItems(InterfaceShearCheckId, vEdi, vRdi,
+                new[] { "upper limit 0.5·ν·f_cd (ν NDP not in the profile)" }), lc, loc, t);
+        }
+    }
+
+    /// <summary>One row of the integrated design output.</summary>
+    public sealed class CheckSummaryRow
+    {
+        public string CheckId { get; internal set; } = "";
+        /// <summary>Status after the profile gate (formal status).</summary>
+        public CheckStatus Status { get; internal set; }
+        /// <summary>Status of the governing record before the gate.</summary>
+        public CheckStatus ComputedStatus { get; internal set; }
+        public double? Utilization { get; internal set; }
+        public string GoverningLoadCase { get; internal set; } = "";
+        public string GoverningLocation { get; internal set; } = "";
+        public string Reason { get; internal set; } = "";
+        /// <summary>True when any record computed U &gt; 1 (PM finding 1: shown even when the formal status is BLOCKED or NOT VERIFIED).</summary>
+        public bool UnderlyingFailure { get; internal set; }
+        public double? MaxComputedUtilization { get; internal set; }
+    }
+
+    /// <summary>Integrated F01/F02 design output (packaging). A final PASS needs every check PASS, an approved check set and a complete import.</summary>
+    public sealed class FootingDesignSummary
+    {
+        public string FootingRef { get; internal set; } = "";
+        public FoundationType Type { get; internal set; }
+        public string ProfileHash { get; internal set; } = "";
+        public string RegistryVersion { get; internal set; } = "";
+        public string ApplicabilityVersion { get; internal set; } = "";
+        public IReadOnlyList<CheckSummaryRow> Rows { get; internal set; } = Array.Empty<CheckSummaryRow>();
+        public bool ImportComplete { get; internal set; }
+        public bool AnyUnderlyingFailure => Rows.Any(r => r.UnderlyingFailure);
+        public CheckStatus Verdict { get; internal set; }
+        public bool FinalPass => Verdict == CheckStatus.Pass;
+        public IReadOnlyList<string> Reasons { get; internal set; } = Array.Empty<string>();
+
+        internal static FootingDesignSummary Build(string footingRef, FoundationType type, IReadOnlyList<CalculationSet> sets, CodeProfile profile,
+            CompletenessReport completeness, bool importComplete)
+        {
+            var rows = sets.OrderBy(s => s.CheckId, StringComparer.Ordinal).Select(s =>
+            {
+                var g = s.Governing;
+                var gated = ProfileGate.Apply(CheckDefinitionRegistry.Controlled, g.Result, profile);
+                var us = s.Details.Where(d => d.Result.Utilization.HasValue).Select(d => d.Result.Utilization!.Value.Value).ToArray();
+                return new CheckSummaryRow
+                {
+                    CheckId = s.CheckId, Status = gated.Status, ComputedStatus = g.Result.Status,
+                    Utilization = g.Result.Utilization?.Value, GoverningLoadCase = g.LoadCaseId, GoverningLocation = g.Location,
+                    Reason = gated.Reason, UnderlyingFailure = s.Details.Any(d => d.Result.Status == CheckStatus.Fail),
+                    MaxComputedUtilization = us.Length > 0 ? us.Max() : (double?)null,
+                };
+            }).ToArray();
+            var reasons = new List<string>(completeness.Reasons);
+            if (!importComplete) reasons.Add("Reaction import incomplete: final PASS prevented.");
+            if (rows.Any(r => r.UnderlyingFailure)) reasons.Add("Underlying calculated failure(s): " + string.Join(", ", rows.Where(r => r.UnderlyingFailure).Select(r => r.CheckId)) + ".");
+            var verdict = completeness.Verdict;
+            if (!importComplete && verdict == CheckStatus.Pass) verdict = CheckStatus.NotVerified;
+            if (rows.Any(r => r.UnderlyingFailure) && verdict == CheckStatus.Pass) verdict = CheckStatus.Fail;
+            return new FootingDesignSummary
+            {
+                FootingRef = footingRef, Type = type, ProfileHash = profile.Hash, RegistryVersion = CheckDefinitionRegistry.Controlled.Version,
+                ApplicabilityVersion = CheckApplicability.Version, Rows = rows, ImportComplete = importComplete, Verdict = verdict, Reasons = reasons,
+            };
+        }
+    }
+}

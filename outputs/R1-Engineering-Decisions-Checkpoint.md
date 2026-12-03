@@ -4,6 +4,7 @@ Prepared under Amendment A1 (R1/V0.1).
 Basis: FD-01 to FD-05 Rev 0.4, the ADV-01 algorithm register, and Decision Addendum A1 (DR-01 to DR-07).
 
 **Rev B:** owner approval of B1 to B12 recorded, development baseline `d70ca64`.
+**Rev C (Batch 07):** B1 to B12 methods implemented; the new parameters were added to the profile as PENDING VERIFICATION (null).
 
 Status vocabulary:
 - **OWNER APPROVED:** the policy is decided by the owner.
@@ -44,7 +45,7 @@ Status vocabulary:
 |---|---|---|
 | P01 to P09b, P15, P16, P17 (existing profile) | Uncontrolled public CES copies (PublicObserved) | **UNVERIFIED** (provisional) |
 | P10/P11 (PD-1), P12 (PD-2), P13 (PD-3), P14 (PD-4) | Pending | **UNVERIFIED** (null) |
-| New (proposed): A_s,max; tabulated f_ctk,0.05; w_max per exposure; k3, k4; s_max; φ_min; clear-spacing k1/k2; c_min,dur table; cast-against-ground minimum; §9.8.2.2 constants | CES 149:2015 | **UNVERIFIED.** Not added to the profile |
+| P18 to P27, P29 to P40 (f_ctk,0.05 table, A_s,max, k3, k4, w_max table, s_max, φ_min, clear-spacing k1/k2, casting minima, c and μ, §9.8.2.2 e/b and z_i/d, crack k1/k2/k_t, A_s,min coefficients) | CES 149:2015 | **UNVERIFIED.** In the profile as PendingVerification (null), so dependent checks are BLOCKED. Candidate values are informational. The table-valued parameters P18, P22 and P31/P32 need a tabulated-parameter CR |
 
 **Missing controlled documents.** These are needed to verify any item above; none is available in this environment:
 - CES 149:2015, controlled edition with the national annex (§3.1 Table 3.1; §4.4.1; §6.4.5; §7.3; §8.2; §8.4; §9.2 and §9.3; §9.8.2);

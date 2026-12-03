@@ -24,11 +24,13 @@ namespace Ksd.Core.Tests
         {
             var reg = CheckDefinitionRegistry.Controlled;
             // Batch 04 extension (CDR-0.2): FD-05 RC02/RC03/GT01/GT02/AC01 via ADV-01 ALG-C11–C14, C20.
-            Assert.Equal(new[] { "AC01-EQU-OVERTURNING", "AC01-UPL-UPLIFT", "GT01-BEARING-SEISMIC", "GT01-BEARING-SLS", "GT01-BEARING-ULS", "GT02-SLIDING",
-                                 "RC02-COVER", "RC03-FLEXURE", "RC04-ONE-WAY-SHEAR", "RC06-PUNCHING-FOOTING", "RC07-PUNCHING-FACE" },
+            // Batch 07 (CDR-0.3): RC09–RC13 and GT03 registered per owner decision B12 (not activated: parameters pending verification).
+            Assert.Equal(new[] { "AC01-EQU-OVERTURNING", "AC01-UPL-UPLIFT", "GT01-BEARING-SEISMIC", "GT01-BEARING-SLS", "GT01-BEARING-ULS", "GT02-SLIDING", "GT03-SETTLEMENT",
+                                 "RC02-COVER", "RC03-FLEXURE", "RC04-ONE-WAY-SHEAR", "RC06-PUNCHING-FOOTING", "RC07-PUNCHING-FACE",
+                                 "RC09-INTERFACE-SHEAR", "RC10-LOCAL-BEARING", "RC11-CRACK-WIDTH", "RC12-ANCHORAGE", "RC12-SPACING", "RC13-REINF-LIMITS" },
                 reg.Definitions.Select(d => d.CheckId).OrderBy(x => x, StringComparer.Ordinal));
             // Only the screening-basis allowable/EQU/UPL checks carry no code parameter (engineer inputs; never a final PASS).
-            var screeningOnly = new[] { "AC01-EQU-OVERTURNING", "AC01-UPL-UPLIFT", "GT01-BEARING-SEISMIC", "GT01-BEARING-SLS" };
+            var screeningOnly = new[] { "AC01-EQU-OVERTURNING", "AC01-UPL-UPLIFT", "GT01-BEARING-SEISMIC", "GT01-BEARING-SLS", "GT03-SETTLEMENT" };
             Assert.All(reg.Definitions, d =>
             {
                 if (!screeningOnly.Contains(d.CheckId)) Assert.NotEmpty(d.RequiredParameterIds);

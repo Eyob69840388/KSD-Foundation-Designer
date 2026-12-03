@@ -8,6 +8,13 @@
 > - KSD never starts, saves, analyses, unlocks or closes ETABS. It never changes units or the output selection.
 > - All of those actions are yours, and you perform them only on the disposable fixtures.
 
+## 0. Pre-flight checklist (5 minutes)
+- [ ] ETABS is licensed and opens normally. Record the version (Help > About).
+- [ ] The repository is at the review branch, and `dotnet --version` reports an 8.x SDK.
+- [ ] `D:\KSD-B06\` exists and holds **only** disposable files; no real project model is on that path.
+- [ ] Auto-save is off in ETABS.
+- [ ] The developer is reachable on the review issue for questions. Send the full text of any message you do not understand; do not work around it.
+
 ## 1. Build (once)
 ```powershell
 cd <repo>
@@ -74,7 +81,7 @@ echo $LASTEXITCODE   # 0 PASS (snapshot written), 1 FAIL, 2 BLOCKED, 3 evidence 
 ## 5. Negative tests (expected outcome)
 | # | Set-up | Expected |
 |---|---|---|
-| L1 | ENV1 selected (normal run) | Snapshot written. Import reports ENV1 BLOCKED ("does not give concurrent reactions") |
+| L1 | ENV1 selected (normal run) | Snapshot written. Import reports ENV1 BLOCKED ("does not give concurrent reactions", followed by the R1 notice that response-spectrum (RSA) and other non-concurrent results are unsupported) |
 | L2 | Deselect SLS1 in §3, then extract | Snapshot written. Import reports SLS1 BLOCKED ("not selected for output") |
 | L3 | `--supports 999` (no such joint) | Exit 2, "not restrained joints" |
 | L4 | Unlocked copy of the fixture | Exit 2, "not locked" |

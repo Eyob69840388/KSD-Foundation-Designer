@@ -69,10 +69,10 @@ namespace Ksd.Persistence.Tests
 
                 var rows = s.GetResults(rev).ToDictionary(x => x.CheckId);
                 Assert.Equal(r.Sets.Count, rows.Count);
-                Assert.Equal("BLOCKED", rows["RC12-ANCHORAGE"].Status);                     // no controlled definition (FD-05 RC12 pending)
+                Assert.Equal("BLOCKED", rows["RC12-ANCHORAGE"].Status);                     // Batch 07: f_ctk,0.05 (B7) and P33/P34 unresolved
                 Assert.Equal("NOT VERIFIED", rows["RC02-COVER"].Status);                    // cover inputs missing (gate passes NOT VERIFIED through)
                 Assert.Equal("NOT VERIFIED", rows["RC02-COVER"].ComputedStatus);
-                Assert.Equal("NOT VERIFIED", rows["RC11-CRACK-WIDTH"].ComputedStatus);
+                Assert.Equal("BLOCKED", rows["RC11-CRACK-WIDTH"].ComputedStatus);           // Batch 07 (B8): k1–k4, k_t pending verification
                 Assert.Equal(8, s.GetDetails(rows["RC03-FLEXURE"].Id).Count);               // 4 faces × 2 ULS combinations
 
                 var c = s.GetCompleteness(rev);

@@ -36,6 +36,17 @@ namespace Ksd.Engineering.Pipeline
         public CodeProfile Profile { get; set; } = null!;
         public GeotechnicalInput Geotechnical { get; set; } = new GeotechnicalInput();
         public DetailingInput Detailing { get; set; } = new DetailingInput();
+        /// <summary>Column/wall–footing interface data for RC09 (R1 restricted domain).</summary>
+        public InterfaceShearInput Interface { get; set; } = new InterfaceShearInput();
+        /// <summary>Basis of the seismic combinations' foundation actions (PD-4; R1 restriction). NotDeclared → seismic RC checks BLOCKED.</summary>
+        public SeismicActionBasis SeismicActionBasis { get; set; } = SeismicActionBasis.NotDeclared;
+        public string? SeismicActionProvenance { get; set; }
+        /// <summary>
+        /// False when the actions come from an incomplete reaction import (Batch 06 follow-up 5): every check then carries an open
+        /// item and the footing cannot reach a final PASS. Manual inputs leave it true.
+        /// </summary>
+        public bool ImportComplete { get; set; } = true;
+        public IReadOnlyList<string> ImportFindings { get; set; } = Array.Empty<string>();
     }
 
     public sealed class FootingDesignResult
@@ -50,15 +61,18 @@ namespace Ksd.Engineering.Pipeline
         public IReadOnlyList<CalculationSet> Sets { get; internal set; } = Array.Empty<CalculationSet>();
         /// <summary>Completeness against the proposed (unapproved) candidate set for the foundation type, before storage.</summary>
         public CompletenessReport Completeness { get; internal set; } = null!;
+        /// <summary>Integrated design output: gated and computed status per check, with underlying calculated failures flagged.</summary>
+        public FootingDesignSummary Summary { get; internal set; } = null!;
         public CalculationSet? this[string checkId] => Sets.FirstOrDefault(s => s.CheckId == checkId);
     }
 
     /// <summary>
     /// Integrated per-footing pipeline for F01/F02 (Amendment A1 R1; FD-03 ETD-03 to ETD-07; ADV-01). Every combination is accounted
     /// with its concurrent action vector, then: geotechnical/stability on all combinations by design situation; RC03/RC04/RC06/RC07/RC10
-    /// on ULS and seismic combinations (actual bar arrangement); RC11 on SLS combinations; RC02/RC12/RC13 on the layout.
-    /// Settlement (GT03) and interface shear (RC09) are reported NOT VERIFIED (no input model in R1 Batch 05). Seismic capacity-design
-    /// action derivation (γ_Rd, EN 1998-5) is not applied: seismic combinations are used as imported.
+    /// on ULS and seismic combinations (actual bar arrangement); RC11 on SLS combinations; RC02/RC12/RC13 on the layout; RC12 §9.8.2.2
+    /// per ULS/seismic combination. Batch 07 R1 domain: GT03 from engineer-declared settlement; RC09 for compression joints; F02 punching
+    /// by geometry (B11); seismic structural checks BLOCKED unless the seismic action basis is declared with provenance (KSD does not derive
+    /// capacity-design actions); an incomplete reaction import adds an open item to every check (no final PASS).
     /// </summary>
     public static class FootingPipeline
     {
@@ -100,19 +114,33 @@ namespace Ksd.Engineering.Pipeline
             string[] rcIds = { Flexure.CheckId, OneWayShear.CheckId, ConcentricPunching.CheckId, ConcentricPunching.FaceCheckId, Detailing.LocalBearingCheckId };
             if (strength.Length == 0)
                 foreach (var id in rcIds) records.Add(Missing(id, "(none)", "a ULS or seismic combination"));
+            var punching = actual == null ? null : Applicability.Punching(input.Type, col, g0.L, g0.B, actual);
+            bool seismicDeclared = input.SeismicActionBasis != SeismicActionBasis.NotDeclared && !string.IsNullOrWhiteSpace(input.SeismicActionProvenance);
             foreach (var i in strength)
             {
                 var l = loads[i];
-                if (actual == null) { foreach (var id in rcIds.Take(4)) records.Add(Blocked(id, l.LoadCaseId, noFit)); }
+                if (situations[i] == DesignSituation.Seismic && !seismicDeclared)
+                {
+                    foreach (var id in rcIds.Concat(new[] { Detailing.AnchorageCheckId })) records.Add(Blocked(id, l.LoadCaseId, Applicability.SeismicRestriction));
+                    continue;
+                }
+                if (actual == null) { foreach (var id in rcIds.Take(4).Concat(new[] { Detailing.AnchorageCheckId })) records.Add(Blocked(id, l.LoadCaseId, noFit)); }
                 else
                 {
                     Run(records, Flexure.CheckId, l.LoadCaseId, () => Flexure.Evaluate(l, col, actual, fck, p).Flexure.Details);
                     Run(records, OneWayShear.CheckId, l.LoadCaseId, () => OneWayShear.Evaluate(l, col, actual.ToSlabReinforcement(), fck, p).Sections);
-                    Run(records, ConcentricPunching.CheckId, l.LoadCaseId, () =>
-                    {
-                        var r = ConcentricPunching.Evaluate(l, col, actual.ToSlabReinforcement(), fck, p);
-                        return new[] { r.Punching, r.Face };
-                    }, ConcentricPunching.FaceCheckId);
+                    if (punching!.Evaluate)
+                        Run(records, ConcentricPunching.CheckId, l.LoadCaseId, () =>
+                        {
+                            var r = ConcentricPunching.Evaluate(l, col, actual.ToSlabReinforcement(), fck, p);
+                            return new[] { r.Punching, r.Face };
+                        }, ConcentricPunching.FaceCheckId);
+                    else
+                        foreach (var id in new[] { ConcentricPunching.CheckId, ConcentricPunching.FaceCheckId })
+                            records.Add(punching.NotApplicableReason != null
+                                ? new CalculationRecord(CheckResult.NotApplicable(id, punching.NotApplicableReason), l.LoadCaseId, "control perimeter", punching.Trace)
+                                : new CalculationRecord(CheckResult.Evaluate(id, null, null, blockedReason: punching.BlockedReason), l.LoadCaseId, "control perimeter", punching.Trace));
+                    Run(records, Detailing.AnchorageCheckId, l.LoadCaseId, () => Detailing.FootingAnchorage(l, col, actual, fck, det, p, input.Type).Details);
                 }
                 Run(records, Detailing.LocalBearingCheckId, l.LoadCaseId, () => new[] { Detailing.LocalBearing(l, col, fck, p) });
             }
@@ -123,26 +151,49 @@ namespace Ksd.Engineering.Pipeline
             {
                 var l = loads[i];
                 if (actual == null) records.Add(Blocked(Detailing.CrackCheckId, l.LoadCaseId, noFit));
-                else Run(records, Detailing.CrackCheckId, l.LoadCaseId, () => Detailing.Crack(l, col, actual, fck, det).Details);
+                else Run(records, Detailing.CrackCheckId, l.LoadCaseId, () => Detailing.Crack(l, col, actual, fck, det, p).Details);
             }
 
-            Run(records, Detailing.CoverCheckId, LayoutCase, () => Detailing.Cover(input.Layout, det, LayoutCase).Details);
-            Run(records, Detailing.LimitsCheckId, LayoutCase, () => Detailing.ReinforcementLimits(input.Layout, g0.L, g0.B, fck, p, LayoutCase).Details);
-            Run(records, Detailing.SpacingCheckId, LayoutCase, () => Detailing.Spacing(input.Layout, g0.L, g0.B, det, LayoutCase).Details);
-            Run(records, Detailing.AnchorageCheckId, LayoutCase, () => Detailing.Anchorage(input.Layout, col, g0.L, g0.B, fck, det, p, LayoutCase).Details);
+            // One constructible arrangement everywhere (PM finding 6): layout checks use the declared layout, whose finite arrangement
+            // is exactly the actual layout used by RC03/04/06/11 and §9.8.2.2 (same n bars per layer).
+            bool topRequired = det.TopBarsRequired ?? strength.Any(i => Detailing.HasHogging(loads[i], col));
+            Run(records, Detailing.CoverCheckId, LayoutCase, () => Detailing.Cover(input.Layout, det, LayoutCase, p).Details);
+            Run(records, Detailing.LimitsCheckId, LayoutCase, () => Detailing.ReinforcementLimits(input.Layout, g0.L, g0.B, fck, p, LayoutCase, topRequired).Details);
+            Run(records, Detailing.SpacingCheckId, LayoutCase, () => Detailing.Spacing(input.Layout, g0.L, g0.B, det, LayoutCase, p).Details);
+            Run(records, Detailing.AnchorageCheckId, LayoutCase, () => Detailing.Anchorage(input.Layout, col, g0.L, g0.B, fck, det, p, LayoutCase, topRequired, input.Type).Details);
 
             string slsCase = sls.Length > 0 ? loads[sls[0]].LoadCaseId : "(none)";
-            records.Add(Missing("GT03-SETTLEMENT", slsCase, "soil stiffness or load–settlement data and settlement limits (GT03 not implemented in R1 Batch 05)"));
-            records.Add(Missing("RC09-INTERFACE-SHEAR", LayoutCase, "column/wall–footing interface data (joint roughness, crossing steel) (RC09)"));
+            records.Add(RestrictedDomain.Settlement(input.Geotechnical ?? new GeotechnicalInput(), slsCase));
+            if (strength.Length == 0) records.Add(Missing(RestrictedDomain.InterfaceShearCheckId, "(none)", "a ULS or seismic combination"));
+            foreach (var i in strength)
+            {
+                if (situations[i] == DesignSituation.Seismic && !seismicDeclared) { records.Add(Blocked(RestrictedDomain.InterfaceShearCheckId, loads[i].LoadCaseId, Applicability.SeismicRestriction)); continue; }
+                var ci = input.Combinations[i].Input;
+                Run(records, RestrictedDomain.InterfaceShearCheckId, loads[i].LoadCaseId, () => new[] { RestrictedDomain.InterfaceShear(loads[i], ci.StructuralAction, col, fck, det, input.Interface ?? new InterfaceShearInput(), p) });
+            }
 
-            foreach (var grp in records.GroupBy(r => r.Result.CheckId)) sets.Add(new CalculationSet(grp));
+            if (!input.ImportComplete)
+            {
+                string why = "complete reaction import (Batch 06): " + (input.ImportFindings.Count > 0 ? string.Join("; ", input.ImportFindings) : "import reported incomplete");
+                foreach (var id in records.Select(r => r.Result.CheckId).Concat(sets.Select(s => s.CheckId)).Distinct().ToArray())
+                    records.Add(Missing(id, "(import)", why));
+            }
+
+            foreach (var grp in records.GroupBy(r => r.Result.CheckId))
+            {
+                var existing = sets.FirstOrDefault(s => s.CheckId == grp.Key);
+                if (existing != null) { sets.Remove(existing); sets.Add(new CalculationSet(existing.Details.Concat(grp))); }
+                else sets.Add(new CalculationSet(grp));
+            }
 
             var gated = sets.Select(s => new KeyValuePair<string, CheckStatus>(s.CheckId,
                 ProfileGate.Apply(CheckDefinitionRegistry.Controlled, s.Governing.Result, p).Status));
+            var completeness = CheckCompleteness.Evaluate("(unsaved)", input.Type, input.FootingRef, gated, CandidateCheckSets.For(input.Type));
             return new FootingDesignResult
             {
                 FootingRef = input.FootingRef, Type = input.Type, Loads = loads, ActualLayout = actual, Sets = sets,
-                Completeness = CheckCompleteness.Evaluate("(unsaved)", input.Type, input.FootingRef, gated, CandidateCheckSets.For(input.Type)),
+                Completeness = completeness,
+                Summary = FootingDesignSummary.Build(input.FootingRef, input.Type, sets, p, completeness, input.ImportComplete),
             };
         }
 

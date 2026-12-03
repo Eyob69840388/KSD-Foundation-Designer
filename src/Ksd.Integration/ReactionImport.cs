@@ -126,6 +126,10 @@ namespace Ksd.Integration.Import
     public static class ReactionImport
     {
         public const double ElevationToleranceM = 0.001;
+        /// <summary>Batch 06 follow-up 1: explicit R1 restriction shown with every non-concurrent rejection.</summary>
+        public const string UnsupportedNotice =
+            "R1 imports only linear-additive combinations with one concurrent result row per support. Response-spectrum (RSA) results, " +
+            "envelopes, SRSS/absolute/range combinations and multi-step (time-history, staged, nonlinear) output are not concurrent and are unsupported in R1.";
 
         public static FootingImport Map(ReactionSnapshot snap, FootingSourceDefinition def, IReadOnlyList<CombinationMapping> mappings)
         {
@@ -165,6 +169,9 @@ namespace Ksd.Integration.Import
             }
             if (def.Type == FoundationType.F02 && sup.Count > 1 && sup.Max(x => x.Local.M.Z) - sup.Min(x => x.Local.M.Z) > ElevationToleranceM)
                 Block("Wall support group joints are not at one elevation.");
+            // Batch 06 follow-up 4: result availability is verified from the reaction rows, not inferred from the lock state alone.
+            if (!snap.Rows.Any(r => names.Contains(r.SupportName)))
+                Block("No analysis results (reaction rows) are available for the footing supports; a locked model is not evidence of results. Select the combinations for output in ETABS and re-extract.");
             if (f.Count > 0) return Done();
 
             var combos = new List<FootingCombination>();
@@ -174,7 +181,7 @@ namespace Ksd.Integration.Import
                 void Bad(string msg) => f.Add(new ImportFinding(ImportSeverity.Blocked, map.Name, msg));
                 var c = snap.Combinations.FirstOrDefault(x => x.Name == map.Name);
                 if (c == null) { Bad("Combination not found in the source model."); continue; }
-                if (c.Type != SourceComboType.LinearAdditive) { Bad($"Combination type {c.Type} (raw {c.RawType}) does not give concurrent reactions; only linear-additive combinations are imported."); continue; }
+                if (c.Type != SourceComboType.LinearAdditive) { Bad($"Combination type {c.Type} (raw {c.RawType}) does not give concurrent reactions; only linear-additive combinations are imported. " + UnsupportedNotice); continue; }
                 if (!Fin(map.PermanentFactor) || !Fin(map.SurchargeFactor) || !Fin(map.UpliftFactor) || map.PermanentFactor < 0 || map.SurchargeFactor < 0 || map.UpliftFactor < 0)
                 { Bad("Permanent, surcharge and uplift factors must be finite and non-negative."); continue; }
                 var acts = new List<PointAction>();
@@ -183,7 +190,7 @@ namespace Ksd.Integration.Import
                 {
                     var rows = snap.Rows.Where(r => r.SupportName == s.Name && r.LoadCase == map.Name).ToArray();
                     if (rows.Length == 0) { why = $"No reaction rows for support '{s.Name}': the combination was not selected for output in ETABS or not analysed (KSD never changes the output selection)."; break; }
-                    if (rows.Length > 1) { why = $"{rows.Length} result rows (step types {string.Join("/", rows.Select(r => r.StepType))}) for support '{s.Name}': multi-step or enveloped output is not concurrent."; break; }
+                    if (rows.Length > 1) { why = $"{rows.Length} result rows (step types {string.Join("/", rows.Select(r => r.StepType))}) for support '{s.Name}': multi-step, enveloped or response-spectrum output is not concurrent. " + UnsupportedNotice; break; }
                     var r0 = rows[0];
                     var v = new[] { r0.F1, r0.F2, r0.F3, r0.M1, r0.M2, r0.M3 };
                     if (!v.All(Fin)) { why = $"Non-finite reaction component for support '{s.Name}'."; break; }
@@ -213,6 +220,18 @@ namespace Ksd.Integration.Import
         }
 
         private static bool Fin(double v) => !double.IsNaN(v) && !double.IsInfinity(v);
+
+        /// <summary>
+        /// Applies an import to an F01/F02 module model (Batch 06 follow-up 5): the combinations, and the completeness flag with its findings.
+        /// An incomplete or blocked import makes every check carry an open item, so the footing cannot reach a final PASS.
+        /// </summary>
+        public static void ApplyTo(FootingImport import, FootingModuleModel model)
+        {
+            if (import == null || model == null) throw new ArgumentNullException();
+            model.Combinations = import.Combinations;
+            model.ImportComplete = import.Complete && !import.Blocked;
+            model.ImportFindings = import.Findings.Where(x => x.Severity == ImportSeverity.Blocked).Select(x => x.ToString()).ToArray();
+        }
 
         /// <summary>Copies every public settable property of the template (geometry, weights, groundwater, flags).</summary>
         private static FoundationLoadInput Clone(FoundationLoadInput t)

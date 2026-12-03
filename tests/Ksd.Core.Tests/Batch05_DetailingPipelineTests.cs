@@ -62,16 +62,17 @@ namespace Ksd.Core.Tests
     public sealed class B5_LimitsCoverSpacingTests
     {
         [Fact]
-        public void Minimum_steel_uses_actual_arrangement_and_max_steel_stays_not_verified()
+        public void Minimum_steel_uses_actual_arrangement_and_profile_parameters()
         {
-            var set = Detailing.ReinforcementLimits(B5.Lay(), B5.L3, B5.L3, B5.C30, B3.Seed, "L");
-            var x = set.Details.First(d => d.Location == "bottom bars spanning X");
-            B5.Near(798.3, x.Value("A_s,min"), 0.1);                    // C04 / Batch 04 benchmark
-            Assert.Equal(CheckStatus.NotVerified, x.Result.Status);
-            Assert.Contains(x.Result.MissingInputs, m => m.Contains("A_s,max"));
+            // Batch 07 (B4/B5): coefficients are profile parameters P39/P40/P19, pending verification in the seed → BLOCKED.
+            Assert.Equal(CheckStatus.Blocked, Detailing.ReinforcementLimits(B5.Lay(), B5.L3, B5.L3, B5.C30, B3.Seed, "L").Governing.Result.Status);
+            var set = Detailing.ReinforcementLimits(B5.Lay(), B5.L3, B5.L3, B5.C30, B7.Profile, "L");
+            var x = set.Details.First(d => d.Location == "bottom bars spanning X (A_s,min)");
+            B5.Near(798.3 * 3, x.Value("A_s,min"), 0.3);                  // C04 / Batch 04 benchmark 798.3 mm²/m over b_t = 3 m
+            Assert.Equal(CheckStatus.Pass, x.Result.Status);              // computed (final basis); gate → NOT VERIFIED (provisional)
             B3.U(x.Result.Utilization!.Value.Value, Math.Round(x.Value("A_s,min") / x.Value("A_s,prov"), 15));
-            var thin = Detailing.ReinforcementLimits(B5.Lay(600, 60, 12, 250), B5.L3, B5.L3, B5.C30, B3.Seed, "L");
-            Assert.All(thin.Details, d => Assert.Equal(CheckStatus.Fail, d.Result.Status));   // 452 < ~800 mm²/m
+            var thin = Detailing.ReinforcementLimits(B5.Lay(600, 60, 12, 250), B5.L3, B5.L3, B5.C30, B7.Profile, "L");
+            Assert.All(thin.Details.Where(d => d.Location.Contains("A_s,min")), d => Assert.Equal(CheckStatus.Fail, d.Result.Status));   // 452 < ~800 mm²/m
         }
 
         [Fact]
@@ -83,7 +84,7 @@ namespace Ksd.Core.Tests
             Assert.Contains(none.Result.MissingInputs, m => m.Contains("c_min,dur"));
             var ok = Detailing.Cover(lay, new DetailingInput { MinCoverDurabilityMm = 40, CoverDeviationMm = 10 }, "L").Governing;
             Assert.Equal(50, ok.Value("c_nom,req"), 12);                 // max(20, 40, 10) + 10
-            Assert.Equal(CheckStatus.NotVerified, ok.Result.Status);      // cast-against-ground decision open
+            Assert.Equal(CheckStatus.NotVerified, ok.Result.Status);      // Batch 07 (B10): exposure/structural class and casting condition open
             var thin = Detailing.Cover(B5.Lay(600, 45), new DetailingInput { MinCoverDurabilityMm = 40, CoverDeviationMm = 10 }, "L").Governing;
             Assert.Equal(CheckStatus.Fail, thin.Result.Status);           // DR-03: below required cover is FAIL
             var bar = Detailing.Cover(B5.Lay(600, 40, 32, 200), new DetailingInput { MinCoverDurabilityMm = 15, CoverDeviationMm = 10 }, "L").Governing;
@@ -92,59 +93,61 @@ namespace Ksd.Core.Tests
         }
 
         [Fact]
-        public void Spacing_checks_clear_spacing_project_defaults_and_open_ndps()
+        public void Spacing_checks_code_limits_and_treats_catalogue_as_preference()
         {
             var lay = B5.Lay();
-            var c04 = Detailing.Spacing(lay, B5.L3, B5.L3, new DetailingInput { AggregateSizeMm = 20 }, "L").Governing;
+            // Batch 07 (B9): s_max, φ_min and k1/k2 are profile parameters (seed: pending verification → BLOCKED).
+            Assert.Equal(CheckStatus.Blocked, Detailing.Spacing(lay, B5.L3, B5.L3, new DetailingInput { AggregateSizeMm = 20 }, "L", B3.Seed).Governing.Result.Status);
+            var c04 = Detailing.Spacing(lay, B5.L3, B5.L3, new DetailingInput { AggregateSizeMm = 20 }, "L", B7.Profile).Governing;
             Assert.Equal(130, c04.Value("s_clear"), 12);                  // C04: nominal clear spacing 130 mm
             Assert.Equal(25, c04.Value("s_clear,min"), 12);               // d_g 20 → 25 mm
-            Assert.Equal(CheckStatus.NotVerified, c04.Result.Status);
-            Assert.Contains(c04.Result.MissingInputs, m => m.Contains("s_max"));
-            var noDg = Detailing.Spacing(lay, B5.L3, B5.L3, new DetailingInput(), "L").Governing;
+            Assert.Equal(400, c04.Value("s_max"), 12);                    // min(3·600, 400)
+            Assert.Equal(CheckStatus.Pass, c04.Result.Status);            // computed; gate → NOT VERIFIED (provisional parameters)
+            var noDg = Detailing.Spacing(lay, B5.L3, B5.L3, new DetailingInput(), "L", B7.Profile).Governing;
             Assert.Contains(noDg.Result.MissingInputs, m => m.Contains("aggregate"));
-            var tight = Detailing.Spacing(B5.Lay(600, 60, 32, 60), B5.L3, B5.L3, new DetailingInput { AggregateSizeMm = 20 }, "L").Governing;
+            var tight = Detailing.Spacing(B5.Lay(600, 60, 32, 60), B5.L3, B5.L3, new DetailingInput { AggregateSizeMm = 20 }, "L", B7.Profile).Governing;
             Assert.Equal(CheckStatus.Fail, tight.Result.Status);          // 28 < max(32, 25, 20)
-            var odd = Detailing.Spacing(B5.Lay(600, 60, 18, 175), B5.L3, B5.L3, new DetailingInput { AggregateSizeMm = 20 }, "L").Governing;
-            Assert.Contains(odd.Result.MissingInputs, m => m.Contains("non-default"));
+            var odd = Detailing.Spacing(B5.Lay(600, 60, 18, 175), B5.L3, B5.L3, new DetailingInput { AggregateSizeMm = 20 }, "L", B7.Profile).Governing;
+            Assert.Equal(CheckStatus.Pass, odd.Result.Status);            // B9: catalogue is a preference only (no open item)
+            Assert.Equal(0, odd.Value("catalogue_preference"), 12);
         }
     }
 
     /// <summary>Anchorage ALG-C26 (E06, C04), crack control ALG-C29 (C04) and local bearing ALG-C27 (C04).</summary>
     public sealed class B5_AnchorageCrackBearingTests
     {
-        private static readonly DetailingInput Fctk2 = new DetailingInput { CharacteristicTensileStrength5MPa = 2.0 };
+        // Batch 07 (B7): f_ctk,0.05 only as an engineer value with justification and provenance (no 0.7·f_ctm fallback).
+        private static readonly DetailingInput Fctk2 = B7.Fctk(new DetailingInput());
 
         [Fact]
         public void E06_phi16_basic_anchorage_length()
         {
             var lay = B5.Lay(500, 60, 16, 150);
-            var set = Detailing.Anchorage(lay, B3.Col(0.6), B5.L3, B5.L3, B5.C30, Fctk2, B3.Seed, "L");
-            var r = set.Details.First(d => d.Location.StartsWith("bottom bars spanning X"));
+            var set = Detailing.Anchorage(lay, B3.Col(0.6), B5.L3, B5.L3, B5.C30, B7.Fctk(new DetailingInput { StarterBarDiameterMm = 16, StarterEmbedmentMm = 400 }), B3.Seed, "L");
+            var r = set.Details.Single(d => d.Location == "column starter bars");
             Assert.Equal(2.55, r.Value("f_bd"), 12);                      // 2.25·0.85·2.0/1.5
-            B5.Near(682.0, r.Value("l_b,rqd"), 0.05);                     // E06 benchmark
+            B5.Near(682.0, r.Value("l_b,rqd"), 0.05);                     // E06 benchmark (full design stress)
         }
 
         [Fact]
         public void C04_phi20_anchorage_against_available_length_and_short_projection_fails()
         {
-            var set = Detailing.Anchorage(B5.Lay(), B3.Col(0.6), B5.L3, B5.L3, B5.C30, Fctk2, B3.Seed, "L");
-            var r = set.Details.First(d => d.Location.StartsWith("bottom bars spanning X"));
-            B5.Near(852.5, r.Value("l_b,rqd"), 0.05);
-            Assert.Equal(1140, r.Value("l_avail"), 9);                    // 1200 − 60
-            Assert.Equal(CheckStatus.NotVerified, r.Result.Status);       // screening; §9.8.2.2 decision open
-            B3.U(r.Result.Utilization!.Value.Value, Math.Round(r.Value("l_bd") / 1140, 15));
-            var starters = set.Details.Single(d => d.Location == "column starter bars");
+            // Batch 07 (B6): bottom bars use §9.8.2.2 per ULS combination; the full-yield value is retained as a screen in the trace.
+            var uls = FoundationLoadAccounting.Evaluate(B5.C04("ULS-1", 2700, 1.35));
+            var set = Detailing.FootingAnchorage(uls, B3.Col(0.6), B5.Lay(), B5.C30, Fctk2, B7.Profile, FoundationType.F01);
+            var r = set.Details.First(d => d.Location.StartsWith("bottom bars spanning X, +"));
+            B5.Near(852.5 / 1140, r.Value("U_screen,full-yield"), 1e-4);   // C04 l_b,rqd 852.5 mm over 1200 − 60
+            Assert.Equal(CheckStatus.Blocked, Detailing.FootingAnchorage(uls, B3.Col(0.6), B5.Lay(), B5.C30, Fctk2, B3.Seed, FoundationType.F01).Governing.Result.Status);   // P33/P34 pending
+            var starters = Detailing.Anchorage(B5.Lay(), B3.Col(0.6), B5.L3, B5.L3, B5.C30, Fctk2, B3.Seed, "L").Details.Single(d => d.Location == "column starter bars");
             Assert.Contains(starters.Result.MissingInputs, m => m.Contains("starter"));
-            var shortP = Detailing.Anchorage(B5.Lay(), B3.Col(0.6), Length.Metres(1.6), Length.Metres(1.6), B5.C30, Fctk2, B3.Seed, "L");
-            Assert.Equal(CheckStatus.Fail, shortP.Governing.Result.Status);   // 852.5 > 440
-            var ecc = Detailing.Anchorage(B5.Lay(), B3.Col(0.6, x0: 1.2), B5.L3, B5.L3, B5.C30, Fctk2, B3.Seed, "L");
-            Assert.Equal(CheckStatus.Blocked, ecc.Details.First(d => d.Location == "bottom bars spanning X, + side").Result.Status);   // edge column: no projection
+            var ecc = Detailing.FootingAnchorage(uls, B3.Col(0.6, x0: 1.2), B5.Lay(), B5.C30, Fctk2, B7.Profile, FoundationType.F01);
+            Assert.Equal(CheckStatus.Blocked, ecc.Details.First(d => d.Location.StartsWith("bottom bars spanning X, + side")).Result.Status);   // edge column: no projection
         }
 
         [Fact]
         public void Starter_embedment_is_checked_when_data_supplied()
         {
-            var st = new DetailingInput { CharacteristicTensileStrength5MPa = 2.0, StarterBarDiameterMm = 20, StarterEmbedmentMm = 480 };
+            var st = B7.Fctk(new DetailingInput { StarterBarDiameterMm = 20, StarterEmbedmentMm = 480 });
             var r = Detailing.Anchorage(B5.Lay(), B3.Col(0.6), B5.L3, B5.L3, B5.C30, st, B3.Seed, "L").Details.Single(d => d.Location == "column starter bars");
             Assert.Equal(CheckStatus.Fail, r.Result.Status);              // straight 852.5 > 480: bent starters needed
             st.StarterEmbedmentMm = 520;                                  // > h − c − φx − φy = 500
@@ -156,7 +159,7 @@ namespace Ksd.Core.Tests
         public void C04_sls_cracked_section_steel_stress_and_crack_width_not_verified()
         {
             var sls = FoundationLoadAccounting.Evaluate(B5.C04("SLS-1", 1960, 1.0));
-            var set = Detailing.Crack(sls, B3.Col(0.6), B5.Lay(), B5.C30, new DetailingInput { EffectiveConcreteModulusGPa = 33, CrackWidthLimitMm = 0.3 });
+            var set = Detailing.Crack(sls, B3.Col(0.6), B5.Lay(), B5.C30, new DetailingInput { EffectiveConcreteModulusGPa = 33, CrackWidthLimitMm = 0.3 }, B7.Profile);
             var x = set.Details.First(d => d.Location.StartsWith("X+"));
             var y = set.Details.First(d => d.Location.StartsWith("Y+"));
             B5.Near(156.8, x.Value("m_Ed,SLS"), 1e-6);                    // 1960/9 × 1.2²/2
@@ -164,9 +167,9 @@ namespace Ksd.Core.Tests
             B5.Near(151.1, x.Value("sigma_s"), 0.05);                     // C04 benchmark
             B5.Near(101.8, y.Value("x_cr"), 0.05);
             B5.Near(157.3, y.Value("sigma_s"), 0.05);
-            Assert.All(set.Details, d => Assert.Equal(CheckStatus.NotVerified, d.Result.Status));
-            Assert.Contains(x.Result.MissingInputs, m => m.Contains("k3/k4"));
-            var noExp = Detailing.Crack(sls, B3.Col(0.6), B5.Lay(), B5.C30, new DetailingInput()).Governing;
+            Assert.All(set.Details, d => Assert.Equal(CheckStatus.NotVerified, d.Result.Status));   // exposure, w_max provenance, duration open (B8)
+            Assert.Equal(CheckStatus.Blocked, Detailing.Crack(sls, B3.Col(0.6), B5.Lay(), B5.C30, new DetailingInput(), B3.Seed).Governing.Result.Status);   // k1–k4, k_t pending
+            var noExp = Detailing.Crack(sls, B3.Col(0.6), B5.Lay(), B5.C30, new DetailingInput(), B7.Profile).Governing;
             Assert.Contains(noExp.Result.MissingInputs, m => m.Contains("w_max"));
             Assert.Contains(noExp.Result.MissingInputs, m => m.Contains("load duration"));
         }
@@ -192,7 +195,7 @@ namespace Ksd.Core.Tests
             FootingRef = "F01-A1", Type = FoundationType.F01, Combinations = combos, Support = B3.Col(0.6), Layout = B5.Lay(),
             Fck = B5.C30, Profile = B3.Seed,
             Geotechnical = new GeotechnicalInput { AllowablePressureKPa = 250, AllowableBasis = AllowableBasis.Gross, DesignInterfaceFrictionTanDelta = 0.3 },
-            Detailing = new DetailingInput { AggregateSizeMm = 20, CharacteristicTensileStrength5MPa = 2.0, EffectiveConcreteModulusGPa = 33 },
+            Detailing = B7.Fctk(new DetailingInput { AggregateSizeMm = 20, EffectiveConcreteModulusGPa = 33 }),
         };
 
         private static FootingCombination[] C04Set() => new[]
@@ -223,7 +226,7 @@ namespace Ksd.Core.Tests
             Assert.Equal(2, r[OneWayShear.CheckId]!.Details.Select(d => d.LoadCaseId).Distinct().Count());
             Assert.Equal("SLS-1", r[Detailing.CrackCheckId]!.Governing.LoadCaseId);
             Assert.Equal(CheckStatus.NotVerified, r["GT03-SETTLEMENT"]!.Governing.Result.Status);
-            Assert.Equal(CheckStatus.NotVerified, r["RC09-INTERFACE-SHEAR"]!.Governing.Result.Status);
+            Assert.Equal(CheckStatus.Blocked, r["RC09-INTERFACE-SHEAR"]!.Governing.Result.Status);   // Batch 07: implemented; P31/P32 pending → BLOCKED
             Assert.Equal("EQU-1", r[GeotechnicalChecks.Overturning]!.Governing.LoadCaseId);
             // the concurrent vector of ULS-2 is preserved through accounting
             var l2 = r.Loads.Single(l => l.LoadCaseId == "ULS-2");

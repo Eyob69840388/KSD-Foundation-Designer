@@ -111,18 +111,18 @@ namespace Ksd.Core.Tests
             // seismic: no contact limit → BLOCKED
             var s1 = B4.Run(gi, (l, DesignSituation.Seismic))[GeotechnicalChecks.BearingSeismic]!.Governing;
             Assert.Equal(CheckStatus.Blocked, s1.Result.Status);
-            Assert.Contains("OD-2", s1.Result.Reason);
+            Assert.Contains("B2", s1.Result.Reason);                        // Batch 07: owner decision B2 replaces OD-2
             // seismic with limit, net basis but no net reference → NOT VERIFIED (ETD-17)
-            var s2 = B4.Run(new GeotechnicalInput { AllowablePressureKPa = 600, SeismicMinimumContactFraction = 0.75, ReportPermitsSameAllowableForSeismic = true },
+            var s2 = B4.Run(new GeotechnicalInput { AllowablePressureKPa = 600, SeismicMinimumContactFraction = 0.75, SeismicMinimumContactJustification = "test", ReportPermitsSameAllowableForSeismic = true },
                 (l, DesignSituation.Seismic))[GeotechnicalChecks.BearingSeismic]!.Governing;
             Assert.Equal(CheckStatus.NotVerified, s2.Result.Status);
             Assert.Contains("net reference", s2.Result.Reason);
             // seismic: report does not permit the static value and no seismic allowable → NOT VERIFIED (no automatic increase)
-            var s3 = B4.Run(new GeotechnicalInput { AllowablePressureKPa = 600, AllowableBasis = AllowableBasis.Gross, SeismicMinimumContactFraction = 0.75 },
+            var s3 = B4.Run(new GeotechnicalInput { AllowablePressureKPa = 600, AllowableBasis = AllowableBasis.Gross, SeismicMinimumContactFraction = 0.75, SeismicMinimumContactJustification = "test" },
                 (l, DesignSituation.Seismic))[GeotechnicalChecks.BearingSeismic]!.Governing;
             Assert.Equal(CheckStatus.NotVerified, s3.Result.Status);
             // seismic fully specified
-            var s4 = B4.Run(new GeotechnicalInput { AllowablePressureKPa = 600, AllowableBasis = AllowableBasis.Gross, SeismicMinimumContactFraction = 0.75, ReportPermitsSameAllowableForSeismic = true },
+            var s4 = B4.Run(new GeotechnicalInput { AllowablePressureKPa = 600, AllowableBasis = AllowableBasis.Gross, SeismicMinimumContactFraction = 0.75, SeismicMinimumContactJustification = "test", ReportPermitsSameAllowableForSeismic = true },
                 (l, DesignSituation.Seismic))[GeotechnicalChecks.BearingSeismic]!.Governing;
             B3.U(s4.Result.Utilization!.Value.Value, 0.9);                 // max(480/600, 0.75/0.83333)
             Assert.Equal(CheckStatus.NotVerified, s4.Result.Status);
@@ -145,7 +145,7 @@ namespace Ksd.Core.Tests
             var lf = FoundationLoadAccounting.Evaluate(B4.Wet(0.9));
             double eff = Net(lf, NetGroundwaterConvention.EffectiveStressIncrement), tot = Net(lf, NetGroundwaterConvention.TotalStressIncrement);
             B3.KPa(tot - eff, 0.9 * 4.905 - 4.905);
-            Assert.Contains("PROVISIONAL", B4.Run(new GeotechnicalInput { AllowablePressureKPa = 250, NetConvention = NetGroundwaterConvention.TotalStressIncrement },
+            Assert.Contains("owner-approved B3", B4.Run(new GeotechnicalInput { AllowablePressureKPa = 250, NetConvention = NetGroundwaterConvention.TotalStressIncrement },
                 (lf, DesignSituation.SLS))[GeotechnicalChecks.BearingSls]!.Governing.Trace.First(t => t.Symbol == "q_net,max").Expression);
         }
 
@@ -418,15 +418,16 @@ namespace Ksd.Core.Tests
         public void Registry_maps_only_supported_checks_and_defines_no_mandatory_set()
         {
             var reg = CheckDefinitionRegistry.Controlled;
-            Assert.StartsWith("CDR-0.2", reg.Version);
+            Assert.StartsWith("CDR-0.3", reg.Version);                         // Batch 07 (B12 registrations)
             Assert.True(reg.TryGet("GT01-BEARING-ULS", out var uls));
             Assert.Equal(new[] { "P12" }, uls.RequiredParameterIds);
             Assert.True(reg.TryGet("RC03-FLEXURE", out var rc3));
             Assert.Equal(new[] { "P01", "P03", "P04", "P05" }, rc3.RequiredParameterIds);
             Assert.True(reg.TryGet("RC07-PUNCHING-FACE", out _));
             Assert.Empty(reg.MandatorySets);
-            Assert.False(reg.TryGet("GT03-SETTLEMENT", out _));                  // not implemented → no mapping (BLOCKED if submitted)
-            Assert.Equal(CheckStatus.Blocked, ProfileGate.Apply(reg, CheckResult.Evaluate("GT03-SETTLEMENT", 1, 2), B3.Seed).Status);
+            Assert.True(reg.TryGet("GT03-SETTLEMENT", out var gt3));             // Batch 07: registered (B12), engineer-declared settlement domain
+            Assert.False(gt3.Metadata!.Verified);
+            Assert.Equal(CheckStatus.Blocked, ProfileGate.Apply(reg, CheckResult.Evaluate("UNREGISTERED-CHECK", 1, 2), B3.Seed).Status);
         }
     }
 

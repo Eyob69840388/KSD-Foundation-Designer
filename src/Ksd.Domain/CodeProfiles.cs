@@ -27,6 +27,8 @@ namespace Ksd.Domain.CodeProfiles
         Override,
         /// <summary>No value adopted: a Product Owner decision is pending. The value is null and never activated.</summary>
         PendingDecision,
+        /// <summary>Owner-approved method (B1–B12); the code value awaits controlled verification. The value is null and never activated.</summary>
+        PendingVerification,
     }
 
     /// <summary>Resolution class used by gates.</summary>
@@ -74,6 +76,8 @@ namespace Ksd.Domain.CodeProfiles
                 if (value.HasValue) throw new ArgumentException($"{id}: a pending-decision parameter must not carry an active value.");
                 if (string.IsNullOrWhiteSpace(pendingDecisionId)) throw new ArgumentException($"{id}: pending decision reference required.");
             }
+            if (sourceType == SourceType.PendingVerification && value.HasValue)
+                throw new ArgumentException($"{id}: a pending-verification parameter must not carry an active value.");
             if (sourceType == SourceType.Override && confirmation == null)
                 throw new ArgumentException($"{id}: an override requires an engineer confirmation record.");
             Id = id; Name = name; Value = value; Unit = unit; Standard = standard; Clause = clause;
@@ -102,7 +106,7 @@ namespace Ksd.Domain.CodeProfiles
         {
             get
             {
-                if (SourceType == SourceType.PendingDecision || !Value.HasValue) return ParameterResolution.Unresolved;
+                if (SourceType == SourceType.PendingDecision || SourceType == SourceType.PendingVerification || !Value.HasValue) return ParameterResolution.Unresolved;
                 if (RequiresEngineerConfirmation && Confirmation == null) return ParameterResolution.Provisional;
                 switch (SourceType)
                 {
@@ -198,8 +202,10 @@ namespace Ksd.Domain.CodeProfiles
     /// </summary>
     public sealed class CheckDefinition
     {
-        internal CheckDefinition(string checkId, string clauseRef, IReadOnlyList<string> requiredParameterIds, string mappingSource = "test")
+        internal CheckDefinition(string checkId, string clauseRef, IReadOnlyList<string> requiredParameterIds, string mappingSource = "test",
+            CheckDefinitionMetadata? metadata = null)
         {
+            Metadata = metadata;
             if (string.IsNullOrWhiteSpace(checkId)) throw new ArgumentException("Check ID required.", nameof(checkId));
             if (string.IsNullOrWhiteSpace(clauseRef)) throw new ArgumentException("Clause reference required.", nameof(clauseRef));
             if (requiredParameterIds == null) throw new ArgumentNullException(nameof(requiredParameterIds));
@@ -215,6 +221,25 @@ namespace Ksd.Domain.CodeProfiles
         public IReadOnlyList<string> RequiredParameterIds { get; }
         /// <summary>Controlled document that establishes the parameter mapping.</summary>
         public string MappingSource { get; }
+        /// <summary>B12 definition record (version, inputs, applicability, method, acceptance, benchmarks, verification); null for pre-B12 definitions.</summary>
+        public CheckDefinitionMetadata? Metadata { get; }
+    }
+
+    /// <summary>B12 controlled-definition record. <see cref="Verified"/> is false until controlled CES verification is complete.</summary>
+    public sealed class CheckDefinitionMetadata
+    {
+        internal CheckDefinitionMetadata(string version, string inputs, string applicability, string method, string acceptance, string benchmarks, bool verified = false)
+        {
+            Version = version; RequiredInputs = inputs; Applicability = applicability; Method = method; Acceptance = acceptance; Benchmarks = benchmarks; Verified = verified;
+        }
+
+        public string Version { get; }
+        public string RequiredInputs { get; }
+        public string Applicability { get; }
+        public string Method { get; }
+        public string Acceptance { get; }
+        public string Benchmarks { get; }
+        public bool Verified { get; }
     }
 
     /// <summary>Mandatory check set of a foundation system / design scope (for compliance completeness).</summary>
@@ -267,10 +292,17 @@ namespace Ksd.Domain.CodeProfiles
         private const string Adv01 = "FD-05 Rev 0.4 §5/§6 code register (RC02, RC03, GT01, GT02, AC01) with ADV-01 Rev 0.2 ALG-C11–C14, C20";
 
         /// <summary>The controlled registry used by production code.</summary>
-        public static CheckDefinitionRegistry Controlled { get; } = new CheckDefinitionRegistry("CDR-0.2 (FD-05 Rev 0.4; ADV-01 Rev 0.2)", new[]
+        private const string B12 = "FD-05 Rev 0.4 §5 (RC09–RC13, GT03) registered per owner decision B12; ADV-01 Rev 0.2 ALG-C26/C27/C29/C30";
+
+        private static CheckDefinitionMetadata Meta(string inputs, string applicability, string method, string acceptance, string benchmarks) =>
+            new CheckDefinitionMetadata("1.0-unverified", inputs, applicability, method, acceptance, benchmarks, verified: false);
+
+        public static CheckDefinitionRegistry Controlled { get; } = new CheckDefinitionRegistry("CDR-0.3 (FD-05 Rev 0.4; ADV-01 Rev 0.2; B1–B12 owner approved, controlled verification pending)", new[]
         {
-            // FD-05 §5 RC02 (durability/cover, pending): minimum cover depends on PD-3 (P13); nominal cover P17 needs confirmation.
-            new CheckDefinition("RC02-COVER", "CES 149 §4.4.1 (FD-05 RC02)", new[] { "P13", "P17" }, Adv01),
+            // B10 (supersedes the PD-3 mapping): required cover = max(bond, durability, casting minimum) + Δc_dev; casting minima P29/P30 pending verification.
+            new CheckDefinition("RC02-COVER", "CES 149 §4.4.1.1–4.4.1.3 (FD-05 RC02; B10)", new[] { "P17", "P29", "P30" }, B12,
+                Meta("c_min,dur (exposure, structural class), Δc_dev, casting condition, bar diameters", "all F01/F02 faces",
+                    "c_nom = max(φ, c_min,dur, 10 mm, casting minimum) + Δc_dev", "c_prov ≥ c_nom (FAIL otherwise; not waivable)", "B5/B7 tests: 50, 42, 75+10 mm")),
             // FD-05 §5 RC03 / ALG-C20: fcd = αcc fck/γc (P01, P03), fyd = fyk/γs (P04, P05).
             new CheckDefinition("RC03-FLEXURE", "CES 149 §6.1, §9.2.1.1 (FD-05 RC03; ALG-C20)", new[] { "P01", "P03", "P04", "P05" }, Adv01),
             // ALG-C11 allowable-pressure screens (FD-05 GT01 screen only; §8 soil pressure is a project setting, not code
@@ -290,6 +322,26 @@ namespace Ksd.Domain.CodeProfiles
             new CheckDefinition("RC06-PUNCHING-FOOTING", "CES 149 §6.4.4 Eq. 6.47–6.51 (FD-05 RC06)", new[] { "P03", "P09a", "P09b" }, Fd05),
             // FD-05 §5 RC07 / §4: v_Rd,max = coef·ν·f_cd with f_cd = α_cc f_ck / γc (P01, P03) and coef = P10 (PD-1 pending).
             new CheckDefinition("RC07-PUNCHING-FACE", "CES 149 §6.4.5(3) Eq. 6.53 (FD-05 RC07)", new[] { "P01", "P03", "P10" }, Fd05),
+            // ---- B12 registrations (not activated: required parameters pending verification keep the gate BLOCKED) ----
+            new CheckDefinition("RC09-INTERFACE-SHEAR", "CES 149 §6.2.5 (FD-05 RC09)", new[] { "P01", "P03", "P31", "P32" }, B12,
+                Meta("joint roughness category, interface area, crossing steel, normal stress", "column/wall–footing construction joint with shear transfer",
+                    "v_Rdi = c·f_ctd + μσ_n + ρf_yd(μ sinα + cos α) ≤ 0.5νf_cd; v_Edi = H/A_i", "v_Edi ≤ v_Rdi", "B7 test-profile benchmark")),
+            new CheckDefinition("RC10-LOCAL-BEARING", "CES 149 §6.7 (FD-05 RC10; ALG-C27)", new[] { "P01", "P03" }, B12,
+                Meta("loaded area, imported compression", "column/wall bearing on footing", "F_Rdu = A_c0 f_cd (no enhancement)", "N_Ed ≤ F_Rdu", "C04 6120 kN")),
+            new CheckDefinition("RC11-CRACK-WIDTH", "CES 149 §7.3.1–7.3.4 (FD-05 RC11; ALG-C29; B8)", new[] { "P20", "P21", "P35", "P36", "P37", "P38" }, B12,
+                Meta("exposure class, w_max, SLS combination, load duration, E_c,eff", "SLS combinations unless a documented not-required rule applies",
+                    "w_k = s_r,max(ε_sm − ε_cm); h_c,ef, ρ_p,eff, k1–k4, k_t", "w_k ≤ w_max", "C04 σ_s 151.1 MPa; B7 hand calculation")),
+            new CheckDefinition("RC12-ANCHORAGE", "CES 149 §8.4, §8.7, §9.8.2.2 (FD-05 RC12; ALG-C26; B6)", new[] { "P02", "P03", "P04", "P05", "P33", "P34" }, B12,
+                Meta("bar layers, f_ctk,0.05 (tabulated or engineer override with provenance), starter data, lap data", "bottom bars (both sides), required top bars, starters, laps",
+                    "§9.8.2.2 F_s = R z_e/z_i at x = h/2; full-yield screen retained; l_bd, l_b,min, l_0", "l_req ≤ l_avail", "E06 682.0 mm; C04 852.5 mm; B7 §9.8.2.2 hand calculation")),
+            new CheckDefinition("RC12-SPACING", "CES 149 §8.2, §9.3.1.1(3), §9.8.2.1 (FD-05 RC12; ALG-C30; B9)", new[] { "P23", "P24", "P25", "P26", "P27" }, B12,
+                Meta("bar diameter, aggregate size, actual arrangement", "every layer", "s_clear ≥ max(k1φ, d_g + k2, 20); s ≤ s_max; φ ≥ φ_min", "all limits met", "C04 130 vs 25 mm")),
+            new CheckDefinition("RC13-REINF-LIMITS", "CES 149 §9.2.1.1, §9.3.1.1, §9.8.2.1 (FD-05 RC13; B4/B5)", new[] { "P05", "P19", "P39", "P40" }, B12,
+                Meta("actual A_s, d, section width per layer", "each direction and layer; §9.2/9.3/9.8 applicability to be verified",
+                    "A_s,min = max(P39 f_ctm/f_yk, P40) b d; A_s,max = P19 A_c", "A_s,min ≤ A_s ≤ A_s,max", "C04 798.3 mm²/m")),
+            new CheckDefinition("GT03-SETTLEMENT", "CES 158 §6.6 (FD-05 GT03; R1 domain: engineer-declared settlement)", Array.Empty<string>(), B12,
+                Meta("settlement estimate and limit from the geotechnical report, with provenance", "SLS; R1 does not compute settlement",
+                    "s_declared vs s_allow", "s ≤ s_allow (screening, never final PASS)", "B7 test")),
         }, Array.Empty<MandatoryCheckSet>());
     }
 
@@ -414,6 +466,31 @@ namespace Ksd.Domain.CodeProfiles
             new ParameterRecord("P16", "gamma_Rd (individual elements, q > 3)", 1.2, "-", "CES 160:2015 (EN 1998-1:2004 adaptation)", "§4.4.2.6(4)", SourceType.PublicObserved, Obs),
             new ParameterRecord("P17", "nominal cover (project preference)", 60, "mm", "Project", "FD-05 §8", SourceType.ProjectDefault,
                 "Project preference; durability and casting condition (P13, PD-3) govern.", requiresEngineerConfirmation: true),
+            // ---- B4–B10 parameters: owner-approved methods; values PENDING controlled CES 149 verification (null, never activated) ----
+            new ParameterRecord("P18", "f_ctk,0.05 (tabulated by strength class)", null, "MPa", Ces149, "§3.1.2 Table 3.1", SourceType.PendingVerification, PV, applicability: "B7: tabulated value; engineer override only with justification and provenance."),
+            new ParameterRecord("P19", "A_s,max ratio (x A_c)", null, "-", Ces149, "§9.2.1.1(3) Note", SourceType.PendingVerification, PV, candidateValues: new[] { 0.04 }, applicability: "B5: footing applicability under investigation."),
+            new ParameterRecord("P20", "k3 (crack spacing)", null, "-", Ces149, "§7.3.4(3) Note", SourceType.PendingVerification, PV, candidateValues: new[] { 3.4 }),
+            new ParameterRecord("P21", "k4 (crack spacing)", null, "-", Ces149, "§7.3.4(3) Note", SourceType.PendingVerification, PV, candidateValues: new[] { 0.425 }),
+            new ParameterRecord("P22", "w_max table by exposure class", null, "mm", Ces149, "§7.3.1(5) Table 7.1N", SourceType.PendingVerification, PV, applicability: "Engineer w_max with provenance is a project input."),
+            new ParameterRecord("P23", "s_max factor x h (slab main bars)", null, "-", Ces149, "§9.3.1.1(3)", SourceType.PendingVerification, PV, candidateValues: new[] { 3.0 }),
+            new ParameterRecord("P24", "s_max cap (slab main bars)", null, "mm", Ces149, "§9.3.1.1(3)", SourceType.PendingVerification, PV, candidateValues: new[] { 400.0 }),
+            new ParameterRecord("P25", "phi_min (footing main bars)", null, "mm", Ces149, "§9.8.2.1(1) Note", SourceType.PendingVerification, PV, candidateValues: new[] { 8.0 }),
+            new ParameterRecord("P26", "k1 clear spacing (x phi)", null, "-", Ces149, "§8.2(2) Note", SourceType.PendingVerification, PV, candidateValues: new[] { 1.0 }),
+            new ParameterRecord("P27", "k2 clear spacing (d_g + k2)", null, "mm", Ces149, "§8.2(2) Note", SourceType.PendingVerification, PV, candidateValues: new[] { 5.0 }),
+            new ParameterRecord("P29", "c_min cast on prepared ground (incl. blinding)", null, "mm", Ces149, "§4.4.1.3(4) Note (k1)", SourceType.PendingVerification, PV, candidateValues: new[] { 40.0 }),
+            new ParameterRecord("P30", "c_min cast directly against soil", null, "mm", Ces149, "§4.4.1.3(4) Note (k2)", SourceType.PendingVerification, PV, candidateValues: new[] { 75.0 }),
+            new ParameterRecord("P31", "c (interface shear, declared roughness)", null, "-", Ces149, "§6.2.5(2)", SourceType.PendingVerification, PV, applicability: "Per roughness category."),
+            new ParameterRecord("P32", "mu (interface shear, declared roughness)", null, "-", Ces149, "§6.2.5(2)", SourceType.PendingVerification, PV, applicability: "Per roughness category."),
+            new ParameterRecord("P33", "e/b for footing anchorage lever arm (z_e)", null, "-", Ces149, "§9.8.2.2(3)", SourceType.PendingVerification, PV, candidateValues: new[] { 0.15 }),
+            new ParameterRecord("P34", "z_i/d for footing anchorage", null, "-", Ces149, "§9.8.2.2(3)", SourceType.PendingVerification, PV, candidateValues: new[] { 0.9 }),
+            new ParameterRecord("P35", "k1 crack (bond, high bond bars)", null, "-", Ces149, "§7.3.4(3)", SourceType.PendingVerification, PV, candidateValues: new[] { 0.8 }),
+            new ParameterRecord("P36", "k2 crack (strain distribution, bending)", null, "-", Ces149, "§7.3.4(3)", SourceType.PendingVerification, PV, candidateValues: new[] { 0.5 }),
+            new ParameterRecord("P37", "k_t short-term", null, "-", Ces149, "§7.3.4(2)", SourceType.PendingVerification, PV, candidateValues: new[] { 0.6 }),
+            new ParameterRecord("P38", "k_t long-term", null, "-", Ces149, "§7.3.4(2)", SourceType.PendingVerification, PV, candidateValues: new[] { 0.4 }),
+            new ParameterRecord("P39", "A_s,min coefficient (x f_ctm/f_yk)", null, "-", Ces149, "§9.2.1.1(1) Note", SourceType.PendingVerification, PV, candidateValues: new[] { 0.26 }),
+            new ParameterRecord("P40", "A_s,min floor ratio", null, "-", Ces149, "§9.2.1.1(1) Note", SourceType.PendingVerification, PV, candidateValues: new[] { 0.0013 }),
         });
+
+        private const string PV = "Owner-approved method (B4–B10); value pending controlled CES 149:2015 verification (C02-01). Candidate values are informational only.";
     }
 }

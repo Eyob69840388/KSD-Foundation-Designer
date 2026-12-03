@@ -26,8 +26,8 @@ namespace Ksd.Engineering.Geotechnical
     public enum AllowableBasis { Net, Gross }
 
     /// <summary>
-    /// Net-pressure convention under groundwater. PROVISIONAL and configurable until approved (PM, Batch 04):
-    /// with u = u0 both conventions coincide; they differ when the base water pressure is factored.
+    /// Net-pressure convention under groundwater (owner decision B3: both supported, the engineer selects per geotechnical
+    /// report, effective-stress recommended). With u = u0 both conventions coincide; they differ when the base water pressure is factored.
     /// </summary>
     public enum NetGroundwaterConvention
     {
@@ -65,10 +65,26 @@ namespace Ksd.Engineering.Geotechnical
         public double? SeismicAllowablePressureKPa { get; set; }
         public NetGroundwaterConvention NetConvention { get; set; } = NetGroundwaterConvention.NotSelected;
 
-        /// <summary>Engineer-confirmed minimum contact fraction for static ULS partial contact (OD-1); null → partial contact BLOCKED.</summary>
+        /// <summary>
+        /// Optional engineer minimum contact fraction for static ULS partial contact (B1). Not mandatory: absence does not block.
+        /// When given it must satisfy 0 &lt; f ≤ 1 and contact below it is a FAIL.
+        /// </summary>
         public double? UlsMinimumContactFraction { get; set; }
-        /// <summary>Engineer-confirmed minimum contact fraction for seismic partial contact (OD-2); null → partial contact BLOCKED.</summary>
+        /// <summary>Geotechnical acceptance of static ULS partial contact (B1). Not true → the check cannot reach a final PASS (NOT VERIFIED).</summary>
+        public bool? UlsPartialContactGeotechnicallyAccepted { get; set; }
+        /// <summary>Provenance of the B1 acceptance (report reference, author, date). Required with the acceptance.</summary>
+        public string? UlsPartialContactAcceptanceProvenance { get; set; }
+        /// <summary>Engineer-defined seismic minimum contact fraction (B2), 0 &lt; f ≤ 1, no default; null → seismic partial contact BLOCKED.</summary>
         public double? SeismicMinimumContactFraction { get; set; }
+        /// <summary>Justification of the seismic minimum contact fraction (B2). Required: without it the value is not used (BLOCKED).</summary>
+        public string? SeismicMinimumContactJustification { get; set; }
+        /// <summary>GT03 (R1 restricted domain): settlement estimated by the geotechnical engineer outside KSD, with provenance, and its limit.</summary>
+        public double? DeclaredSettlementMm { get; set; }
+        public string? SettlementProvenance { get; set; }
+        public double? AllowableSettlementMm { get; set; }
+        public string? AllowableSettlementSource { get; set; }
+        /// <summary>Source of the selected net convention (geotechnical report reference) (B3); shown in the trace and report.</summary>
+        public string? NetConventionSource { get; set; }
 
         /// <summary>EC7 design bearing resistance per unit effective area q_Rd (kPa), engineer-supplied (ALG-C12, PD-2).</summary>
         public double? UlsDesignBearingResistanceKPa { get; set; }
@@ -212,11 +228,15 @@ namespace Ksd.Engineering.Geotechnical
             double fReq;
             if (!seismic) fReq = 1.0;
             else if (k.Status == ContactStatus.FullContact) fReq = 0;
-            else if (i.SeismicMinimumContactFraction is double fs && Fin(fs) && fs > 0 && fs <= 1) fReq = fs;
-            else return BlockedRec(id, c, loc, "Seismic partial contact: engineer-confirmed minimum contact fraction not supplied (OD-2); no universal limit adopted.", t);
+            else if (i.SeismicMinimumContactFraction is double fs0 && !(Fin(fs0) && fs0 > 0 && fs0 <= 1))
+                return BlockedRec(id, c, loc, "Seismic minimum contact fraction outside the valid range 0 < f ≤ 1 (B2).", t);
+            else if (i.SeismicMinimumContactFraction is double fs && !string.IsNullOrWhiteSpace(i.SeismicMinimumContactJustification)) fReq = fs;
+            else return BlockedRec(id, c, loc, i.SeismicMinimumContactFraction.HasValue
+                ? "Seismic partial contact: engineer minimum contact fraction supplied without justification (B2)."
+                : "Seismic partial contact: engineer-defined minimum contact fraction not supplied (B2); no default adopted.", t);
             // contact utilization applies only when the base is in partial contact (full contact satisfies every requirement)
             double uContact = k.Status == ContactStatus.PartialContact && fReq > 0 ? fReq / k.ContactFraction : 0;
-            t.Add(new TraceEntry("f_req", fReq, "-", seismic ? "engineer-confirmed seismic minimum contact (0 when in full contact)" : "static SLS full-contact policy", seismic ? "OD-2 input" : "FD-05 §6; SRS-06"));
+            t.Add(new TraceEntry("f_req", fReq, "-", seismic ? "engineer-confirmed seismic minimum contact (0 when in full contact)" : "static SLS full-contact policy", seismic ? "B2 engineer input" + (i.SeismicMinimumContactJustification != null ? ": " + i.SeismicMinimumContactJustification : "") : "FD-05 §6; SRS-06; B1 (SLS full contact unchanged)"));
             t.Add(new TraceEntry("U_contact", uContact, "-", "f_req / contact_fraction when in partial contact; 0 in full contact", "ALG-C10"));
 
             // allowable
@@ -242,23 +262,24 @@ namespace Ksd.Engineering.Geotechnical
                 bool wet = l.CharacteristicBaseWaterPressure > 0;
                 if (!l.NetReference.HasValue) missing = "net reference basis (σ'v0 or supplied) for net allowable comparison";
                 else if (wet && i.NetConvention == NetGroundwaterConvention.NotSelected)
-                    return BlockedRec(id, c, loc, "Groundwater above the founding plane: net-pressure convention not selected (provisional, pending approval); comparison BLOCKED.", t);
+                    return BlockedRec(id, c, loc, "Groundwater above the founding plane: net-pressure convention not selected by the engineer (B3); comparison BLOCKED.", t);
                 else
                 {
                     double r = l.NetReference.Value;
+                    string src = "B3 engineer selection" + (i.NetConventionSource != null ? "; " + i.NetConventionSource : "");
                     t.Add(new TraceEntry("sigma'_v0", r, "kPa", l.NetBasisNote, "E04 §3"));
                     if (i.NetConvention == NetGroundwaterConvention.TotalStressIncrement)
                     {
                         double u0 = l.CharacteristicBaseWaterPressure;
                         demand = pMax + u - (r + u0);
                         t.Add(new TraceEntry("u0", u0, "kPa", "characteristic water pressure at founding level", "E04 §3"));
-                        t.Add(new TraceEntry("q_net,max", demand.Value, "kPa", "(p'_max + u) − (σ'v0 + u0)  [total-stress convention, PROVISIONAL]", "convention input"));
+                        t.Add(new TraceEntry("q_net,max", demand.Value, "kPa", "(p'_max + u) − (σ'v0 + u0)  [total-stress convention, owner-approved B3]", src));
                     }
                     else
                     {
                         demand = pMax - r;
                         t.Add(new TraceEntry("q_net,max", demand.Value, "kPa",
-                            "p'_max − σ'v0" + (wet ? "  [effective-stress convention, PROVISIONAL]" : "  [dry: conventions coincide]"), "E04 §3; ALG-C11"));
+                            "p'_max − σ'v0" + (wet ? "  [effective-stress convention, owner-approved B3]" : "  [dry: conventions coincide]"), "E04 §3; ALG-C11; " + src));
                     }
                 }
             }
@@ -290,13 +311,23 @@ namespace Ksd.Engineering.Geotechnical
             var l = c.Loads;
             var k = l.Contact!;
             var t = ContactTrace(l);
+            // B1: static ULS partial contact permitted (compression-only equilibrium already solved). The optional engineer
+            // minimum is applied when given; missing geotechnical acceptance prevents a final PASS (NOT VERIFIED, U retained).
+            string? partialOpen = null;
             if (k.Status == ContactStatus.PartialContact)
             {
-                if (!(i.UlsMinimumContactFraction is double fu && Fin(fu) && fu > 0 && fu <= 1))
-                    return BlockedRec(BearingUls, c, loc, "Static ULS partial contact: approved stability/bearing policy (minimum contact, OD-1) not supplied.", t);
-                t.Add(new TraceEntry("f_req", fu, "-", "engineer-confirmed static ULS minimum contact", "OD-1 input"));
-                if (k.ContactFraction < fu)
-                    return Rec(BearingUls, c, loc, CheckResult.Evaluate(BearingUls, fu / k.ContactFraction, 1.0), t);
+                if (i.UlsMinimumContactFraction is double fu)
+                {
+                    if (!(Fin(fu) && fu > 0 && fu <= 1))
+                        return BlockedRec(BearingUls, c, loc, "Static ULS minimum contact fraction outside the valid range 0 < f ≤ 1 (B1).", t);
+                    t.Add(new TraceEntry("f_req", fu, "-", "optional engineer static ULS minimum contact", "B1 engineer input"));
+                    if (k.ContactFraction < fu)
+                        return Rec(BearingUls, c, loc, CheckResult.Evaluate(BearingUls, fu / k.ContactFraction, 1.0), t);
+                }
+                bool accepted = i.UlsPartialContactGeotechnicallyAccepted == true && !string.IsNullOrWhiteSpace(i.UlsPartialContactAcceptanceProvenance);
+                t.Add(new TraceEntry("partial_contact_accepted", accepted ? 1 : 0, "-",
+                    accepted ? "geotechnical acceptance: " + i.UlsPartialContactAcceptanceProvenance : "geotechnical acceptance (with provenance) not recorded", "B1"));
+                if (!accepted) partialOpen = "geotechnical acceptance of static ULS partial contact with provenance (B1)";
             }
             double N = l.EffectiveVerticalKN, ex = l.ContactInput!.Qx.KilonewtonMetre / N, ey = l.ContactInput.Qy.KilonewtonMetre / N;
             if (!AllFin(N, ex, ey)) return BlockedRec(BearingUls, c, loc, NonFinite + "eccentricity.", t);
@@ -309,13 +340,17 @@ namespace Ksd.Engineering.Geotechnical
             t.Add(new TraceEntry("B'", Bp, "m", "B − 2|e_y|", "CES 158 Annex D (ALG-C12)"));
             t.Add(new TraceEntry("A'", Ap, "m²", "L'·B' (not the structural pressure distribution)", "ALG-C12"));
             t.Add(new TraceEntry("V_d", N, "kN", "design effective vertical action", "imported ULS combination"));
-            if (!(i.UlsDesignBearingResistanceKPa is double qrd)) return MissingRec(BearingUls, c, loc, t, "EC7 design bearing resistance q_Rd (PD-2 design approach)");
+            if (!(i.UlsDesignBearingResistanceKPa is double qrd))
+                return partialOpen == null ? MissingRec(BearingUls, c, loc, t, "EC7 design bearing resistance q_Rd (PD-2 design approach)")
+                                           : MissingRec(BearingUls, c, loc, t, "EC7 design bearing resistance q_Rd (PD-2 design approach)", partialOpen);
             if (!(Fin(qrd) && qrd > 0)) return BlockedRec(BearingUls, c, loc, "Design bearing resistance must be finite and positive.", t);
             double Rd = qrd * Ap;
             if (!AllFin(Ap, Rd)) return BlockedRec(BearingUls, c, loc, NonFinite + "design resistance R_d.", t);
             t.Add(new TraceEntry("q_Rd", qrd, "kPa", "engineer-supplied EC7 design bearing resistance per effective area (not the allowable pressure)", "engineer input"));
             t.Add(new TraceEntry("R_d", Rd, "kN", "q_Rd·A'", "CES 158 §6.5.2"));
-            var r = CheckResult.Evaluate(BearingUls, N, Rd);   // final basis: the profile gate blocks it while P12 (PD-2) is unresolved
+            var r = partialOpen == null
+                ? CheckResult.Evaluate(BearingUls, N, Rd)   // final basis: the profile gate blocks it while P12 (PD-2) is unresolved
+                : CheckResult.ScreeningWithOpenItems(BearingUls, N, Rd, new[] { partialOpen });
             if (r.Utilization.HasValue) t.Add(new TraceEntry("U", r.Utilization.Value.Value, "-", "V_d/R_d", "D1"));
             return Rec(BearingUls, c, loc, r, t);
         }
