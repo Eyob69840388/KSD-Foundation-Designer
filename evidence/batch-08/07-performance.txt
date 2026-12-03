@@ -1,0 +1,10 @@
+F01 square 6.0 m domain: median 422 ms, 189 pipeline evals, 402 geotech screens, PreliminaryOptimum, L2700-B2700-h500-X16@100-Y16@100, U=0.968 RC04-ONE-WAY-SHEAR, opt=True
+F01 equal-projection: median 235 ms, 189 pipeline evals, 402 geotech screens, PreliminaryOptimum, L2700-B2700-h500-X16@100-Y16@100, U=0.968 RC04-ONE-WAY-SHEAR, opt=True
+F01 independent L,B<=3.6 m h<=1.2 m: median 4911 ms, 6208 pipeline evals, 11273 geotech screens, PreliminaryOptimum, L2700-B2600-h500-X16@100-Y16@100, U=0.977 GT01-BEARING-SLS, opt=True
+F01 independent 6.0 m domain: median 15559 ms, 20000 pipeline evals, 17307 geotech screens, PreliminaryOptimum, L2700-B2700-h500-X16@100-Y16@100, U=0.968 RC04-ONE-WAY-SHEAR, opt=False
+F01 independent balanced r=60: median 8544 ms, 14824 pipeline evals, 14842 geotech screens, PreliminaryOptimum, L2600-B2700-h550-X14@100-Y14@100, U=0.993 RC11-CRACK-WIDTH, opt=True
+F02 L locked 3.0 m, B free: median 298 ms, 867 pipeline evals, 46 geotech screens, PreliminaryOptimum, L3000-B1000-h400-X12@200-Y12@200, U=0.919 GT01-BEARING-SLS, opt=True
+8 footings: individual sizing 1241 ms total; grouping 272 ms
+  G01 [F1,F2,F3,F4] Accepted L2700-B2700-h500-X16@100-Y16@100 dV=8.4 % dMs=16.0 %
+  G02 [F5,F8] Accepted L2400-B2400-h450-X16@100-Y16@100 dV=8.7 % dMs=22.1 %
+  G03 [F6,F7] Accepted L2100-B2100-h450-X14@100-Y14@100 dV=0.0 % dMs=7.1 %

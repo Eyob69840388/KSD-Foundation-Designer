@@ -89,11 +89,16 @@ namespace Ksd.Core.Tests
         {
             var none = RestrictedDomain.Settlement(new GeotechnicalInput(), "SLS");
             Assert.Equal(CheckStatus.NotVerified, none.Result.Status);
-            var ok = RestrictedDomain.Settlement(new GeotechnicalInput { DeclaredSettlementMm = 20, SettlementProvenance = "GI", AllowableSettlementMm = 25, AllowableSettlementSource = "spec" }, "SLS");
+            var ok = RestrictedDomain.Settlement(new GeotechnicalInput { SettlementBasis = SettlementBasis.EngineerDeclared, DeclaredSettlementMm = 20, SettlementProvenance = "GI", AllowableSettlementMm = 25, AllowableSettlementSource = "spec" }, "SLS");
             Assert.Equal(CheckStatus.NotVerified, ok.Result.Status);
             B3.U(ok.Result.Utilization!.Value.Value, 0.8);
-            var bad = RestrictedDomain.Settlement(new GeotechnicalInput { DeclaredSettlementMm = 30, SettlementProvenance = "GI", AllowableSettlementMm = 25, AllowableSettlementSource = "spec" }, "SLS");
+            var bad = RestrictedDomain.Settlement(new GeotechnicalInput { SettlementBasis = SettlementBasis.CalculatedExternally, DeclaredSettlementMm = 30, SettlementProvenance = "GI", AllowableSettlementMm = 25, AllowableSettlementSource = "spec" }, "SLS");
             Assert.Equal(CheckStatus.Fail, bad.Result.Status);
+            Assert.Contains("calculated externally", bad.Trace.Single(t => t.Symbol == "s").Expression);
+            Assert.Contains("declared", ok.Trace.Single(t => t.Symbol == "s").Expression);
+            var noBasis = RestrictedDomain.Settlement(new GeotechnicalInput { DeclaredSettlementMm = 20, SettlementProvenance = "GI", AllowableSettlementMm = 25, AllowableSettlementSource = "spec" }, "SLS");
+            Assert.Equal(CheckStatus.NotVerified, noBasis.Result.Status);
+            Assert.Null(noBasis.Result.Utilization);
         }
     }
 
@@ -232,9 +237,15 @@ namespace Ksd.Core.Tests
         [Fact]
         public void F02_punching_applicability_depends_on_wall_end_geometry()
         {
-            var full = Wall(3.4).Design();
+            Assert.Equal(CheckStatus.NotVerified, Wall(3.4).Design()[ConcentricPunching.CheckId]!.Governing.Result.Status);   // no localized-loading declaration
+            var fm = Wall(3.4); fm.WallLocalizedLoading = WallLocalizedLoading.NoneDeclared; fm.WallLocalizedLoadingJustification = "uniform wall, no openings or embedded columns";
+            var full = fm.Design();
             Assert.Equal(CheckStatus.NotApplicable, full[ConcentricPunching.CheckId]!.Governing.Result.Status);
             Assert.Contains("full footing length", full[ConcentricPunching.CheckId]!.Governing.Result.Reason);
+            var loc = Wall(3.4); loc.WallLocalizedLoading = WallLocalizedLoading.Present;
+            Assert.Equal(CheckStatus.Blocked, loc.Design()[ConcentricPunching.CheckId]!.Governing.Result.Status);
+            var locShort = Wall(1.0); locShort.WallLocalizedLoading = WallLocalizedLoading.Present;
+            Assert.Contains("localized", locShort.Design()[ConcentricPunching.CheckId]!.Governing.Result.Reason);
             var near = Wall(3.0).Design();                                // end margin 200 mm < 2d ≈ 848 mm
             Assert.Equal(CheckStatus.Blocked, near[ConcentricPunching.CheckId]!.Governing.Result.Status);
             var shortW = Wall(1.0).Design();                              // margin 1200 mm ≥ 2d
@@ -270,8 +281,11 @@ namespace Ksd.Core.Tests
             var r = RestrictedDomain.InterfaceShear(uls, ci.StructuralAction, B3.Col(0.6), B5.C30, B7.Fctk(new DetailingInput()), ii, B7.Profile);
             // v_Edi = 150 000/360 000 = 0.41667; v_Rdi = 0.45·1.13333 + 0.7·min(2 000 000/360 000, 10.2) = 0.51 + 3.88889
             B5.Near(0.416667, r.Value("v_Edi"), 1e-6);
+            B5.Near(0.51 + 0.7 * 2000000.0 / 360000, r.Value("v_Rdi,0"), 1e-6);
+            // ν = 0.6(1 − 30/250) = 0.528; v_Rdi,max = 0.5·0.528·17 = 4.488 > 4.39889, so v_Rdi = v_Rdi,0 (test-profile candidates)
+            B5.Near(4.488, r.Value("v_Rdi,max"), 1e-6);
             B5.Near(0.51 + 0.7 * 2000000.0 / 360000, r.Value("v_Rdi"), 1e-6);
-            Assert.Equal(CheckStatus.NotVerified, r.Result.Status);       // 0.5νf_cd upper limit open (ν NDP)
+            Assert.Equal(CheckStatus.Pass, r.Result.Status);              // RC09 maximum resistance limit completed (Batch 08)
             Assert.Equal(CheckStatus.Blocked, RestrictedDomain.InterfaceShear(uls, ci.StructuralAction, B3.Col(0.6), B5.C30, B7.Fctk(new DetailingInput()), ii, B3.Seed).Result.Status);
         }
 

@@ -41,6 +41,9 @@ namespace Ksd.Engineering.Pipeline
         /// <summary>Basis of the seismic combinations' foundation actions (PD-4; R1 restriction). NotDeclared → seismic RC checks BLOCKED.</summary>
         public SeismicActionBasis SeismicActionBasis { get; set; } = SeismicActionBasis.NotDeclared;
         public string? SeismicActionProvenance { get; set; }
+        /// <summary>F02 localized-loading declaration (B11; Batch 07 PM finding).</summary>
+        public WallLocalizedLoading WallLocalizedLoading { get; set; } = WallLocalizedLoading.NotDeclared;
+        public string? WallLocalizedLoadingJustification { get; set; }
         /// <summary>
         /// False when the actions come from an incomplete reaction import (Batch 06 follow-up 5): every check then carries an open
         /// item and the footing cannot reach a final PASS. Manual inputs leave it true.
@@ -114,7 +117,7 @@ namespace Ksd.Engineering.Pipeline
             string[] rcIds = { Flexure.CheckId, OneWayShear.CheckId, ConcentricPunching.CheckId, ConcentricPunching.FaceCheckId, Detailing.LocalBearingCheckId };
             if (strength.Length == 0)
                 foreach (var id in rcIds) records.Add(Missing(id, "(none)", "a ULS or seismic combination"));
-            var punching = actual == null ? null : Applicability.Punching(input.Type, col, g0.L, g0.B, actual);
+            var punching = actual == null ? null : Applicability.Punching(input.Type, col, g0.L, g0.B, actual, input.WallLocalizedLoading, input.WallLocalizedLoadingJustification);
             bool seismicDeclared = input.SeismicActionBasis != SeismicActionBasis.NotDeclared && !string.IsNullOrWhiteSpace(input.SeismicActionProvenance);
             foreach (var i in strength)
             {
@@ -127,7 +130,7 @@ namespace Ksd.Engineering.Pipeline
                 if (actual == null) { foreach (var id in rcIds.Take(4).Concat(new[] { Detailing.AnchorageCheckId })) records.Add(Blocked(id, l.LoadCaseId, noFit)); }
                 else
                 {
-                    Run(records, Flexure.CheckId, l.LoadCaseId, () => Flexure.Evaluate(l, col, actual, fck, p).Flexure.Details);
+                    Run(records, Flexure.CheckId, l.LoadCaseId, () => WallEnds(input.Type, Flexure.Evaluate(l, col, actual, fck, p).Flexure.Details));
                     Run(records, OneWayShear.CheckId, l.LoadCaseId, () => OneWayShear.Evaluate(l, col, actual.ToSlabReinforcement(), fck, p).Sections);
                     if (punching!.Evaluate)
                         Run(records, ConcentricPunching.CheckId, l.LoadCaseId, () =>
@@ -139,6 +142,8 @@ namespace Ksd.Engineering.Pipeline
                         foreach (var id in new[] { ConcentricPunching.CheckId, ConcentricPunching.FaceCheckId })
                             records.Add(punching.NotApplicableReason != null
                                 ? new CalculationRecord(CheckResult.NotApplicable(id, punching.NotApplicableReason), l.LoadCaseId, "control perimeter", punching.Trace)
+                                : punching.NotVerifiedReason != null
+                                ? new CalculationRecord(CheckResult.Evaluate(id, null, null, CheckBasis.Screening, missingInputs: new[] { punching.NotVerifiedReason }), l.LoadCaseId, "control perimeter", punching.Trace)
                                 : new CalculationRecord(CheckResult.Evaluate(id, null, null, blockedReason: punching.BlockedReason), l.LoadCaseId, "control perimeter", punching.Trace));
                     Run(records, Detailing.AnchorageCheckId, l.LoadCaseId, () => Detailing.FootingAnchorage(l, col, actual, fck, det, p, input.Type).Details);
                 }
@@ -151,7 +156,7 @@ namespace Ksd.Engineering.Pipeline
             {
                 var l = loads[i];
                 if (actual == null) records.Add(Blocked(Detailing.CrackCheckId, l.LoadCaseId, noFit));
-                else Run(records, Detailing.CrackCheckId, l.LoadCaseId, () => Detailing.Crack(l, col, actual, fck, det, p).Details);
+                else Run(records, Detailing.CrackCheckId, l.LoadCaseId, () => WallEnds(input.Type, Detailing.Crack(l, col, actual, fck, det, p).Details));
             }
 
             // One constructible arrangement everywhere (PM finding 6): layout checks use the declared layout, whose finite arrangement
@@ -206,6 +211,23 @@ namespace Ksd.Engineering.Pipeline
             new CalculationRecord(CheckResult.Evaluate(id, null, null, blockedReason: why), lc, "n/a", Array.Empty<TraceEntry>());
 
         /// <summary>Runs a module; an argument or arithmetic failure becomes a BLOCKED record for each expected check ID (never an exception).</summary>
+        /// <summary>
+        /// F02 (B11): where the wall reaches the footing edge, the face section along the wall has no cantilever; the bars in that direction
+        /// are distribution bars (minimum reinforcement and spacing still checked by RC13/RC12-SPACING). NOT APPLICABLE with that
+        /// justification instead of BLOCKED. F01 keeps BLOCKED (unsupported geometry).
+        /// </summary>
+        private static IEnumerable<CalculationRecord> WallEnds(FoundationType type, IEnumerable<CalculationRecord> recs)
+        {
+            foreach (var r in recs)
+            {
+                if (type == FoundationType.F02 && r.Result.Status == CheckStatus.Blocked && r.Result.Reason != null && r.Result.Reason.StartsWith("Critical section", StringComparison.Ordinal))
+                    yield return new CalculationRecord(CheckResult.NotApplicable(r.Result.CheckId,
+                        "F02: the wall reaches the footing edge in this direction; no cantilever section exists (distribution bars; minimum reinforcement and spacing checked by RC13/RC12-SPACING) (B11)."),
+                        r.LoadCaseId, r.Location, r.Trace);
+                else yield return r;
+            }
+        }
+
         private static void Run(List<CalculationRecord> into, string id, string lc, Func<IEnumerable<CalculationRecord>> f, params string[] alsoIds)
         {
             try { into.AddRange(f().ToArray()); }

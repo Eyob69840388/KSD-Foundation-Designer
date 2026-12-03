@@ -1,6 +1,6 @@
 # R1 / V0.1 Status and Task Queue (Amendment A1)
 
-**Rev C (Batch 07).** Nothing is merged.
+**Rev D (Batch 08).** Nothing is merged.
 Scope: F01 isolated column footing and F02 isolated rectangular wall footing. F03 to F06, FEM/RSA, stepped foundations, advanced optimization, licensing and drawings are R2/R3.
 
 ## Status by A1 priority
@@ -10,7 +10,7 @@ Scope: F01 isolated column footing and F02 isolated rectangular wall footing. F0
 | 1 | Engine | Done (Batches 01 to 05, conditionally accepted) |
 | 2 | Live ETABS connection and reaction extraction | **Batch 06 code complete, stub-tested; live run NOT RUN** (operator runbook `docs/dev/Batch-06/RUNBOOK-ETABS-Reactions.md`) |
 | 3 | F01/F02 modules | **Batch 07 done:** B1 to B12 methods implemented (parameters pending verification), R1 domain restrictions explicit, F01/F02 models and design summary |
-| 4 | Basic sizing and grouping | Batch 08 |
+| 4 | Basic sizing and grouping | **Batch 08 done:** deterministic F01/F02 sizing (preliminary optima until controlled verification), grouping, plan coordination (`outputs/Batch-08-Report.md`) |
 | 5 | UI | Batch 09 |
 | 6 | Reports | Batch 10 |
 | 7 | Integrated verification and release | Batch 11 |
@@ -44,13 +44,23 @@ Scope: F01 isolated column footing and F02 isolated rectangular wall footing. F0
 |---|---|---|
 | 1 | Unsupported RSA and non-concurrent message | 07 (done) |
 | 2 | Wall grouping proposal with confirmation | 07 (done); UI confirmation in 09 |
-| 3 | Combination factor extraction (`RespCombo.GetCaseList`, load pattern types) as an engineer-confirmed proposal | 08, after the live run confirms allowlist rows 8 to 14 |
+| 3 | Combination factor extraction (`RespCombo.GetCaseList`, load pattern types) as an engineer-confirmed proposal | **Deferred** (Batch 08): no live verification; manual engineer-confirmed factors retained. Re-open after the live run confirms allowlist rows 8 to 14 |
 | 4 | Result availability from reaction rows | 07 (done) |
 | 5 | Incomplete import cannot PASS | 07 (done); UI/report display in 09/10 |
 
 **Batch 08: basic sizing and grouping.** PM finding 5, plus follow-up 3:
 - basic deterministic sizing optimization (plan from bearing and contact, thickness from shear and punching, bars from the catalogue preference within code limits);
 - verified grouping by envelope.
+
+**Batch 08 status:** done. The Batch 07 PM findings are addressed:
+- F02 localized-loading declaration;
+- RC09 maximum limit (and RC07 face resistance via P41/P42);
+- settlement basis;
+- gates preserved.
+
+**R1 queue items added (Batch 08):**
+- **CR-T1, controlled table-valued parameters.** Profile support for tabulated parameters (f_ctk,0.05 by grade P18, w_max by exposure P22, c/μ by roughness P31/P32), keyed by the selecting input, with per-row clause and verification status. Needed before those checks can leave BLOCKED. Allocate to Batch 09 (engine part; small) or to the controlled-verification stream.
+- Punching for eccentric loading and truncated perimeters stays outside R1 (BLOCKED). Sizing reports such footings as Blocked.
 
 **Batch 09: functional UI.** PM finding 1: underlying calculated failures shown prominently even when the formal status is BLOCKED.
 
@@ -72,13 +82,13 @@ Scope: F01 isolated column footing and F02 isolated rectangular wall footing. F0
 
 | Item | Windows |
 |---|---|
-| Used so far in R1 (Batch 04 corrections, 05, 06, 07) | about 6 |
+| Used so far in R1 (Batch 04 corrections, 05, 06, 07, 08) | about 8 |
 | Batch 06 live follow-up (evaluating returned evidence, fixes) | 0.5 to 1 |
-| Batch 08 sizing and grouping | 2 |
 | Batch 09 UI | 3 |
 | Batch 10 reports | 2 |
 | Batch 11 integration and release | 2 to 3 |
-| **Estimated remaining** | **about 10 to 11** of the 14 left, with about 3 windows of contingency |
+| CR-T1 table-valued parameters | 0.5 |
+| **Estimated remaining** | **about 8 to 9.5** of the 12 left, with about 2.5 windows of contingency |
 
 Schedule risks:
 - operator availability for the ETABS live run;

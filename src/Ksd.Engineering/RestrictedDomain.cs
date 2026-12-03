@@ -32,6 +32,12 @@ namespace Ksd.Engineering.Pipeline
         public double? CrossingSteelAreaMm2 { get; set; }
     }
 
+    /// <summary>Engineer declaration of localized loading along an F02 wall (Batch 07 PM finding: applicability is not decided by length alone).</summary>
+    public enum WallLocalizedLoading { NotDeclared, NoneDeclared, Present }
+
+    /// <summary>Basis of the settlement value used by GT03 (Batch 07 PM finding: declared and calculated values are distinguished).</summary>
+    public enum SettlementBasis { NotDeclared, EngineerDeclared, CalculatedExternally }
+
     /// <summary>Geometry-dependent applicability (B11).</summary>
     public static class Applicability
     {
@@ -41,10 +47,13 @@ namespace Ksd.Engineering.Pipeline
 
         public sealed class PunchingDecision
         {
-            internal PunchingDecision(bool evaluate, string? na, string? blocked, IReadOnlyList<TraceEntry> trace)
+            internal PunchingDecision(bool evaluate, string? na, string? blocked, IReadOnlyList<TraceEntry> trace, string? notVerified = null)
             {
-                Evaluate = evaluate; NotApplicableReason = na; BlockedReason = blocked; Trace = trace;
+                Evaluate = evaluate; NotApplicableReason = na; BlockedReason = blocked; Trace = trace; NotVerifiedReason = notVerified;
             }
+
+            /// <summary>Missing engineer declaration: the check is NOT VERIFIED (open item), never silently NOT APPLICABLE.</summary>
+            public string? NotVerifiedReason { get; }
 
             public bool Evaluate { get; }
             public string? NotApplicableReason { get; }
@@ -58,7 +67,8 @@ namespace Ksd.Engineering.Pipeline
         /// one-way shear (RC04) governs; m ≥ 2d: evaluated with the closed perimeter around the wall; 0 &lt; m &lt; 2d: BLOCKED (wall-end
         /// punching geometry unsupported in R1).
         /// </summary>
-        public static PunchingDecision Punching(FoundationType type, ColumnFootprint wall, Length L, Length B, ReinforcementLayout actual)
+        public static PunchingDecision Punching(FoundationType type, ColumnFootprint wall, Length L, Length B, ReinforcementLayout actual,
+            WallLocalizedLoading localized = WallLocalizedLoading.NotDeclared, string? localizedJustification = null)
         {
             if (type == FoundationType.F01) return new PunchingDecision(true, null, null, Array.Empty<TraceEntry>());
             bool alongX = wall.Cx.Metre >= wall.Cy.Metre;
@@ -72,8 +82,17 @@ namespace Ksd.Engineering.Pipeline
                 new TraceEntry("m_end", m, "mm", "minimum wall-end margin to the footing edge along the wall", "B11"),
                 new TraceEntry("d_avg", d, "mm", "mean effective depth", "CES 149 §6.4.2"),
             };
-            if (m <= 0.5) return new PunchingDecision(false,
-                "F02: the wall runs the full footing length, so no closed control perimeter exists; transverse one-way shear (RC04) governs (B11 geometry rule).", null, t);
+            t.Add(new TraceEntry("localized_loading", (int)localized, "-", localized + (string.IsNullOrWhiteSpace(localizedJustification) ? "" : ": " + localizedJustification), "B11 / Batch 07 PM finding"));
+            bool justified = localized == WallLocalizedLoading.NoneDeclared && !string.IsNullOrWhiteSpace(localizedJustification);
+            if (localized == WallLocalizedLoading.Present)
+                return new PunchingDecision(false, null,
+                    "F02 with declared localized loading (concentrated loads, embedded columns, openings or wall-end load concentrations): local punching on a truncated or partial perimeter is not supported in R1 (B11).", t);
+            if (m <= 0.5)
+                return justified
+                    ? new PunchingDecision(false, "F02: the wall runs the full footing length with no localized loading (engineer declaration: " + localizedJustification
+                        + "), so no closed control perimeter exists; transverse one-way shear (RC04) governs (B11 geometry rule).", null, t)
+                    : new PunchingDecision(false, null, null, t,
+                        "F02 full-length wall: punching is not applicable only when the engineer declares, with justification, that there is no localized loading or wall-end load concentration (B11).");
             if (m >= 2 * d) return new PunchingDecision(true, null, null, t);
             return new PunchingDecision(false, null,
                 $"F02 wall-end margin {m:0} mm is between 0 and 2d = {2 * d:0} mm: wall-end punching geometry is not supported in R1 (B11).", t);
@@ -92,15 +111,18 @@ namespace Ksd.Engineering.Pipeline
         /// </summary>
         public static CalculationRecord Settlement(GeotechnicalInput g, string slsCase)
         {
-            const string loc = "foundation (engineer-declared settlement)";
+            string loc = g.SettlementBasis == SettlementBasis.CalculatedExternally ? "foundation (externally calculated settlement)" : "foundation (engineer-declared settlement)";
             var missing = new List<string>();
+            if (g.SettlementBasis == SettlementBasis.NotDeclared) missing.Add("settlement basis (engineer-declared estimate or calculated externally)");
             if (!(g.DeclaredSettlementMm >= 0) || string.IsNullOrWhiteSpace(g.SettlementProvenance)) missing.Add("settlement estimate with provenance (geotechnical engineer; KSD does not compute settlement in R1)");
             if (!(g.AllowableSettlementMm > 0) || string.IsNullOrWhiteSpace(g.AllowableSettlementSource)) missing.Add("allowable settlement with source");
             if (missing.Count > 0)
                 return new CalculationRecord(CheckResult.Evaluate(SettlementCheckId, null, null, CheckBasis.Screening, missingInputs: missing), slsCase, loc, Array.Empty<TraceEntry>());
             var t = new List<TraceEntry>
             {
-                new TraceEntry("s", g.DeclaredSettlementMm!.Value, "mm", "engineer-declared settlement: " + g.SettlementProvenance, "R1 GT03 domain"),
+                new TraceEntry("s", g.DeclaredSettlementMm!.Value, "mm", (g.SettlementBasis == SettlementBasis.CalculatedExternally
+                    ? "settlement calculated externally (not by KSD): " : "engineer-declared settlement estimate: ") + g.SettlementProvenance, "R1 GT03 domain"),
+                new TraceEntry("settlement_basis", (int)g.SettlementBasis, "-", g.SettlementBasis.ToString(), "Batch 07 PM finding"),
                 new TraceEntry("s_allow", g.AllowableSettlementMm!.Value, "mm", g.AllowableSettlementSource!, "CES 158 §6.6 (limit from the project)"),
             };
             return new CalculationRecord(CheckResult.ScreeningWithOpenItems(SettlementCheckId, g.DeclaredSettlementMm.Value, g.AllowableSettlementMm.Value,
@@ -110,7 +132,7 @@ namespace Ksd.Engineering.Pipeline
         /// <summary>
         /// RC09 R1 domain: horizontal shear transfer across the support–footing construction joint, α = 90° crossing steel.
         /// v_Edi = H/A_i; v_Rdi = c·f_ctd + μ·σ_n + ρ·f_yd·μ with σ_n = N/A_i ≤ 0.6 f_cd; c, μ = P31, P32 for the declared roughness.
-        /// The upper limit 0.5·ν·f_cd is not checked (ν NDP not in the profile): the result stays on the screening basis.
+        /// The upper limit 0.5·ν·f_cd uses ν = P41·(1 − f_ck/P42) (Batch 07 PM finding); with all parameters resolved the final basis is used.
         /// Tension across the joint (N ≤ 0) is outside the R1 domain (BLOCKED).
         /// </summary>
         public static CalculationRecord InterfaceShear(LoadAccountingResult loads, PointAction action, ColumnFootprint col, Stress fck,
@@ -130,21 +152,24 @@ namespace Ksd.Engineering.Pipeline
             };
             if (!(N > 0)) return Blocked("Tension or no compression across the interface: outside the R1 RC09 domain.", t);
             if (Detailing.BondOf(profile, fck, det, out var b) is string why) return Blocked(why, t);
-            if (!Params.TryGet(profile, new[] { "P01", "P31", "P32" }, out var p, out var blocked)) return Blocked(blocked!, t);
+            if (!Params.TryGet(profile, new[] { "P01", "P31", "P32", "P41", "P42" }, out var p, out var blocked)) return Blocked(blocked!, t);
             if (string.IsNullOrWhiteSpace(ii.RoughnessCategory) || string.IsNullOrWhiteSpace(ii.RoughnessProvenance))
                 return new CalculationRecord(CheckResult.Evaluate(InterfaceShearCheckId, null, null, CheckBasis.Screening,
                     missingInputs: new[] { "interface roughness category with provenance (RC09)" }), lc, loc, t);
             double fcd = p["P01"] * fck.Megapascal / profile.ValueOf("P03")!.Value;
             double sigmaN = Math.Min(N * 1000 / ai, 0.6 * fcd), As = Math.Max(0, ii.CrossingSteelAreaMm2 ?? 0), rho = As / ai;
-            double vRdi = p["P31"] * b.Fctd + p["P32"] * sigmaN + rho * b.Fyd * p["P32"];
+            double vRdi0 = p["P31"] * b.Fctd + p["P32"] * sigmaN + rho * b.Fyd * p["P32"];
+            double nu = p["P41"] * (1 - fck.Megapascal / p["P42"]), vMax = 0.5 * nu * fcd, vRdi = Math.Min(vRdi0, vMax);
             t.Add(new TraceEntry("roughness", 0, "-", ii.RoughnessCategory + "; " + ii.RoughnessProvenance, "RC09 input"));
             t.Add(new TraceEntry("c", p["P31"], "-", "cohesion factor (P31)", profile.ProfileId + " P31"));
             t.Add(new TraceEntry("mu", p["P32"], "-", "friction factor (P32)", profile.ProfileId + " P32"));
             t.Add(new TraceEntry("sigma_n", sigmaN, "MPa", "min(N/A_i, 0.6 f_cd)", "CES 149 §6.2.5(1)"));
             t.Add(new TraceEntry("rho", rho, "-", "A_s/A_i (α = 90°)", "CES 149 §6.2.5(1)"));
-            t.Add(new TraceEntry("v_Rdi", vRdi, "MPa", "c·f_ctd + μσ_n + ρ f_yd μ", "CES 149 Eq. 6.25"));
-            return new CalculationRecord(CheckResult.ScreeningWithOpenItems(InterfaceShearCheckId, vEdi, vRdi,
-                new[] { "upper limit 0.5·ν·f_cd (ν NDP not in the profile)" }), lc, loc, t);
+            t.Add(new TraceEntry("v_Rdi,0", vRdi0, "MPa", "c·f_ctd + μσ_n + ρ f_yd μ", "CES 149 Eq. 6.25"));
+            t.Add(new TraceEntry("nu", nu, "-", "P41·(1 − f_ck/P42)", "CES 149 Eq. 6.6N"));
+            t.Add(new TraceEntry("v_Rdi,max", vMax, "MPa", "0.5·ν·f_cd", "CES 149 Eq. 6.25 (limit)"));
+            t.Add(new TraceEntry("v_Rdi", vRdi, "MPa", "min(v_Rdi,0, 0.5·ν·f_cd)", "CES 149 §6.2.5(1)"));
+            return new CalculationRecord(CheckResult.Evaluate(InterfaceShearCheckId, vEdi, vRdi), lc, loc, t);   // final basis; gate applies parameter status
         }
     }
 

@@ -192,7 +192,7 @@ namespace Ksd.Engineering.Concrete
     /// d = (dx+dy)/2. The governing perimeter is found by a dense grid plus golden-section refinement (TOL-T09 target).
     /// OUT OF SCOPE (returned BLOCKED): eccentric loading (non-zero moments), loaded area off the centroid,
     /// perimeters reaching a free edge, overlapping perimeters, punching reinforcement.
-    /// The loaded-face check (Eq. 6.53) is reported separately and BLOCKED pending PD-1.
+    /// The loaded-face check (Eq. 6.53) is reported separately: v_Rd,max = P10·ν·f_cd (DR-01), BLOCKED while P10/P41/P42 are unresolved.
     /// </summary>
     public static class ConcentricPunching
     {
@@ -254,10 +254,19 @@ namespace Ksd.Engineering.Concrete
                 new TraceEntry("u0", u0, "m", "2(cx + cy) (interior loaded area)", "CES 149 §6.4.5(3)"),
                 new TraceEntry("v_Ed,0", vEd0, "MPa", "V_Ed/(u0·d), β = 1 (concentric), no relief", "CES 149 Eq. 6.53"),
             };
-            Params.TryGet(profile, Params.Def(FaceCheckId).RequiredParameterIds, out _, out var faceBlocked);
-            res.Face = new CalculationRecord(CheckResult.Evaluate(FaceCheckId, vEd0, null,
-                blockedReason: (faceBlocked ?? "v_Rd,max coefficient unresolved") + " Face-crushing acceptance BLOCKED pending PD-1 (0.4 vs 0.5)."),
-                lc, "loaded face (u0)", faceTrace);
+            // DR-01 (owner approved): v_Rd,max = P10·ν·f_cd, ν = P41·(1 − f_ck/P42), f_cd = α_cc f_ck/γ_c. BLOCKED while any is unresolved.
+            if (Params.TryGet(profile, Params.Def(FaceCheckId).RequiredParameterIds, out var fp, out var faceBlocked))
+            {
+                double fckF = fck.Megapascal, nu = fp["P41"] * (1 - fckF / fp["P42"]), fcd = fp["P01"] * fckF / fp["P03"], vmax = fp["P10"] * nu * fcd;
+                faceTrace.Add(new TraceEntry("nu", nu, "-", "P41·(1 − f_ck/P42)", "CES 149 Eq. 6.6N (P41, P42)"));
+                faceTrace.Add(new TraceEntry("f_cd", fcd, "MPa", "α_cc·f_ck/γ_c (P01, P03)", "CES 149 §3.1.6"));
+                faceTrace.Add(new TraceEntry("v_Rd,max", vmax, "MPa", "P10·ν·f_cd (DR-01)", "CES 149 §6.4.5(3)"));
+                res.Face = new CalculationRecord(CheckResult.Evaluate(FaceCheckId, vEd0, vmax), lc, "loaded face (u0)", faceTrace);
+            }
+            else
+                res.Face = new CalculationRecord(CheckResult.Evaluate(FaceCheckId, vEd0, null,
+                    blockedReason: faceBlocked + " Face-crushing acceptance BLOCKED (DR-01 coefficient P10 and ν parameters P41/P42 pending)."),
+                    lc, "loaded face (u0)", faceTrace);
 
             // ---------- control perimeters 0 < a ≤ 2d
             var def = Params.Def(CheckId);

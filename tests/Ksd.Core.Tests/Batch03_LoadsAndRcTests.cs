@@ -291,7 +291,7 @@ namespace Ksd.Core.Tests
             Assert.Equal(1.620174, r.Punching.Value("k"), 6);
             Assert.Equal(2700 / (2.4 * 0.52) / 1000, r.Face.Value("v_Ed,0"), 9);   // 2.1635 MPa
             Assert.Equal(CheckStatus.Blocked, r.Face.Result.Status);
-            Assert.Contains("PD-1", r.Face.Result.Reason);
+            Assert.Contains("P10", r.Face.Result.Reason);   // DR-01 (PD-1) coefficient unresolved in the seed
         }
 
         [Fact]

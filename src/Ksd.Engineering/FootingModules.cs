@@ -6,6 +6,7 @@ using Ksd.Domain.Tolerances;
 using Ksd.Domain.Units;
 using Ksd.Engineering.Concrete;
 using Ksd.Engineering.Geotechnical;
+using Ksd.Engineering.Loads;
 
 namespace Ksd.Engineering.Pipeline
 {
@@ -28,6 +29,9 @@ namespace Ksd.Engineering.Pipeline
         public InterfaceShearInput Interface { get; set; } = new InterfaceShearInput();
         public SeismicActionBasis SeismicActionBasis { get; set; } = SeismicActionBasis.NotDeclared;
         public string? SeismicActionProvenance { get; set; }
+        /// <summary>F02 localized-loading declaration (ignored for F01).</summary>
+        public WallLocalizedLoading WallLocalizedLoading { get; set; } = WallLocalizedLoading.NotDeclared;
+        public string? WallLocalizedLoadingJustification { get; set; }
         public IReadOnlyList<FootingCombination> Combinations { get; set; } = Array.Empty<FootingCombination>();
         public bool ImportComplete { get; set; } = true;
         public IReadOnlyList<string> ImportFindings { get; set; } = Array.Empty<string>();
@@ -76,11 +80,30 @@ namespace Ksd.Engineering.Pipeline
             {
                 FootingRef = FootingRef, Type = Type, Combinations = Combinations, Support = Support(), Layout = Layout, Fck = Fck, Profile = Profile,
                 Geotechnical = Geotechnical, Detailing = Detailing, Interface = Interface, SeismicActionBasis = SeismicActionBasis,
-                SeismicActionProvenance = SeismicActionProvenance, ImportComplete = ImportComplete, ImportFindings = ImportFindings,
+                SeismicActionProvenance = SeismicActionProvenance,
+                WallLocalizedLoading = WallLocalizedLoading, WallLocalizedLoadingJustification = WallLocalizedLoadingJustification, ImportComplete = ImportComplete, ImportFindings = ImportFindings,
             };
         }
 
         public FootingDesignResult Design() => FootingPipeline.Evaluate(ToDesignInput());
+
+        /// <summary>
+        /// Copy of this model with new plan, thickness and reinforcement (sizing candidates). Every combination is copied with the same
+        /// geometry, so all combinations of a candidate are evaluated consistently. Engineer inputs and the support are unchanged.
+        /// </summary>
+        public FootingModuleModel WithGeometry(Length l, Length b, Length h, ReinforcementLayout layout)
+        {
+            var m = (FootingModuleModel)MemberwiseClone();
+            m.L = l; m.B = b; m.Thickness = h; m.Layout = layout;
+            m.Combinations = (Combinations ?? Array.Empty<FootingCombination>()).Select(c =>
+            {
+                var x = new FoundationLoadInput();
+                foreach (var p in typeof(FoundationLoadInput).GetProperties().Where(p => p.CanRead && p.CanWrite)) p.SetValue(x, p.GetValue(c.Input));
+                x.L = l; x.B = b; x.Thickness = h;
+                return new FootingCombination(x, c.Situation);
+            }).ToArray();
+            return m;
+        }
 
         protected IEnumerable<string> InsidePlan(ColumnFootprint s, string what)
         {

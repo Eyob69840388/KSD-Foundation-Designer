@@ -321,9 +321,9 @@ namespace Ksd.Domain.CodeProfiles
             // FD-05 §5 RC06; §3 P09 punching C_Rd,c / k1 kept separate from one-way values; /γc requires P03.
             new CheckDefinition("RC06-PUNCHING-FOOTING", "CES 149 §6.4.4 Eq. 6.47–6.51 (FD-05 RC06)", new[] { "P03", "P09a", "P09b" }, Fd05),
             // FD-05 §5 RC07 / §4: v_Rd,max = coef·ν·f_cd with f_cd = α_cc f_ck / γc (P01, P03) and coef = P10 (PD-1 pending).
-            new CheckDefinition("RC07-PUNCHING-FACE", "CES 149 §6.4.5(3) Eq. 6.53 (FD-05 RC07)", new[] { "P01", "P03", "P10" }, Fd05),
+            new CheckDefinition("RC07-PUNCHING-FACE", "CES 149 §6.4.5(3) Eq. 6.53 (FD-05 RC07; DR-01)", new[] { "P01", "P03", "P10", "P41", "P42" }, Fd05),
             // ---- B12 registrations (not activated: required parameters pending verification keep the gate BLOCKED) ----
-            new CheckDefinition("RC09-INTERFACE-SHEAR", "CES 149 §6.2.5 (FD-05 RC09)", new[] { "P01", "P03", "P31", "P32" }, B12,
+            new CheckDefinition("RC09-INTERFACE-SHEAR", "CES 149 §6.2.5 (FD-05 RC09)", new[] { "P01", "P03", "P31", "P32", "P41", "P42" }, B12,
                 Meta("joint roughness category, interface area, crossing steel, normal stress", "column/wall–footing construction joint with shear transfer",
                     "v_Rdi = c·f_ctd + μσ_n + ρf_yd(μ sinα + cos α) ≤ 0.5νf_cd; v_Edi = H/A_i", "v_Edi ≤ v_Rdi", "B7 test-profile benchmark")),
             new CheckDefinition("RC10-LOCAL-BEARING", "CES 149 §6.7 (FD-05 RC10; ALG-C27)", new[] { "P01", "P03" }, B12,
@@ -489,6 +489,9 @@ namespace Ksd.Domain.CodeProfiles
             new ParameterRecord("P38", "k_t long-term", null, "-", Ces149, "§7.3.4(2)", SourceType.PendingVerification, PV, candidateValues: new[] { 0.4 }),
             new ParameterRecord("P39", "A_s,min coefficient (x f_ctm/f_yk)", null, "-", Ces149, "§9.2.1.1(1) Note", SourceType.PendingVerification, PV, candidateValues: new[] { 0.26 }),
             new ParameterRecord("P40", "A_s,min floor ratio", null, "-", Ces149, "§9.2.1.1(1) Note", SourceType.PendingVerification, PV, candidateValues: new[] { 0.0013 }),
+            new ParameterRecord("P41", "nu coefficient (nu = P41·(1 − f_ck/P42))", null, "-", Ces149, "§6.2.2(6) Note (Eq. 6.6N)", SourceType.PendingVerification, PV, candidateValues: new[] { 0.6 },
+                applicability: "Strength reduction factor ν for RC07 (v_Rd,max = P10·ν·f_cd, DR-01) and the RC09 limit 0.5·ν·f_cd (Batch 07 PM finding)."),
+            new ParameterRecord("P42", "nu f_ck divisor", null, "MPa", Ces149, "§6.2.2(6) Note (Eq. 6.6N)", SourceType.PendingVerification, PV, candidateValues: new[] { 250.0 }),
         });
 
         private const string PV = "Owner-approved method (B4–B10); value pending controlled CES 149:2015 verification (C02-01). Candidate values are informational only.";

@@ -80,6 +80,8 @@ namespace Ksd.Engineering.Geotechnical
         public string? SeismicMinimumContactJustification { get; set; }
         /// <summary>GT03 (R1 restricted domain): settlement estimated by the geotechnical engineer outside KSD, with provenance, and its limit.</summary>
         public double? DeclaredSettlementMm { get; set; }
+        /// <summary>How the settlement value was obtained (engineer-declared estimate or an external calculation); KSD does not compute settlement in R1.</summary>
+        public Ksd.Engineering.Pipeline.SettlementBasis SettlementBasis { get; set; } = Ksd.Engineering.Pipeline.SettlementBasis.NotDeclared;
         public string? SettlementProvenance { get; set; }
         public double? AllowableSettlementMm { get; set; }
         public string? AllowableSettlementSource { get; set; }
