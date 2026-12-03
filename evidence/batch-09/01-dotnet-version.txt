@@ -1,0 +1,12 @@
+.NET SDK:
+ Version:           8.0.134
+ Commit:            daab9ee9ed
+ Workload version:  8.0.100-manifests.67259fd4
+
+Runtime Environment:
+ OS Name:     ubuntu
+ OS Version:  24.04
+ OS Platform: Linux
+ RID:         ubuntu.24.04-x64
+ Base Path:   /usr/lib/dotnet/sdk/8.0.134/
+

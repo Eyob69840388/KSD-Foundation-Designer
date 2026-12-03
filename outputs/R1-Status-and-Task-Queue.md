@@ -1,6 +1,6 @@
 # R1 / V0.1 Status and Task Queue (Amendment A1)
 
-**Rev D (Batch 08).** Nothing is merged.
+**Rev E (Batch 09).** Nothing is merged.
 Scope: F01 isolated column footing and F02 isolated rectangular wall footing. F03 to F06, FEM/RSA, stepped foundations, advanced optimization, licensing and drawings are R2/R3.
 
 ## Status by A1 priority
@@ -11,7 +11,7 @@ Scope: F01 isolated column footing and F02 isolated rectangular wall footing. F0
 | 2 | Live ETABS connection and reaction extraction | **Batch 06 code complete, stub-tested; live run NOT RUN** (operator runbook `docs/dev/Batch-06/RUNBOOK-ETABS-Reactions.md`) |
 | 3 | F01/F02 modules | **Batch 07 done:** B1 to B12 methods implemented (parameters pending verification), R1 domain restrictions explicit, F01/F02 models and design summary |
 | 4 | Basic sizing and grouping | **Batch 08 done:** deterministic F01/F02 sizing (preliminary optima until controlled verification), grouping, plan coordination (`outputs/Batch-08-Report.md`) |
-| 5 | UI | Batch 09 |
+| 5 | UI | **Batch 09 code complete:** presentation layer (tested on Linux) and code-only WPF shell (compiles; Windows visual test NOT RUN, runbook `docs/dev/Batch-09/RUNBOOK-Windows-UI.md`) |
 | 6 | Reports | Batch 10 |
 | 7 | Integrated verification and release | Batch 11 |
 
@@ -64,6 +64,18 @@ Scope: F01 isolated column footing and F02 isolated rectangular wall footing. F0
 
 **Batch 09: functional UI.** PM finding 1: underlying calculated failures shown prominently even when the formal status is BLOCKED.
 
+**Batch 09 status:** code complete (`outputs/Batch-09-Report.md`). PM finding 1 is implemented in the UI: a calculated failure under a formal BLOCKED or NOT VERIFIED status is labelled "… - CALCULATED FAIL" with failure severity, and listed separately on the Review page. Wall-group confirmation (follow-up 2) and the incomplete-import display (follow-up 5) are in the Import and Foundations pages. CR-T1 was not started (no engine change in Batch 09).
+
+## Release-risk queue (Batch 09)
+
+| # | Risk | Effect on R1 | Mitigation / owner |
+|---|---|---|---|
+| RR-1 | Eccentric and edge punching restrictions | RC06/RC07 are BLOCKED for any moment or horizontal force, an off-centroid loaded area, 2d perimeters reaching a free edge, and F02 localized loading. Most real column footings carry moments, so these footings cannot reach VERIFIED FEASIBLE in R1 | The UI explains the condition (UnsupportedR1) with the action "change the geometry or verify independently". Decide in Batch 11 whether eccentric/truncated-perimeter punching enters R1 or remains a documented restriction |
+| RR-2 | Production-profile sizing blocked by unresolved parameters | With the production seed every candidate is BLOCKED. Sizing returns Blocked, or SEARCH INCOMPLETE when the budget expires first (about 4 s per footing at 20 000 evaluations), never an optimum. The production UI is therefore a screening tool only until controlled verification | Controlled CES verification of P01 to P42. Possible R1 refinement: stop the search early when every candidate is BLOCKED by the same profile parameter, so the outcome is always "Blocked" with the parameter named |
+| RR-3 | Independent validation of optimization pruning | Pruning correctness rests on the Batch 08 proofs and one 864-candidate exhaustive oracle | Batch 11: a wider randomized brute-force comparison (F01 and F02, all plan modes) by an independent reviewer |
+| RR-4 | Controlled table-valued code parameters (CR-T1) | P18, P22 and P31/P32 cannot be activated as tables; dependent checks stay BLOCKED or use engineer overrides | CR-T1 (engine, small); allocate with Batch 10 or the controlled-verification stream |
+| RR-5 | Live ETABS verification | Batch 06 live extraction (allowlist rows 8 to 14, reaction sign, `JointReact` step type) and the Batch 09 Windows UI run are both NOT RUN. All import results so far are simulated or stub-based | Operator runbooks: `docs/dev/Batch-06/RUNBOOK-ETABS-Reactions.md`, `docs/dev/Batch-09/RUNBOOK-Windows-UI.md`. Evidence is evaluated in Batch 11 |
+
 **Batch 10: calculation reports.** Same PM finding 1 in reports. B3 convention display. Clause and provenance for every check.
 
 **Batch 11: integrated disposable-model verification, corrections and release decision.**
@@ -82,13 +94,12 @@ Scope: F01 isolated column footing and F02 isolated rectangular wall footing. F0
 
 | Item | Windows |
 |---|---|
-| Used so far in R1 (Batch 04 corrections, 05, 06, 07, 08) | about 8 |
-| Batch 06 live follow-up (evaluating returned evidence, fixes) | 0.5 to 1 |
-| Batch 09 UI | 3 |
+| Used so far in R1 (Batch 04 corrections, 05, 06, 07, 08, 09) | about 10.5 (Batch 09 used about 2.5) |
+| Batch 06 live follow-up and Batch 09 Windows UI follow-up (evaluating returned evidence, fixes) | 1 to 1.5 |
 | Batch 10 reports | 2 |
 | Batch 11 integration and release | 2 to 3 |
 | CR-T1 table-valued parameters | 0.5 |
-| **Estimated remaining** | **about 8 to 9.5** of the 12 left, with about 2.5 windows of contingency |
+| **Estimated remaining** | **about 5.5 to 7** of the 9.5 left, with about 2.5 to 4 windows of contingency |
 
 Schedule risks:
 - operator availability for the ETABS live run;

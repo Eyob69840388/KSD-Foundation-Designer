@@ -180,13 +180,37 @@ namespace Ksd.P0.Tests
         public void Core_project_files_do_not_reference_csi_or_ui()
         {
             var root = Repo.Root();
-            foreach (var proj in new[] { "src/Ksd.Abstractions/Ksd.Abstractions.csproj", "src/Ksd.Application/Ksd.Application.csproj", "src/Ksd.Integration/Ksd.Integration.csproj" })
+            foreach (var proj in new[] { "src/Ksd.Abstractions/Ksd.Abstractions.csproj", "src/Ksd.Application/Ksd.Application.csproj", "src/Ksd.Integration/Ksd.Integration.csproj",
+                "src/Ksd.Presentation/Ksd.Presentation.csproj" })
             {
                 var text = File.ReadAllText(Path.Combine(root, proj));
                 Assert.DoesNotContain("ETABSv1", text);
                 Assert.DoesNotContain("CSiAPIv1", text);
                 Assert.DoesNotContain("UseWindowsForms", text);
                 Assert.DoesNotContain("UseWPF", text);
+            }
+        }
+
+        [Fact]
+        public void Desktop_shell_does_not_reference_csi_and_presentation_has_no_ui_framework_types()
+        {
+            var root = Repo.Root();
+            var shell = File.ReadAllText(Path.Combine(root, "src/Ksd.App.Wpf/Ksd.App.Wpf.csproj"));
+            Assert.DoesNotContain("ETABSv1", shell);
+            Assert.DoesNotContain("CSiAPIv1", shell);
+            Assert.DoesNotContain("Ksd.Infrastructure.Etabs", shell);
+            foreach (var f in Directory.GetFiles(Path.Combine(root, "src/Ksd.App.Wpf"), "*.cs").Concat(Directory.GetFiles(Path.Combine(root, "src/Ksd.Presentation"), "*.cs")))
+            {
+                var text = File.ReadAllText(f);
+                Assert.DoesNotContain("ETABSv1", text);
+                Assert.DoesNotContain("CSiAPIv1", text);
+            }
+            foreach (var f in Directory.GetFiles(Path.Combine(root, "src/Ksd.Presentation"), "*.cs"))
+            {
+                var text = File.ReadAllText(f);
+                // ICommand (System.Windows.Input in netstandard's System.ObjectModel) is allowed; WPF/WinForms namespaces are not.
+                Assert.DoesNotMatch(new Regex(@"System\.Windows(?!\.Input\b)"), text);
+                Assert.DoesNotContain("PresentationFramework", text);
             }
         }
 

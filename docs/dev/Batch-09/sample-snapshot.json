@@ -1,0 +1,27 @@
+{
+  "schema": "ksd.etabs-reactions/1",
+  "origin": "simulated",
+  "adapter": "simulated-fixture",
+  "capturedUtc": "2026-12-01T00:00:00.0000000Z",
+  "model": {"program": "ETABS", "version": "22.7.0", "versionNumber": 22.7, "path": "D:\\KSD-B09\\disposable.EDB", "locked": true, "presentUnits": "kN_m_C"},
+  "file": {"sha256Before": null, "sha256After": null, "length": null},
+  "supports": [
+    {"name": "1", "x": 10, "y": 20, "z": 0, "restraints": [true, true, true, true, true, true], "localAxesRotated": false},
+    {"name": "2", "x": 16, "y": 20, "z": 0, "restraints": [true, true, true, true, true, true], "localAxesRotated": false},
+    {"name": "3", "x": 12.5, "y": 20, "z": 0, "restraints": [true, true, true, true, true, true], "localAxesRotated": false}
+  ],
+  "combinations": [
+    {"name": "RSA-X", "type": "Envelope", "rawType": "1"},
+    {"name": "SLS1", "type": "LinearAdditive", "rawType": "0"},
+    {"name": "ULS1", "type": "LinearAdditive", "rawType": "0"}
+  ],
+  "reactions": [
+    {"support": "1", "case": "RSA-X", "stepType": "Max", "stepNum": 0, "F1": 0, "F2": 0, "F3": 300, "M1": 0, "M2": 0, "M3": 0},
+    {"support": "1", "case": "SLS1", "stepType": "", "stepNum": 0, "F1": 0, "F2": 0, "F3": 1500, "M1": 0, "M2": 0, "M3": 0},
+    {"support": "1", "case": "ULS1", "stepType": "", "stepNum": 0, "F1": 0, "F2": 0, "F3": 2100, "M1": 0, "M2": 0, "M3": 0},
+    {"support": "2", "case": "SLS1", "stepType": "", "stepNum": 0, "F1": 0, "F2": 0, "F3": 1450, "M1": 0, "M2": 0, "M3": 0},
+    {"support": "2", "case": "ULS1", "stepType": "", "stepNum": 0, "F1": 0, "F2": 0, "F3": 2000, "M1": 0, "M2": 0, "M3": 0},
+    {"support": "3", "case": "SLS1", "stepType": "", "stepNum": 0, "F1": 0, "F2": 0, "F3": 1200, "M1": 0, "M2": 0, "M3": 0},
+    {"support": "3", "case": "ULS1", "stepType": "", "stepNum": 0, "F1": 0, "F2": 0, "F3": 1700, "M1": 0, "M2": 0, "M3": 0}
+  ]
+}
