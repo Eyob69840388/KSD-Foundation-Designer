@@ -60,7 +60,7 @@ namespace Ksd.Persistence.Tests
             Assert.Equal("PASS", rows["GT02-SLIDING"].ComputedStatus);
             Assert.Contains("P12", rows["GT02-SLIDING"].UnresolvedParameters);
             Assert.Equal("NOT VERIFIED", rows["RC03-FLEXURE"].Status);                // provisional P01/P03/P04
-            Assert.Equal("PASS", rows["RC03-FLEXURE"].ComputedStatus);
+            Assert.Equal("NOT VERIFIED", rows["RC03-FLEXURE"].ComputedStatus);    // screening (RC13 / max steel / RC02 open)
             Assert.Equal("BLOCKED", rows["RC02-COVER"].Status);
             Assert.Equal(CheckDefinitionRegistry.Controlled.Version, rows["RC03-FLEXURE"].DefinitionRegistryVersion);
             var details = s.GetDetails(flexId);

@@ -93,6 +93,13 @@ namespace Ksd.Engineering.Loads
     public sealed class LoadAccountingResult
     {
         public bool IsValid { get; internal set; }
+        /// <summary>
+        /// True when the inputs passed validation and every action was accounted into a finite resultant on the
+        /// founding plane (contributions and <see cref="EffectiveResultant"/> are complete). Independent of the
+        /// compression-only contact solution: a legitimate uplift/overturning case has ActionsAccounted = true and
+        /// IsValid = false. EQU/UPL use this; bearing/structural checks require <see cref="IsValid"/>.
+        /// </summary>
+        public bool ActionsAccounted { get; internal set; }
         public string Detail { get; internal set; } = "";
         public string LoadCaseId { get; internal set; } = "";
         public IReadOnlyList<LoadContribution> Contributions { get; internal set; } = Array.Empty<LoadContribution>();
@@ -297,6 +304,8 @@ namespace Ksd.Engineering.Loads
                 assumptions.Add("Weights declared as included in the structural action are removed from it with the declared combination factors to obtain the column force (punching load basis).");
             r.Assumptions = assumptions;
 
+            r.ActionsAccounted = new[] { res.F.KN.X, res.F.KN.Y, res.F.KN.Z, res.M.KNm.X, res.M.KNm.Y, res.M.KNm.Z }.All(v => !double.IsNaN(v) && !double.IsInfinity(v))
+                && contributions.All(c => !double.IsNaN(c.DesignKN) && !double.IsInfinity(c.DesignKN));
             r.ContactInput = RectangularContactInput.FromResultantAtBaseCentroid(i.L, i.B, res);
             r.Contact = RigidContactSolver.Solve(r.ContactInput);
             if (!r.Contact.IsMathematicallyValid)

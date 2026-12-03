@@ -110,6 +110,26 @@ There are 22 new tests (21 core, 1 persistence). Evidence is in `evidence/batch-
 - The provisional profile parameters still need controlled CES verification. Footing minimum-steel rules (RC13) and maximum steel are undefined.
 - The F01–F06 mandatory check sets are not defined. Live ETABS is blocked.
 
+## 7. Targeted corrections (PM review of `8f1f2ef`, comment 7373267648)
+
+| # | Correction | Implementation |
+|---|---|---|
+| 1 | EQU/UPL validity | New `LoadAccountingResult.ActionsAccounted`: true only when inputs passed validation and every action was accounted into a finite resultant. It does not depend on the compression-only contact solution. EQU/UPL are BLOCKED when actions are not accounted or the contact input is invalid. They are evaluated for legitimate no-compression or overturning cases; the trace records `contact_valid = 0` with the contact status. Concurrent signs, eccentric moments and declared factors are preserved (regression tests cover tension + moment and γG = 0.9). |
+| 2 | RC03 finality | All RC03 results are now on the screening basis. A computed U ≤ 1 is NOT VERIFIED because RC13 footing minimum steel, maximum reinforcement and RC02 cover (PD-3) are open; the trace records `final_pass_prerequisites_open`. U > 1 remains a FAIL. M_Rd, A_s,req and A_s,min are kept as diagnostics. A column face at or outside the foundation edge is BLOCKED; previously it was downgraded to NOT VERIFIED. |
+| 3 | Numerical and resistance guards | H_d uses a scaled hypot, so squaring cannot overflow. These are checked to be finite before use: μ_req, R_friction, R_adhesion and effective area, R_d, bearing demand and utilization, ULS eccentricity, effective area and R_d, EQU moment sums, and the UPL balance. A guard wrapper turns any remaining overflow or non-finite trace value into a BLOCKED record with the reason, never an exception. Declared passive and uplift resistance now need both a justification and a documented design-basis provenance. They are traced as "DECLARED (engineer input, not verified by KSD)", and sliding stays gated BLOCKED by P12. |
+
+New tests: 5 focused regressions in `B4C_CorrectionTests`. Four existing Batch 04 expectations were updated for the corrected semantics (RC03 screening status, BLOCKED outside-geometry section, provenance fields). No Batch 03 code was changed apart from the additive `ActionsAccounted` flag on the load-accounting result.
+
+| Suite (corrections) | Passed | Failed |
+|---|---|---|
+| Build | 0 warnings, 0 errors | – |
+| Ksd.Core.Tests | 205 | 0 |
+| Ksd.Persistence.Tests | 30 | 0 |
+| Ksd.P0.Tests | 55 | 0 |
+| **Total** | **290** | **0** |
+
+Evidence: `evidence/batch-04-corrections/`. The original `evidence/batch-04/` is preserved.
+
 ## 6. Recommended next assignment
 Batch 05:
 - anchorage and bond (ALG-C26);

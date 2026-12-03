@@ -207,7 +207,7 @@ namespace Ksd.Core.Tests
             B3.KN(g.Value("R_d"), 600);
             B3.U(g.Result.Utilization!.Value.Value, Math.Sqrt(85000) / 600);
             Assert.Equal(CheckStatus.Blocked, B4.Gated(g));       // P12 factors unresolved
-            var withP = B4.Run(new GeotechnicalInput { DesignInterfaceFrictionTanDelta = 0.1, DesignPassiveResistanceKN = 150, PassiveResistanceJustification = "test: embedment and mobilisation justified" },
+            var withP = B4.Run(new GeotechnicalInput { DesignInterfaceFrictionTanDelta = 0.1, DesignPassiveResistanceKN = 150, PassiveResistanceJustification = "test: embedment and mobilisation justified", PassiveResistanceProvenance = "test report GR-01 §5" },
                 (l, DesignSituation.ULS))[GeotechnicalChecks.Sliding]!.Governing;
             B3.KN(withP.Value("R_d"), 350);
             Assert.Equal(CheckStatus.Pass, withP.Result.Status);          // computed; gated BLOCKED (P12)
@@ -262,7 +262,7 @@ namespace Ksd.Core.Tests
             Assert.Equal(200, g.Value("V_dst"), 9);
             Assert.Equal(112.5, g.Value("G_stb+R_d"), 9);
             Assert.Equal(CheckStatus.Fail, g.Result.Status);
-            var anchored = B4.Run(new GeotechnicalInput { UpliftAdditionalResistanceKN = 100, UpliftAdditionalResistanceJustification = "test anchors" }, (t, DesignSituation.EQU))[GeotechnicalChecks.Uplift]!.Governing;
+            var anchored = B4.Run(new GeotechnicalInput { UpliftAdditionalResistanceKN = 100, UpliftAdditionalResistanceJustification = "test anchors", UpliftAdditionalResistanceProvenance = "anchor design calc AD-01" }, (t, DesignSituation.EQU))[GeotechnicalChecks.Uplift]!.Governing;
             B3.U(anchored.Result.Utilization!.Value.Value, 200 / 212.5);
             Assert.Equal(CheckStatus.Blocked, B4.Run(new GeotechnicalInput { UpliftAdditionalResistanceKN = 100 }, (t, DesignSituation.EQU))[GeotechnicalChecks.Uplift]!.Governing.Result.Status);
             var w = FoundationLoadAccounting.Evaluate(B4.Wet());
@@ -299,8 +299,8 @@ namespace Ksd.Core.Tests
             Assert.Equal(768.1, y.Value("A_s,min"), 1);
             Assert.Equal(17, x.Value("f_cd"), 12);
             Assert.Equal(500 / 1.15, x.Value("f_yd"), 12);
-            Assert.Equal(CheckStatus.Pass, x.Result.Status);
-            Assert.Equal(CheckStatus.NotVerified, B4.Gated(x));    // P01/P03/P04 provisional
+            Assert.Equal(CheckStatus.NotVerified, x.Result.Status);   // screening: RC13 / max steel / RC02 cover unverified
+            Assert.Equal(CheckStatus.NotVerified, B4.Gated(x));
             Assert.Equal(4, r.Flexure.Details.Count);
             Assert.StartsWith("Y", r.Flexure.Governing.Location); // smaller d governs
             Assert.Equal(CheckStatus.Blocked, r.Cover.Result.Status);
@@ -392,7 +392,8 @@ namespace Ksd.Core.Tests
         {
             var loads = FoundationLoadAccounting.Evaluate(B3.Pad(1.2, 1.2, 0.6, 0.6, 400));
             var r = Flexure.Evaluate(loads, B3.Col(1.2), Layout(600, 60, 16, 150), Stress.Megapascals(30), B3.Seed);
-            Assert.All(r.Flexure.Details, d => Assert.Equal(CheckStatus.NotVerified, d.Result.Status));
+            Assert.All(r.Flexure.Details, d => Assert.Equal(CheckStatus.Blocked, d.Result.Status));
+            Assert.All(r.Flexure.Details, d => Assert.Contains("outside the actual foundation geometry", d.Result.Reason));
             var noP04 = new CodeProfile(B3.Seed.ProfileId, "test-no-P04", B3.Seed.Jurisdiction, B3.Seed.Parameters.Where(p => p.Id != "P04"));
             var big = FoundationLoadAccounting.Evaluate(B3.Pad(3, 3, 0.6, 0.6, 2700, gG: 1.35));
             var b = Flexure.Evaluate(big, B3.Col(0.6), Layout(600, 60, 20, 150), Stress.Megapascals(30), noP04);
@@ -426,6 +427,116 @@ namespace Ksd.Core.Tests
             Assert.Empty(reg.MandatorySets);
             Assert.False(reg.TryGet("GT03-SETTLEMENT", out _));                  // not implemented → no mapping (BLOCKED if submitted)
             Assert.Equal(CheckStatus.Blocked, ProfileGate.Apply(reg, CheckResult.Evaluate("GT03-SETTLEMENT", 1, 2), B3.Seed).Status);
+        }
+    }
+
+    /// <summary>Batch 04 corrections (PM review 7373267648).</summary>
+    public sealed class B4C_CorrectionTests
+    {
+        private static CalculationSet Geo(string id, GeotechnicalInput gi, LoadAccountingResult l, DesignSituation s) => B4.Run(gi, (l, s))[id]!;
+
+        [Fact]
+        public void Invalid_or_incomplete_load_accounting_blocks_EQU_and_UPL()
+        {
+            var bad = B3.Pad(3, 3, 0.5, 0.5, 1800); bad.StructuralActionIncludesBackfill = null;   // validation failure
+            var l = FoundationLoadAccounting.Evaluate(bad);
+            Assert.False(l.ActionsAccounted);
+            foreach (var id in new[] { GeotechnicalChecks.Overturning, GeotechnicalChecks.Uplift })
+            {
+                var g = Geo(id, new GeotechnicalInput(), l, DesignSituation.EQU).Governing;
+                Assert.Equal(CheckStatus.Blocked, g.Result.Status);
+                Assert.Contains("not accounted", g.Result.Reason);
+            }
+        }
+
+        [Fact]
+        public void Legitimate_uplift_and_overturning_are_evaluated_without_contact_equilibrium()
+        {
+            // net tension with an eccentric moment: no compression-only contact, actions fully accounted
+            var l = FoundationLoadAccounting.Evaluate(B3.Pad(3, 3, 0.5, 0.5, -200, action: B4.Act(-200, my: 100)));
+            Assert.False(l.IsValid);
+            Assert.True(l.ActionsAccounted);
+            Assert.Equal(ContactStatus.NoCompression, l.Contact!.Status);
+            var eq = Geo(GeotechnicalChecks.Overturning, new GeotechnicalInput(), l, DesignSituation.EQU);
+            Assert.Equal(4, eq.Details.Count);
+            var px = eq.Details.First(d => d.Location.Contains("x = +L/2"));
+            Assert.Equal(0, px.Value("contact_valid"), 12);
+            Assert.Equal(200 * 1.5 + 100, px.Value("E_dst"), 9);       // tension lever + concurrent moment, signs preserved
+            Assert.Equal(112.5 * 1.5, px.Value("E_stb"), 9);
+            Assert.Equal(CheckStatus.Fail, px.Result.Status);
+            var mx = eq.Details.First(d => d.Location.Contains("x = −L/2"));
+            Assert.Equal(200 * 1.5, mx.Value("E_dst"), 9);
+            Assert.Equal(112.5 * 1.5 + 100, mx.Value("E_stb"), 9);
+            var up = Geo(GeotechnicalChecks.Uplift, new GeotechnicalInput(), l, DesignSituation.EQU).Governing;
+            Assert.Equal(200, up.Value("V_dst"), 9);
+            Assert.Equal(112.5, up.Value("G_stb+R_d"), 9);
+            // factored weights are preserved: γG = 0.9 on the self-weight
+            var lf = FoundationLoadAccounting.Evaluate(B3.Pad(3, 3, 0.5, 0.5, -50, gG: 0.9));
+            Assert.Equal(0.9 * 112.5, Geo(GeotechnicalChecks.Uplift, new GeotechnicalInput(), lf, DesignSituation.EQU).Governing.Value("G_stb+R_d"), 9);
+        }
+
+        [Fact]
+        public void Non_finite_intermediates_block_instead_of_throwing()
+        {
+            // horizontal actions whose squares overflow: H_d is computed by scaled hypot (finite) and the result is a FAIL, not an exception
+            var big = B4.Total(2000, hx: 1e200, hy: 1e200);
+            var s = Geo(GeotechnicalChecks.Sliding, new GeotechnicalInput { DesignInterfaceFrictionTanDelta = 0.3 }, big, DesignSituation.ULS).Governing;
+            Assert.Equal(CheckStatus.Fail, s.Result.Status);
+            Assert.Equal(1.0, s.Value("H_d") / (Math.Sqrt(2) * 1e200), 12);
+            // moment sums that overflow block
+            var huge = FoundationLoadAccounting.Evaluate(B3.Pad(3, 3, 0.5, 0.5, 1.5e308, inclWeight: true, action: B4.Act(1.5e308)));
+            var e = Geo(GeotechnicalChecks.Overturning, new GeotechnicalInput(), huge, DesignSituation.EQU);
+            Assert.All(e.Details, d => Assert.Equal(CheckStatus.Blocked, d.Result.Status));
+            // non-finite / invalid resistance inputs
+            var l = B4.Total(2000, hx: 250);
+            foreach (var bad in new[] { double.NaN, double.PositiveInfinity, 0, -0.1 })
+            {
+                Assert.Equal(CheckStatus.Blocked, Geo(GeotechnicalChecks.Sliding, new GeotechnicalInput { DesignInterfaceFrictionTanDelta = bad }, l, DesignSituation.ULS).Governing.Result.Status);
+                Assert.Equal(CheckStatus.Blocked, Geo(GeotechnicalChecks.BearingUls, new GeotechnicalInput { UlsDesignBearingResistanceKPa = bad }, l, DesignSituation.ULS).Governing.Result.Status);
+                Assert.Equal(CheckStatus.Blocked, Geo(GeotechnicalChecks.BearingSls, new GeotechnicalInput { AllowablePressureKPa = bad, AllowableBasis = AllowableBasis.Gross }, l, DesignSituation.SLS).Governing.Result.Status);
+            }
+            // ULS resistance overflow (q_Rd·A′) blocks
+            Assert.Contains("Non-finite", Geo(GeotechnicalChecks.BearingUls, new GeotechnicalInput { UlsDesignBearingResistanceKPa = 1e308 }, l, DesignSituation.ULS).Governing.Result.Reason);
+        }
+
+        [Fact]
+        public void Declared_passive_and_uplift_resistance_require_provenance_and_are_traced_as_declared()
+        {
+            var l = B4.Total(2000, hx: 250);
+            var noProv = new GeotechnicalInput { DesignInterfaceFrictionTanDelta = 0.1, DesignPassiveResistanceKN = 100, PassiveResistanceJustification = "embedment justified" };
+            Assert.Contains("provenance", Geo(GeotechnicalChecks.Sliding, noProv, l, DesignSituation.ULS).Governing.Result.Reason);
+            noProv.PassiveResistanceProvenance = "GR-01 §5";
+            var ok = Geo(GeotechnicalChecks.Sliding, noProv, l, DesignSituation.ULS).Governing;
+            Assert.Contains("DECLARED", ok.Trace.First(t => t.Symbol == "R_p,d").Expression);
+            Assert.Equal(CheckStatus.Blocked, B4.Gated(ok));                    // P12: declared inputs never become verified resistance
+            var t = FoundationLoadAccounting.Evaluate(B3.Pad(3, 3, 0.5, 0.5, -200));
+            var u = new GeotechnicalInput { UpliftAdditionalResistanceKN = 100, UpliftAdditionalResistanceJustification = "anchors" };
+            Assert.Contains("provenance", Geo(GeotechnicalChecks.Uplift, u, t, DesignSituation.EQU).Governing.Result.Reason);
+            u.UpliftAdditionalResistanceProvenance = "AD-01";
+            var uu = Geo(GeotechnicalChecks.Uplift, u, t, DesignSituation.EQU).Governing;
+            Assert.Contains("DECLARED", uu.Trace.First(x => x.Symbol == "R_d").Expression);
+            Assert.Equal(CheckStatus.NotVerified, uu.Result.Status);            // screening basis
+        }
+
+        [Fact]
+        public void RC03_keeps_diagnostics_but_never_passes_and_failures_remain_failures()
+        {
+            var loads = FoundationLoadAccounting.Evaluate(B3.Pad(3, 3, 0.6, 0.6, 2700, gG: 1.35));
+            var ok = Flexure.Evaluate(loads, B3.Col(0.6), B4_FlexureTests.Layout(600, 60, 20, 150), Stress.Megapascals(30), B3.Seed);
+            Assert.All(ok.Flexure.Details, d =>
+            {
+                Assert.Equal(CheckStatus.NotVerified, d.Result.Status);
+                Assert.True(d.Value("M_Rd") > 0);
+                Assert.True(d.Value("A_s,req") > 0);
+                Assert.Equal(3, d.Value("final_pass_prerequisites_open"));
+            });
+            var light = Flexure.Evaluate(loads, B3.Col(0.6), B4_FlexureTests.Layout(600, 60, 12, 250), Stress.Megapascals(30), B3.Seed);
+            Assert.Equal(CheckStatus.Fail, light.Flexure.Governing.Result.Status);
+            // eccentric column: the near face falls outside the plan edge region → that section is BLOCKED, the others computed
+            var edge = Flexure.Evaluate(loads, B3.Col(0.6, 1.2), B4_FlexureTests.Layout(600, 60, 20, 150), Stress.Megapascals(30), B3.Seed);
+            Assert.Equal(CheckStatus.Blocked, edge.Flexure.Details.First(d => d.Location.StartsWith("X+")).Result.Status);
+            Assert.NotEqual(CheckStatus.Blocked, edge.Flexure.Details.First(d => d.Location.StartsWith("X−")).Result.Status);   // long cantilever still computed
+            Assert.Equal(CheckStatus.Blocked, edge.Flexure.Governing.Result.Status);
         }
     }
 }

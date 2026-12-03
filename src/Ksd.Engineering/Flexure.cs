@@ -150,7 +150,12 @@ namespace Ksd.Engineering.Concrete
                     new TraceEntry("b", width * 1000, "mm", "full foundation width (uniform per-metre distribution)", "FD-03 ETD-05"),
                     new TraceEntry("m_Ed", m, "kN·m/m", "M_Ed,total / b", "FD-03 ETD-05"),
                 };
-                if (beyond) t.Add(new TraceEntry("section_inside", 0, "-", "face at or beyond the foundation edge: result not a PASS", "validation"));
+                if (beyond)
+                {
+                    list.Add(new CalculationRecord(CheckResult.Evaluate(CheckId, null, null,
+                        blockedReason: "Critical section (column face) lies at or outside the actual foundation geometry: no cantilever section exists."), lc, loc, t));
+                    continue;
+                }
                 if (faceR == null)
                 {
                     t.Add(new TraceEntry("top_required", 1, "-", "hogging moment: top reinforcement required", "E06-03"));
@@ -196,7 +201,10 @@ namespace Ksd.Engineering.Concrete
                 t.Add(new TraceEntry("U_min", uMin, "-", "A_s,min/A_s,prov", "ALG-C20"));
                 if (AsReq.HasValue) t.Add(new TraceEntry("U_As", AsReq.Value / As, "-", "A_s,req/A_s,prov (sizing indicator)", "ALG-C20"));
                 t.Add(new TraceEntry("U", U, "-", "max(U_M, U_min)", "ALG-C20"));
-                var cr = CheckResult.Evaluate(CheckId, U, 1.0, beyond ? CheckBasis.Screening : CheckBasis.Final);
+                // Screening only: footing-specific minimum steel (RC13), maximum reinforcement (not in the profile) and the governing
+                // cover (RC02, PD-3) are unverified, so a computed U ≤ 1 is NOT VERIFIED; U > 1 is a FAIL. M_Rd and A_s are diagnostics.
+                t.Add(new TraceEntry("final_pass_prerequisites_open", 3, "-", "RC13 footing minimum steel; maximum reinforcement (profile); RC02 governing cover (PD-3)", "ALG-C20; FD-05 RC02/RC13"));
+                var cr = CheckResult.Evaluate(CheckId, U, 1.0, CheckBasis.Screening);
                 list.Add(new CalculationRecord(cr, lc, loc, t));
             }
             res.Flexure = new CalculationSet(list);

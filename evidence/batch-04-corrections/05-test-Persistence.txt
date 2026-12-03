@@ -1,0 +1,48 @@
+Test run for <repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll (.NETCoreApp,Version=v8.0)
+Microsoft (R) Test Execution Command Line Tool Version 17.8.1 (x64)
+Copyright (c) Microsoft Corporation.  All rights reserved.
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.34)
+[xUnit.net 00:00:00.10]   Discovering: Ksd.Persistence.Tests
+[xUnit.net 00:00:00.15]   Discovered:  Ksd.Persistence.Tests
+[xUnit.net 00:00:00.16]   Starting:    Ksd.Persistence.Tests
+  Passed Ksd.Persistence.Tests.PersistenceDependencyTests.Persistence_references_no_etabs_csi_or_ui_assemblies [5 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Unknown_check_is_stored_blocked_and_wrong_profile_is_rejected [117 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Transaction_failure_rolls_back_all_rows [29 ms]
+  Passed Ksd.Persistence.Tests.B4_PersistenceTests.Geotechnical_and_flexure_sets_are_stored_gated_with_governing_combination_and_details [160 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Version_1_database_upgrades_to_version_2 [18 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Controlled_registry_defines_no_mandatory_set_yet_so_compliance_is_not_verified [24 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Multi_section_check_stores_one_gated_governing_row_and_immutable_section_details [45 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Snapshot_corruption_is_detected_on_read [23 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Insert_or_replace_cannot_bypass_immutability [35 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.All_passing_results_are_not_compliance_without_a_defined_mandatory_set [28 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Compliance_requires_at_least_one_result [26 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Legacy_result_without_gate_evidence_prevents_compliance_and_is_not_upgraded [25 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Calculations_are_stored_gated_with_load_case_location_and_trace [21 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Snapshots_and_profiles_are_immutable_at_database_level [23 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.A_B_A_sequence_tracks_the_current_input_and_keeps_deduplication [21 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Fresh_database_is_migrated_to_current_version_and_reopen_is_idempotent [14 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Approved_revisions_and_results_are_immutable_and_history_is_preserved [29 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Altered_applied_migration_is_detected [14 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Approval_does_not_imply_engineering_compliance [42 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Referential_integrity_is_enforced [28 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Failing_migration_rolls_back_completely [17 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Missing_mandatory_check_prevents_compliance [27 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Draft_revision_permits_only_the_approval_transition [24 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Raw_sql_is_not_part_of_the_production_api [1 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Snapshots_are_content_addressed_and_changes_are_detected [24 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Revision_workflow_and_traceability [30 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Database_newer_than_build_is_rejected [19 ms]
+[xUnit.net 00:00:01.04]   Finished:    Ksd.Persistence.Tests
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Unknown_check_or_changed_requirements_prevent_compliance [31 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Persisted_results_pass_through_the_profile_gate_using_definition_requirements [24 ms]
+  Passed Ksd.Persistence.Tests.D7_PersistenceTests.Data_survives_reopen [37 ms]
+Results File: <repo>/evidence/batch-04-corrections/Persistence-tests.trx
+
+Test Run Successful.
+Total tests: 30
+     Passed: 30
+ Total time: 1.7020 Seconds
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
