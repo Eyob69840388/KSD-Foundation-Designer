@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Ksd.Domain.Checks;
 using Ksd.Domain.CodeProfiles;
 using Ksd.Domain.Units;
@@ -187,13 +188,16 @@ namespace Ksd.Engineering.Optimization
             GeotechnicalChecks.Overturning, GeotechnicalChecks.Uplift, RestrictedDomain.SettlementCheckId, Detailing.LocalBearingCheckId,
         };
 
-        public static SizingResult Size(FootingModuleModel template, SizingPreferences pref)
+        public static SizingResult Size(FootingModuleModel template, SizingPreferences pref) => Size(template, pref, CancellationToken.None);
+
+        /// <summary>Cancellable sizing: the token is checked before each pipeline evaluation (throws <see cref="OperationCanceledException"/>).</summary>
+        public static SizingResult Size(FootingModuleModel template, SizingPreferences pref, CancellationToken ct)
         {
             if (template == null || pref == null) throw new ArgumentNullException();
             var errors = pref.Validate().ToList();
             var plans = Plans(template, template.Support(), pref, errors);
             var hs = Thicknesses(template, pref, errors);
-            return Search(new[] { template }, pref, plans, hs, errors, null);
+            return Search(new[] { template }, pref, plans, hs, errors, null, ct);
         }
 
         /// <summary>
@@ -202,7 +206,7 @@ namespace Ksd.Engineering.Optimization
         /// pair ranked below a member's established individual optimum cannot be feasible for that member.
         /// </summary>
         internal static SizingResult Search(IReadOnlyList<FootingModuleModel> members, SizingPreferences pref, List<(double L, double B)> plans,
-            List<double> hs, List<string> errors, (double, double, double)? floorKey)
+            List<double> hs, List<string> errors, (double, double, double)? floorKey, CancellationToken ct = default)
         {
             var template = members[0];
             var res = new SizingResult { FootingRef = string.Join("+", members.Select(m => m.FootingRef)) };
@@ -288,6 +292,7 @@ namespace Ksd.Engineering.Optimization
                     if (inc != null && Cmp(Quantities.Key(pref, t.Vc, ms), Quantities.Key(pref, inc.ConcreteM3, inc.SteelKg)) > 0) break;
                     if (floorKey.HasValue && Cmp(Quantities.Key(pref, t.Vc, ms), floorKey.Value) < 0) continue;   // below a member's proven optimum
                     if (evals >= pref.MaxEvaluations) { budgetHit = true; break; }
+                    ct.ThrowIfCancellationRequested();
                     evals += members.Count;
                     var c = EvaluateAll(members, pref, t.L, t.B, t.h, lay, t.Vc, ms);
                     evaluated.Add(c);

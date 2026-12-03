@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Ksd.Domain.Checks;
 using Ksd.Domain.CodeProfiles;
 using Ksd.Domain.Tolerances;
@@ -85,6 +86,8 @@ namespace Ksd.Engineering.Optimization
         /// <summary>Members without a feasible individual design (blocked, failed or invalid), kept out of every group with the reason.</summary>
         public IReadOnlyDictionary<string, string> Excluded { get; internal set; } = new Dictionary<string, string>();
         internal IReadOnlyList<GroupingMember> Members { get; set; } = Array.Empty<GroupingMember>();
+        /// <summary>References of every member offered for grouping (grouped or excluded).</summary>
+        public IReadOnlyList<string> MemberRefs => Members.Select(m => m.Ref).ToArray();
         internal GroupingPreferences Preferences { get; set; } = new GroupingPreferences();
     }
 
@@ -97,7 +100,9 @@ namespace Ksd.Engineering.Optimization
     /// </summary>
     public static class FootingGrouper
     {
-        public static GroupingResult Group(IReadOnlyList<GroupingMember> members, GroupingPreferences gp)
+        public static GroupingResult Group(IReadOnlyList<GroupingMember> members, GroupingPreferences gp) => Group(members, gp, CancellationToken.None);
+
+        public static GroupingResult Group(IReadOnlyList<GroupingMember> members, GroupingPreferences gp, CancellationToken ct)
         {
             if (members == null || gp == null) throw new ArgumentNullException();
             if (members.Select(m => m.Ref).Distinct(StringComparer.Ordinal).Count() != members.Count) throw new ArgumentException("Member references must be unique.");
@@ -119,7 +124,8 @@ namespace Ksd.Engineering.Optimization
                 var seed = left[0];
                 var cluster = left.Where(m => Compatible(seed, m) && Similar(seed.Individual.Best!, m.Individual.Best!, gp)).ToList();
                 foreach (var m in cluster) left.Remove(m);
-                groups.Add(Evaluate($"G{k++:00}", cluster, gp));
+                ct.ThrowIfCancellationRequested();
+                groups.Add(Evaluate($"G{k++:00}", cluster, gp, ct));
             }
             return new GroupingResult { Groups = groups, Excluded = excluded, Members = members, Preferences = gp };
         }
@@ -171,7 +177,7 @@ namespace Ksd.Engineering.Optimization
             Math.Abs(a.LMm - b.LMm) <= gp.ToleranceLMm + 1e-9 && Math.Abs(a.BMm - b.BMm) <= gp.ToleranceBMm + 1e-9 && Math.Abs(a.ThicknessMm - b.ThicknessMm) <= gp.ToleranceThicknessMm + 1e-9;
 
         /// <summary>Searches the common candidate of a member set and applies the acceptance rules.</summary>
-        internal static FootingGroup Evaluate(string id, IReadOnlyList<GroupingMember> ms, GroupingPreferences gp)
+        internal static FootingGroup Evaluate(string id, IReadOnlyList<GroupingMember> ms, GroupingPreferences gp, CancellationToken ct = default)
         {
             var g = new FootingGroup { Id = id, MemberRefs = ms.Select(m => m.Ref).OrderBy(x => x, StringComparer.Ordinal).ToArray() };
             var msgs = new List<string>();
@@ -196,7 +202,7 @@ namespace Ksd.Engineering.Optimization
             var floors = ms.Where(m => m.Individual.OptimalityEstablished && m.Individual.Best != null)
                 .Select(m => Quantities.Key(pref, m.Individual.Best!.ConcreteM3, m.Individual.Best!.SteelKg)).ToList();
             (double, double, double)? floor = floors.Count > 0 ? floors.Max() : ((double, double, double)?)null;
-            var res = FootingSizer.Search(ms.Select(m => m.Model).ToArray(), pref, plans, hs, new List<string>(), floor);
+            var res = FootingSizer.Search(ms.Select(m => m.Model).ToArray(), pref, plans, hs, new List<string>(), floor, ct);
             g.OptimalityEstablished = res.OptimalityEstablished;
             msgs.AddRange(res.Messages);
             if (res.Best == null)

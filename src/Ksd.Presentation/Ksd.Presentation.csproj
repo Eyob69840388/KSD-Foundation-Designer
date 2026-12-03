@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>Ksd.Presentation</RootNamespace>
+    <Description>Batch 09 presentation layer: view models, project workspace, persistence binding and status presentation. No UI framework and no engineering calculations: all checks run in Ksd.Engineering.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ksd.Abstractions\Ksd.Abstractions.csproj" />
+    <ProjectReference Include="..\Ksd.Application\Ksd.Application.csproj" />
+    <ProjectReference Include="..\Ksd.Domain\Ksd.Domain.csproj" />
+    <ProjectReference Include="..\Ksd.Engineering\Ksd.Engineering.csproj" />
+    <ProjectReference Include="..\Ksd.Integration\Ksd.Integration.csproj" />
+    <ProjectReference Include="..\Ksd.Persistence\Ksd.Persistence.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ksd.Presentation.Tests" />
+  </ItemGroup>
+</Project>

@@ -319,6 +319,15 @@ CREATE TRIGGER scope_only_on_draft BEFORE INSERT ON revision_scope
         }
 
         // ------------------------------------------------------------------ projects and snapshots
+        /// <summary>All projects in the store (id, name), oldest first (read-only; Batch 09 reopen).</summary>
+        public IReadOnlyList<(string Id, string Name)> GetProjects()
+        {
+            var list = new List<(string, string)>();
+            using (var c = Cmd("SELECT id, name FROM project ORDER BY created_utc, rowid"))
+            using (var r = c.ExecuteReader()) while (r.Read()) list.Add((r.GetString(0), r.GetString(1)));
+            return list;
+        }
+
         public string CreateProject(string name)
         {
             var id = Guid.NewGuid().ToString("N");

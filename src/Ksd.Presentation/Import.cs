@@ -1,0 +1,283 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Linq;
+using System.Text.Json;
+using Ksd.Abstractions;
+using Ksd.Application;
+using Ksd.Domain.CodeProfiles;
+using Ksd.Domain.Units;
+using Ksd.Engineering.Actions;
+using Ksd.Engineering.Geotechnical;
+using Ksd.Engineering.Loads;
+using Ksd.Engineering.Pipeline;
+using Ksd.Engineering.Concrete;
+using Ksd.Integration.Import;
+using Ksd.Presentation.Model;
+
+namespace Ksd.Presentation
+{
+    /// <summary>Reads a <c>ksd.etabs-reactions/1</c> snapshot written by the Batch 06 extraction (live, stub or simulated origin).</summary>
+    public static class SnapshotReader
+    {
+        public static ReactionSnapshot Parse(string json)
+        {
+            using (var d = JsonDocument.Parse(json))
+            {
+                var r = d.RootElement;
+                var schema = r.GetProperty("schema").GetString();
+                if (schema != ReactionSnapshotJson.Schema) throw new FormatException($"Not a KSD reaction snapshot (schema '{schema}').");
+                double? Nd(JsonElement e) => e.ValueKind == JsonValueKind.Null ? (double?)null : e.GetDouble();
+                bool? Nb(JsonElement e) => e.ValueKind == JsonValueKind.Null ? (bool?)null : e.GetBoolean();
+                string? Ns(JsonElement e) => e.ValueKind == JsonValueKind.Null ? null : e.GetString();
+                var m = r.GetProperty("model");
+                var captured = DateTime.Parse(r.GetProperty("capturedUtc").GetString()!, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+                var id = new SourceIdentity(m.GetProperty("program").GetString()!, Ns(m.GetProperty("version")), Nd(m.GetProperty("versionNumber")),
+                    Ns(m.GetProperty("path")), Nb(m.GetProperty("locked")), Ns(m.GetProperty("presentUnits")), captured);
+                var sup = r.GetProperty("supports").EnumerateArray().Select(s => new SourceSupport(s.GetProperty("name").GetString()!,
+                    s.GetProperty("x").GetDouble(), s.GetProperty("y").GetDouble(), s.GetProperty("z").GetDouble(),
+                    s.GetProperty("restraints").EnumerateArray().Select(b => b.GetBoolean()).ToArray(), Nb(s.GetProperty("localAxesRotated")))).ToArray();
+                var com = r.GetProperty("combinations").EnumerateArray().Select(c => new SourceCombination(c.GetProperty("name").GetString()!,
+                    (SourceComboType)Enum.Parse(typeof(SourceComboType), c.GetProperty("type").GetString()!), c.GetProperty("rawType").GetString() ?? "")).ToArray();
+                var rows = r.GetProperty("reactions").EnumerateArray().Select(x => new SourceReactionRow(x.GetProperty("support").GetString()!,
+                    x.GetProperty("case").GetString()!, x.GetProperty("stepType").GetString() ?? "", Nd(x.GetProperty("stepNum")),
+                    x.GetProperty("F1").GetDouble(), x.GetProperty("F2").GetDouble(), x.GetProperty("F3").GetDouble(),
+                    x.GetProperty("M1").GetDouble(), x.GetProperty("M2").GetDouble(), x.GetProperty("M3").GetDouble())).ToArray();
+                var f = r.GetProperty("file");
+                return new ReactionSnapshot(id, r.GetProperty("adapter").GetString() ?? "", sup, com, rows, captured)
+                {
+                    Origin = r.GetProperty("origin").GetString() ?? "unknown",
+                    FileBefore = Ns(f.GetProperty("sha256Before")) is string b ? new FileFingerprint(id.ModelPath ?? "", 0, b, DateTime.MinValue) : null,
+                    FileAfter = Ns(f.GetProperty("sha256After")) is string a ? new FileFingerprint(id.ModelPath ?? "", 0, a, DateTime.MinValue) : null,
+                };
+            }
+        }
+    }
+
+    /// <summary>Combination row on the import page: ETABS type, R1 concurrency, proposal, and the engineer's classification and confirmation.</summary>
+    public sealed class CombinationRow : ObservableObject
+    {
+        private bool _include; private DesignSituation? _situation; private double _g = 1, _q = 1, _u = 1; private string _confirmedBy = "";
+        public string Name { get; internal set; } = "";
+        public SourceComboType Type { get; internal set; }
+        public string RawType { get; internal set; } = "";
+        public bool Concurrent => Type == SourceComboType.LinearAdditive;
+        public DesignSituation? Proposed { get; internal set; }
+        public int RowsFound { get; internal set; }
+        public string Availability { get; internal set; } = "";
+        public bool Include { get => _include; set => Set(ref _include, value && Concurrent); }
+        public DesignSituation? Situation { get => _situation; set => Set(ref _situation, value); }
+        public double PermanentFactor { get => _g; set => Set(ref _g, value); }
+        public double SurchargeFactor { get => _q; set => Set(ref _q, value); }
+        public double UpliftFactor { get => _u; set => Set(ref _u, value); }
+        public string ConfirmedBy { get => _confirmedBy; set => Set(ref _confirmedBy, value ?? ""); }
+        public string R1Status => Concurrent ? (RowsFound > 0 ? "Importable (engineer confirmation required)" : "No result rows: not selected for output or not analysed") : "Not concurrent: unsupported in R1";
+    }
+
+    public sealed class SupportRow : ObservableObject
+    {
+        private bool _selected;
+        public string Name { get; internal set; } = "";
+        public double X { get; internal set; }
+        public double Y { get; internal set; }
+        public double Z { get; internal set; }
+        public bool FullyFixed { get; internal set; }
+        public bool? LocalAxesRotated { get; internal set; }
+        public string? AssignedTo { get; internal set; }
+        public bool Selected { get => _selected; set => Set(ref _selected, value); }
+    }
+
+    /// <summary>A footing to create from the snapshot (F01 per support, or F02 per confirmed wall group).</summary>
+    public sealed class FootingDefinitionRow : ObservableObject
+    {
+        private string _ref = ""; private double _cx = 0.5, _cy = 0.5; private string? _confirmedBy;
+        public string Ref { get => _ref; set => Set(ref _ref, value); }
+        public FoundationType Type { get; internal set; }
+        public IReadOnlyList<string> Supports { get; internal set; } = Array.Empty<string>();
+        public double CentreX { get; internal set; }
+        public double CentreY { get; internal set; }
+        public double SupportZ { get; internal set; }
+        public double DirectionRad { get; internal set; }
+        public double SupportCxM { get => _cx; set => Set(ref _cx, value); }
+        public double SupportCyM { get => _cy; set => Set(ref _cy, value); }
+        public string Note { get; internal set; } = "";
+        /// <summary>F02 wall groups need engineer confirmation (Batch 07 follow-up 2).</summary>
+        public string? ConfirmedBy { get => _confirmedBy; set => Set(ref _confirmedBy, value); }
+        public bool NeedsConfirmation => Type == FoundationType.F02;
+    }
+
+    public sealed class ImportOutcome
+    {
+        public IReadOnlyList<string> Imported { get; internal set; } = Array.Empty<string>();
+        public IReadOnlyList<string> Excluded { get; internal set; } = Array.Empty<string>();
+        public IReadOnlyList<string> Blocked { get; internal set; } = Array.Empty<string>();
+        public IReadOnlyList<string> Footings { get; internal set; } = Array.Empty<string>();
+        public bool ShowRsaNotice { get; internal set; }
+    }
+
+    /// <summary>
+    /// Import page logic. Reads a snapshot (never ETABS directly), shows identity, units, protection and result availability, lets the
+    /// engineer classify and confirm combinations and choose supports / wall groups, then maps through <see cref="ReactionImport"/>.
+    /// Combinations the engineer did not confirm are excluded, never guessed; non-concurrent results carry the R1 RSA notice.
+    /// </summary>
+    public sealed class ImportSession : ObservableObject
+    {
+        private double? _supportToFounding;
+        public ReactionSnapshot? Snapshot { get; private set; }
+        public string SnapshotSha256 { get; private set; } = "";
+        public ObservableCollection<CombinationRow> Combinations { get; } = new ObservableCollection<CombinationRow>();
+        public ObservableCollection<SupportRow> Supports { get; } = new ObservableCollection<SupportRow>();
+        public ObservableCollection<FootingDefinitionRow> Definitions { get; } = new ObservableCollection<FootingDefinitionRow>();
+        public double ToKN { get; private set; } = 1;
+        public double ToM { get; private set; } = 1;
+        public string UnitsText { get; private set; } = "";
+        public bool UnitsValid { get; private set; }
+        public string ProtectionText { get; private set; } = "";
+        public string IdentityText { get; private set; } = "";
+        public string RsaNotice => ReactionImport.UnsupportedNotice;
+        public bool HasNonConcurrent => Combinations.Any(c => !c.Concurrent);
+        /// <summary>Vertical distance from the support joints down to the founding plane (m), declared by the engineer (reaction transfer, M' = M + r × F).</summary>
+        public double? SupportToFoundingPlaneM { get => _supportToFounding; set => Set(ref _supportToFounding, value); }
+
+        public void Load(string json)
+        {
+            var s = SnapshotReader.Parse(json);
+            Snapshot = s; SnapshotSha256 = ReactionSnapshotJson.Sha256(json);
+            UnitsValid = SourceUnits.TryParse(s.Identity.PresentUnits, out var kn, out var m, out var why);
+            ToKN = UnitsValid ? kn : 1; ToM = UnitsValid ? m : 1;
+            UnitsText = UnitsValid ? $"{s.Identity.PresentUnits} (×{kn} → kN, ×{m} → m; ETABS units never changed by KSD)" : $"BLOCKED: {why}";
+            bool same = s.FileBefore != null && s.FileAfter != null && s.FileBefore.Sha256 == s.FileAfter.Sha256;
+            ProtectionText = $"Origin {s.Origin.ToUpperInvariant()}; model file SHA-256 before {Short(s.FileBefore?.Sha256)} after {Short(s.FileAfter?.Sha256)} - "
+                + (same ? "unchanged during extraction" : "NOT CONFIRMED UNCHANGED");
+            IdentityText = $"{s.Identity.ProgramName} {s.Identity.ProgramVersion} | model {s.Identity.ModelPath ?? "(unsaved)"} | locked {(s.Identity.IsLocked == true ? "yes" : "NO")} | captured {s.CapturedUtc:u} | adapter {s.Adapter}";
+            Combinations.Clear();
+            foreach (var c in s.Combinations.OrderBy(c => c.Name, StringComparer.Ordinal))
+            {
+                int rows = s.Rows.Count(r => r.LoadCase == c.Name);
+                var row = new CombinationRow
+                {
+                    Name = c.Name, Type = c.Type, RawType = c.RawType, Proposed = SituationProposal.Propose(c.Name), RowsFound = rows,
+                    Availability = rows == 0 ? "no rows" : $"{rows} row(s) for {s.Rows.Where(r => r.LoadCase == c.Name).Select(r => r.SupportName).Distinct().Count()} support(s)",
+                };
+                row.Situation = row.Proposed;   // advisory only: the engineer must still confirm
+                Combinations.Add(row);
+            }
+            Supports.Clear();
+            foreach (var p in s.Supports.OrderBy(p => p.Name, StringComparer.Ordinal))
+                Supports.Add(new SupportRow { Name = p.Name, X = p.X * ToM, Y = p.Y * ToM, Z = p.Z * ToM, FullyFixed = p.Restraints.All(b => b), LocalAxesRotated = p.LocalAxesRotated });
+            Definitions.Clear();
+            Raise(nameof(Snapshot)); Raise(nameof(UnitsText)); Raise(nameof(ProtectionText)); Raise(nameof(IdentityText)); Raise(nameof(HasNonConcurrent));
+        }
+
+        private static string Short(string? h) => string.IsNullOrEmpty(h) ? "(none)" : h!.Substring(0, Math.Min(12, h.Length));
+
+        /// <summary>One F01 per selected support not yet assigned.</summary>
+        public void ProposeColumnFootings()
+        {
+            foreach (var s in Supports.Where(x => x.Selected && x.AssignedTo == null))
+            {
+                var d = new FootingDefinitionRow { Ref = "F-" + s.Name, Type = FoundationType.F01, Supports = new[] { s.Name }, CentreX = s.X, CentreY = s.Y, SupportZ = s.Z, Note = "Column footing" };
+                Definitions.Add(d); s.AssignedTo = d.Ref;
+            }
+        }
+
+        /// <summary>Wall-group proposals (Batch 07): collinear supports at one level; each needs engineer confirmation before import.</summary>
+        public void ProposeWallFootings(double maxGapM = 2.0)
+        {
+            if (Snapshot == null) throw new InvalidOperationException("Load a snapshot first.");
+            var free = Snapshot.Supports.Where(p => Supports.Any(r => r.Name == p.Name && r.Selected && r.AssignedTo == null)).ToArray();
+            foreach (var g in WallSupportGrouping.Propose(free, ToM, maxGapM))
+            {
+                var pts = Snapshot.Supports.Where(p => g.SupportNames.Contains(p.Name)).ToArray();
+                var d = new FootingDefinitionRow
+                {
+                    Ref = "W-" + g.SupportNames.First(), Type = FoundationType.F02, Supports = g.SupportNames.ToArray(),
+                    CentreX = pts.Average(p => p.X) * ToM, CentreY = pts.Average(p => p.Y) * ToM, SupportZ = g.ElevationM, DirectionRad = g.DirectionRad,
+                    SupportCxM = g.LengthM, SupportCyM = 0.25, Note = g.Note,
+                };
+                Definitions.Add(d);
+                foreach (var n in g.SupportNames) { var r = Supports.First(x => x.Name == n); r.AssignedTo = d.Ref; }
+            }
+        }
+
+        public IReadOnlyList<string> Validate()
+        {
+            var e = new List<string>();
+            if (Snapshot == null) { e.Add("No snapshot loaded."); return e; }
+            if (!UnitsValid) e.Add(UnitsText);
+            if (Snapshot.Identity.IsLocked != true) e.Add("Model was not locked (analysed) at extraction.");
+            if (!(SupportToFoundingPlaneM >= 0)) e.Add("Declare the distance from the support joints to the founding plane.");
+            if (Definitions.Count == 0) e.Add("No footing definitions: select supports and propose column or wall footings.");
+            foreach (var d in Definitions.Where(d => d.NeedsConfirmation && string.IsNullOrWhiteSpace(d.ConfirmedBy))) e.Add($"Wall group {d.Ref} not confirmed by the engineer.");
+            foreach (var d in Definitions.Where(d => !(d.SupportCxM > 0) || !(d.SupportCyM > 0))) e.Add($"{d.Ref}: support dimensions must be positive.");
+            var inc = Combinations.Where(c => c.Include).ToList();
+            if (inc.Count == 0) e.Add("No combination included.");
+            foreach (var c in inc)
+            {
+                if (c.Situation == null) e.Add($"{c.Name}: design situation not classified.");
+                if (string.IsNullOrWhiteSpace(c.ConfirmedBy)) e.Add($"{c.Name}: classification and factors not confirmed by the engineer.");
+            }
+            if (Definitions.Select(d => d.Ref).Distinct(StringComparer.Ordinal).Count() != Definitions.Count) e.Add("Footing references must be unique.");
+            return e;
+        }
+
+        /// <summary>Maps the snapshot into the project (adds or replaces the listed footings). Throws when <see cref="Validate"/> reports errors.</summary>
+        public ImportOutcome Apply(ProjectWorkspace ws)
+        {
+            var errors = Validate();
+            if (errors.Count > 0) throw new InvalidOperationException(string.Join(" ", errors));
+            var snap = Snapshot!;
+            var maps = Combinations.Where(c => c.Include).Select(c => new CombinationMapping(c.Name, c.Situation!.Value, c.PermanentFactor, c.SurchargeFactor, c.UpliftFactor, c.ConfirmedBy)).ToArray();
+            var imported = new List<string>(); var excluded = new List<string>(); var blocked = new List<string>(); var made = new List<string>();
+            foreach (var c in Combinations.Where(c => !c.Include)) excluded.Add($"{c.Name}: {(c.Concurrent ? "not included by the engineer" : "not concurrent (" + c.Type + ")")}");
+            var s = ws.Document.Settings;
+            var recs = new List<FoundationRecord>();
+            foreach (var d in Definitions)
+            {
+                var def = new FootingSourceDefinition
+                {
+                    FootingRef = d.Ref, Type = d.Type, SupportNames = d.Supports, CentreX = d.CentreX, CentreY = d.CentreY,
+                    FoundingLevelZ = d.SupportZ - SupportToFoundingPlaneM!.Value, PlanRotationRad = d.DirectionRad,
+                    Support = new ColumnFootprint(Length.Metres(d.SupportCxM), Length.Metres(d.SupportCyM), Length.Metres(0), Length.Metres(0)),
+                    Template = new FoundationLoadInput
+                    {
+                        LoadCaseId = "template", L = Length.Metres(Math.Max(3, d.SupportCxM + 0.5)), B = Length.Metres(3), Thickness = Length.Metres(0.6),
+                        FoundingDepth = Length.Metres(s.FoundingDepthM), ConcreteUnitWeight = s.ConcreteUnitWeight, ConcreteUnitWeightSource = s.ConcreteUnitWeightSource,
+                        BackfillUnitWeight = s.BackfillUnitWeight, StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false,
+                    },
+                };
+                var imp = ReactionImport.Map(snap, def, maps);
+                foreach (var f in imp.Findings)
+                    (f.Severity == ImportSeverity.Blocked ? blocked : f.Severity == ImportSeverity.Excluded ? excluded : imported).Add($"{d.Ref}: {f}");
+                var rec = new FoundationRecord
+                {
+                    Ref = d.Ref, Type = d.Type, SupportCxM = d.SupportCxM, SupportCyM = d.SupportCyM, X = d.CentreX, Y = d.CentreY,
+                    RotationDeg = d.DirectionRad * 180 / Math.PI, FoundingLevelZ = def.FoundingLevelZ, SupportNames = d.Supports.ToList(),
+                    ImportComplete = imp.Complete, ImportFindings = imp.Findings.Where(f => f.Severity != ImportSeverity.Info).Select(f => f.ToString()).ToList(),
+                    Combinations = imp.Combinations.Select(c => new CombinationRecord
+                    {
+                        Id = c.Input.LoadCaseId, Situation = c.Situation, PermanentFactor = c.Input.PermanentFactor, SurchargeFactor = c.Input.SurchargeFactor,
+                        UpliftFactor = c.Input.UpliftFactor, Fx = c.Input.StructuralAction.F.KN.X, Fy = c.Input.StructuralAction.F.KN.Y, Fz = c.Input.StructuralAction.F.KN.Z,
+                        Mx = c.Input.StructuralAction.M.KNm.X, My = c.Input.StructuralAction.M.KNm.Y, Mz = c.Input.StructuralAction.M.KNm.Z,
+                        ConfirmedBy = maps.First(mm => mm.Name == c.Input.LoadCaseId).ConfirmedBy,
+                    }).ToList(),
+                };
+                imported.Add($"{d.Ref}: {rec.Combinations.Count} combination(s) imported{(imp.Complete ? "" : " - INCOMPLETE")}");
+                recs.Add(rec); made.Add(d.Ref);
+            }
+            var id = snap.Identity;
+            ws.Edit(doc =>
+            {
+                foreach (var r in recs) { doc.Foundations.RemoveAll(f => f.Ref == r.Ref); doc.Foundations.Add(r); }
+                doc.Imports.Add(new ImportProvenance
+                {
+                    Origin = snap.Origin, Program = id.ProgramName, ProgramVersion = id.ProgramVersion, ModelPath = id.ModelPath, Locked = id.IsLocked,
+                    PresentUnits = id.PresentUnits, FileSha256Before = snap.FileBefore?.Sha256, FileSha256After = snap.FileAfter?.Sha256, SnapshotSha256 = SnapshotSha256,
+                    CapturedUtc = snap.CapturedUtc, ImportedUtc = DateTime.UtcNow, Findings = blocked.Concat(excluded).ToList(),
+                });
+            });
+            return new ImportOutcome { Imported = imported, Excluded = excluded, Blocked = blocked, Footings = made, ShowRsaNotice = HasNonConcurrent || blocked.Any(b => b.IndexOf("concurrent", StringComparison.OrdinalIgnoreCase) >= 0) };
+        }
+    }
+}
