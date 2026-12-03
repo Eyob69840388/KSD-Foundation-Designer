@@ -137,6 +137,25 @@ namespace Ksd.Domain.Checks
             return new CheckResult(checkId, CheckStatus.Pass, u, basis, $"U = {u.Value} ≤ 1.0.", missing);
         }
 
+        /// <summary>
+        /// Screening evaluation where the utilization IS computable but finality depends on open prerequisites (unverified
+        /// parameters, owner decisions, non-computational inputs). U &gt; 1 is FAIL; otherwise NOT VERIFIED with the utilization
+        /// retained and the open items listed in <see cref="MissingInputs"/>. Never PASS. A non-computable U is NOT VERIFIED.
+        /// </summary>
+        public static CheckResult ScreeningWithOpenItems(string checkId, double demand, double resistance, IReadOnlyList<string> openItems)
+        {
+            if (string.IsNullOrWhiteSpace(checkId)) throw new ArgumentException("Check ID required.", nameof(checkId));
+            var open = openItems ?? Array.Empty<string>();
+            var u = Checks.Utilization.Of(demand, resistance);
+            if (u == null)
+                return new CheckResult(checkId, CheckStatus.NotVerified, null, CheckBasis.Screening,
+                    $"Utilization not computable (demand={Fmt(demand)}, resistance={Fmt(resistance)}).", open);
+            if (!u.Value.WithinLimit)
+                return new CheckResult(checkId, CheckStatus.Fail, u, CheckBasis.Screening, $"U = {u.Value} > 1.0.", open);
+            return new CheckResult(checkId, CheckStatus.NotVerified, u, CheckBasis.Screening,
+                $"Screening only: U = {u.Value} ≤ 1.0 is not a final PASS" + (open.Count > 0 ? "; open: " + string.Join(", ", open) + "." : "."), open);
+        }
+
         public static CheckResult NotApplicable(string checkId, string documentedReason)
         {
             if (string.IsNullOrWhiteSpace(documentedReason))

@@ -240,9 +240,20 @@ CREATE TRIGGER detail_only_on_draft BEFORE INSERT ON check_result_detail
   WHEN (SELECT dr.status FROM check_result cr JOIN design_revision dr ON dr.id = cr.revision_id WHERE cr.id = NEW.result_id) IS NOT 'Draft'
   BEGIN SELECT RAISE(ABORT, 'details can only be added to a result of a Draft revision'); END;
 "),
+            new Migration(6, "revision scope: foundation type and footing bound to a design revision", @"
+CREATE TABLE revision_scope (
+  revision_id TEXT PRIMARY KEY REFERENCES design_revision(id),
+  foundation_type TEXT NOT NULL CHECK (foundation_type IN ('F01','F02')),
+  footing_ref TEXT NOT NULL, created_utc TEXT NOT NULL);
+CREATE TRIGGER scope_no_update BEFORE UPDATE ON revision_scope BEGIN SELECT RAISE(ABORT, 'revision_scope is immutable'); END;
+CREATE TRIGGER scope_no_delete BEFORE DELETE ON revision_scope BEGIN SELECT RAISE(ABORT, 'revision_scope is immutable'); END;
+CREATE TRIGGER scope_only_on_draft BEFORE INSERT ON revision_scope
+  WHEN (SELECT status FROM design_revision WHERE id = NEW.revision_id) IS NOT 'Draft'
+  BEGIN SELECT RAISE(ABORT, 'scope can only be bound to a Draft revision'); END;
+"),
         };
 
-        public const int CurrentSchemaVersion = 5;
+        public const int CurrentSchemaVersion = 6;
 
         /// <summary>
         /// Meaning of revision approval: the engineer has approved the revision RECORD (inputs, profile,
@@ -693,6 +704,50 @@ CREATE TRIGGER detail_only_on_draft BEFORE INSERT ON check_result_detail
             using (var sha = SHA256.Create())
                 return string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes(text)).Select(b => b.ToString("x2")));
         }
+
+        /// <summary>Binds a Draft revision to one R1 foundation type and footing (immutable; once per revision).</summary>
+        public void SetRevisionScope(string revisionId, FoundationType type, string footingRef)
+        {
+            if (string.IsNullOrWhiteSpace(footingRef)) throw new ArgumentException("Footing reference required.", nameof(footingRef));
+            GetRevision(revisionId);
+            if (Scalar("SELECT 1 FROM revision_scope WHERE revision_id = $r", null, ("$r", revisionId)) != null)
+                throw new InvalidOperationException("Revision scope is already bound (immutable).");
+            Exec("INSERT INTO revision_scope(revision_id, foundation_type, footing_ref, created_utc) VALUES ($r,$t,$f,$c)", null,
+                ("$r", revisionId), ("$t", type.ToString()), ("$f", footingRef), ("$c", Now()));
+        }
+
+        /// <summary>The revision's bound foundation type and footing, or null when unbound.</summary>
+        public (FoundationType Type, string FootingRef)? GetRevisionScope(string revisionId)
+        {
+            using (var c = Cmd("SELECT foundation_type, footing_ref FROM revision_scope WHERE revision_id = $r"))
+            {
+                c.Parameters.AddWithValue("$r", revisionId);
+                using (var rd = c.ExecuteReader())
+                    if (rd.Read()) return ((FoundationType)Enum.Parse(typeof(FoundationType), rd.GetString(0)), rd.GetString(1));
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Completeness of the stored, gated results of a revision against the candidate set of its BOUND foundation type.
+        /// An unbound revision is BLOCKED. Candidate sets are unapproved, so the verdict is never PASS in R1.
+        /// </summary>
+        public CompletenessReport GetCompleteness(string revisionId)
+        {
+            GetRevision(revisionId);
+            var scope = GetRevisionScope(revisionId);
+            var results = GetResults(revisionId).Select(r => new KeyValuePair<string, CheckStatus>(r.CheckId, ParseStatus(r.Status)));
+            if (scope == null)
+                return new CompletenessReport { RevisionId = revisionId, Verdict = CheckStatus.Blocked,
+                    Reasons = new[] { "Revision is not bound to a foundation type (SetRevisionScope)." } };
+            return CheckCompleteness.Evaluate(revisionId, scope.Value.Type, scope.Value.FootingRef, results, CandidateCheckSets.For(scope.Value.Type));
+        }
+
+        private static CheckStatus ParseStatus(string s) => s switch
+        {
+            "PASS" => CheckStatus.Pass, "FAIL" => CheckStatus.Fail, "BLOCKED" => CheckStatus.Blocked,
+            "NOT APPLICABLE" => CheckStatus.NotApplicable, _ => CheckStatus.NotVerified,
+        };
 
         private static string Now() => DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
 

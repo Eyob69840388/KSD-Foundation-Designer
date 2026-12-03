@@ -56,14 +56,14 @@ namespace Ksd.Persistence.Tests
         {
             using (var s = new KsdStore(Cs)) Assert.Equal(KsdStore.CurrentSchemaVersion, s.SchemaVersion);
             using (var s = new KsdStore(Cs)) Assert.Equal(KsdStore.CurrentSchemaVersion, s.SchemaVersion);
-            Assert.Equal(5, KsdStore.CurrentSchemaVersion);
+            Assert.Equal(6, KsdStore.CurrentSchemaVersion);
         }
 
         [Fact]
         public void Version_1_database_upgrades_to_version_2()
         {
             using (var s = new KsdStore(Cs, new[] { KsdStore.Migrations[0] })) Assert.Equal(1, s.SchemaVersion);
-            using (var s = new KsdStore(Cs)) Assert.Equal(5, s.SchemaVersion);
+            using (var s = new KsdStore(Cs)) Assert.Equal(6, s.SchemaVersion);
         }
 
         [Fact]
@@ -78,8 +78,8 @@ namespace Ksd.Persistence.Tests
         [Fact]
         public void Database_newer_than_build_is_rejected()
         {
-            var plus = KsdStore.Migrations.Concat(new[] { new Migration(6, "future", "CREATE TABLE future_table (x INTEGER);") }).ToArray();
-            using (var s = new KsdStore(Cs, plus)) Assert.Equal(6, s.SchemaVersion);
+            var plus = KsdStore.Migrations.Concat(new[] { new Migration(7, "future", "CREATE TABLE future_table (x INTEGER);") }).ToArray();
+            using (var s = new KsdStore(Cs, plus)) Assert.Equal(7, s.SchemaVersion);
             Assert.Throws<InvalidOperationException>(() => new KsdStore(Cs));
         }
 
@@ -87,9 +87,9 @@ namespace Ksd.Persistence.Tests
         public void Failing_migration_rolls_back_completely()
         {
             using (new KsdStore(Cs)) { }
-            var bad = KsdStore.Migrations.Concat(new[] { new Migration(6, "bad", "CREATE TABLE ok_part (x INTEGER); CREATE TABLE project (dup INTEGER);") }).ToArray();
+            var bad = KsdStore.Migrations.Concat(new[] { new Migration(7, "bad", "CREATE TABLE ok_part (x INTEGER); CREATE TABLE project (dup INTEGER);") }).ToArray();
             Assert.ThrowsAny<SqliteException>(() => new KsdStore(Cs, bad));
-            using (var s = new KsdStore(Cs)) Assert.Equal(5, s.SchemaVersion);
+            using (var s = new KsdStore(Cs)) Assert.Equal(6, s.SchemaVersion);
             Assert.Throws<SqliteException>(() => Raw("INSERT INTO ok_part VALUES (1)"));   // table was rolled back
         }
 
