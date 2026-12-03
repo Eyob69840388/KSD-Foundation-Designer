@@ -1,0 +1,314 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Ksd.Domain.Checks;
+using Ksd.Domain.CodeProfiles;
+using Ksd.Domain.Tolerances;
+using Ksd.Domain.Units;
+using Ksd.Engineering.Loads;
+
+namespace Ksd.Engineering.Concrete
+{
+    /// <summary>Column (loaded area) footprint at the top of the foundation, base-centroid coordinates.</summary>
+    public sealed class ColumnFootprint
+    {
+        public ColumnFootprint(Length cx, Length cy, Length x0, Length y0) { Cx = cx; Cy = cy; X0 = x0; Y0 = y0; }
+        public Length Cx { get; }
+        public Length Cy { get; }
+        public Length X0 { get; }
+        public Length Y0 { get; }
+    }
+
+    /// <summary>Bottom reinforcement and effective depths (actual bar layout; FD-03 E06 §3).</summary>
+    public sealed class SlabReinforcement
+    {
+        public SlabReinforcement(Length dX, Length dY, double asXmm2PerM, double asYmm2PerM)
+        {
+            DX = dX; DY = dY; AsX = asXmm2PerM; AsY = asYmm2PerM;
+        }
+
+        /// <summary>Effective depth of the bars spanning x (resisting x-direction cantilever bending).</summary>
+        public Length DX { get; }
+        public Length DY { get; }
+        /// <summary>Area of bars spanning x, per metre width (mm²/m).</summary>
+        public double AsX { get; }
+        public double AsY { get; }
+    }
+
+    internal static class Params
+    {
+        /// <summary>Profile values for a definition, or a blocking reason naming the unresolved parameters.</summary>
+        public static bool TryGet(CodeProfile p, IEnumerable<string> ids, out Dictionary<string, double> v, out string? blocked)
+        {
+            v = new Dictionary<string, double>();
+            var missing = new List<string>();
+            foreach (var id in ids)
+            {
+                var val = p.Contains(id) ? p.ValueOf(id) : null;
+                if (val.HasValue) v[id] = val.Value; else missing.Add(id);
+            }
+            blocked = missing.Count > 0 ? $"Code-profile parameter(s) unresolved: {string.Join(", ", missing)} ({p.ProfileId} {p.Version})." : null;
+            return missing.Count == 0;
+        }
+
+        public static CheckDefinition Def(string id) =>
+            CheckDefinitionRegistry.Controlled.TryGet(id, out var d) ? d : throw new InvalidOperationException($"{id} missing from the controlled registry.");
+    }
+
+    /// <summary>
+    /// One-way shear without shear reinforcement, screening (CES 149 §6.2.2 Eq. 6.2a/6.2b/6.3N; FD-03 ETD-07/E06 §4).
+    /// Critical sections at d from each column face (ETD-05 "generally d from the loaded face"), in both directions,
+    /// on full foundation width. Demand: integral of the structural net upward pressure beyond the section
+    /// (gross reaction − distributed downward loads; never the geotechnical net pressure). σcp = 0 (no axial force).
+    /// Limitations recorded in the trace: anchorage of ρl beyond the section (lbd + d) is not checked here.
+    /// </summary>
+    public static class OneWayShear
+    {
+        public const string CheckId = "RC04-ONE-WAY-SHEAR";
+
+        public sealed class Result
+        {
+            public IReadOnlyList<CalculationRecord> Sections { get; internal set; } = Array.Empty<CalculationRecord>();
+            public CalculationRecord? Governing { get; internal set; }
+        }
+
+        public static Result Evaluate(LoadAccountingResult loads, ColumnFootprint col, SlabReinforcement reo, Stress fck, CodeProfile profile)
+        {
+            if (loads == null || col == null || reo == null || profile == null) throw new ArgumentNullException();
+            var def = Params.Def(CheckId);
+            var res = new Result();
+            if (!loads.IsValid)
+            {
+                var blocked = CheckResult.Evaluate(CheckId, null, null, blockedReason: "Load accounting / contact not valid: " + loads.Detail);
+                res.Governing = new CalculationRecord(blocked, loads.LoadCaseId, "n/a", Array.Empty<TraceEntry>());
+                res.Sections = new[] { res.Governing };
+                return res;
+            }
+            Params.TryGet(profile, def.RequiredParameterIds, out var p, out var blockedReason);
+            double L = loads.L.Metre, B = loads.B.Metre;
+            var list = new List<CalculationRecord>();
+            foreach (var (dir, side) in new[] { ("X", +1), ("X", -1), ("Y", +1), ("Y", -1) })
+            {
+                double d = (dir == "X" ? reo.DX : reo.DY).Metre;
+                double As = dir == "X" ? reo.AsX : reo.AsY;
+                double face = dir == "X" ? col.X0.Metre + side * col.Cx.Metre / 2 : col.Y0.Metre + side * col.Cy.Metre / 2;
+                double xs = face + side * d;
+                double bw = dir == "X" ? B : L;
+                double edge = dir == "X" ? side * L / 2 : side * B / 2;
+                double V = 0;
+                bool beyond = side > 0 ? xs >= edge : xs <= edge;
+                if (!beyond)
+                {
+                    V = dir == "X"
+                        ? (side > 0 ? loads.StructuralUpwardForce(xs, L / 2, -B / 2, B / 2) : loads.StructuralUpwardForce(-L / 2, xs, -B / 2, B / 2))
+                        : (side > 0 ? loads.StructuralUpwardForce(-L / 2, L / 2, xs, B / 2) : loads.StructuralUpwardForce(-L / 2, L / 2, -B / 2, xs));
+                }
+                string loc = $"{dir}{(side > 0 ? "+" : "−")} section at {(dir == "X" ? "x" : "y")} = {xs:R} m (d from column face)";
+                var trace = new List<TraceEntry>
+                {
+                    new TraceEntry("d", d * 1000, "mm", $"effective depth, bars spanning {dir}", "input (actual bar layout)"),
+                    new TraceEntry("x_cr", xs, "m", $"face {face:R} {(side > 0 ? "+" : "−")} d", "FD-03 ETD-05"),
+                    new TraceEntry("b_w", bw * 1000, "mm", "full foundation width", "FD-03 ETD-07"),
+                    new TraceEntry("V_Ed", V, "kN", beyond ? "section beyond the foundation edge: no demand" : "∫ (p_eff + u − w_down) dA beyond section", "FD-03 ETD-05/E06 §2"),
+                };
+                if (V < 0) trace.Add(new TraceEntry("V_Ed_sign", -1, "-", "net downward load beyond section (shear reversal); magnitude used", "FD-03 ETD-05"));
+                CheckResult cr;
+                if (blockedReason != null)
+                    cr = CheckResult.Evaluate(CheckId, Math.Abs(V), null, blockedReason: blockedReason);
+                else
+                {
+                    double gc = p["P03"], crdc = p["P07"] / gc, k1 = p["P08"];
+                    double dmm = d * 1000, bmm = bw * 1000;
+                    double k = Math.Min(1 + Math.Sqrt(200 / dmm), 2.0);
+                    double rho = Math.Min(As / (1000 * dmm), 0.02);
+                    double fckv = fck.Megapascal;
+                    double v1 = crdc * k * Math.Pow(100 * rho * fckv, 1.0 / 3.0);
+                    double vmin = 0.035 * Math.Pow(k, 1.5) * Math.Sqrt(fckv);
+                    double vrd = Math.Max(v1, vmin);
+                    double VRd = vrd * bmm * dmm / 1000;
+                    trace.AddRange(new[]
+                    {
+                        new TraceEntry("gamma_c", gc, "-", "code profile P03", "CES 149 Table 2.1N"),
+                        new TraceEntry("C_Rd,c", crdc, "-", $"{p["P07"]:R}/γc (P07)", "CES 149 §6.2.2(1) Note"),
+                        new TraceEntry("k1", k1, "-", "P08; σcp = 0 so k1·σcp = 0", "CES 149 §6.2.2(1) Note"),
+                        new TraceEntry("k", k, "-", $"min(1 + √(200/{dmm:R}), 2)", "CES 149 Eq. 6.2"),
+                        new TraceEntry("rho_l", rho, "-", $"min({As:R}/(1000·{dmm:R}), 0.02); anchorage beyond section not checked here", "CES 149 §6.2.2(1)"),
+                        new TraceEntry("v_Rd,c,1", v1, "MPa", "C_Rd,c·k·(100·ρl·fck)^(1/3)", "CES 149 Eq. 6.2a"),
+                        new TraceEntry("v_min", vmin, "MPa", "0.035·k^1.5·√fck", "CES 149 Eq. 6.3N"),
+                        new TraceEntry("V_Rd,c", VRd, "kN", "max(v_Rd,c,1, v_min)·b_w·d", "CES 149 Eq. 6.2a/b"),
+                    });
+                    cr = CheckResult.Evaluate(CheckId, Math.Abs(V), VRd);
+                    if (cr.Utilization.HasValue) trace.Add(new TraceEntry("U", cr.Utilization.Value.Value, "-", "|V_Ed|/V_Rd,c (unrounded)", "D1"));
+                }
+                list.Add(new CalculationRecord(cr, loads.LoadCaseId, loc, trace));
+            }
+            res.Sections = list;
+            res.Governing = Govern(list);
+            return res;
+        }
+
+        internal static CalculationRecord Govern(IReadOnlyList<CalculationRecord> list) =>
+            list.OrderBy(r => Rank(r.Result.Status)).ThenByDescending(r => r.Result.Utilization?.Value ?? -1).First();
+
+        private static int Rank(CheckStatus s) => s == CheckStatus.Blocked ? 0 : s == CheckStatus.Fail ? 1 : s == CheckStatus.NotVerified ? 2 : 3;
+    }
+
+    /// <summary>
+    /// Concentric footing punching without shear reinforcement, screening (CES 149 §6.4.4(2) Eq. 6.48–6.50;
+    /// FD-03 E05 §2–3, ETD-08). Interior rectangular loaded area at the base centroid; rounded control perimeters
+    /// u(a) = 2(cx+cy) + 2πa for 0 &lt; a ≤ 2d; relief ΔV(a) = ∫ structural net upward pressure over A(a);
+    /// v_Ed = (V_Ed − ΔV)/(u·d); v_Rd = max(C_Rd,c·k·(100ρ fck)^1/3, v_min)·2d/a with ρ = √(ρx·ρy) ≤ 0.02 and
+    /// d = (dx+dy)/2. The governing perimeter is found by a dense grid plus golden-section refinement (TOL-T09 target).
+    /// OUT OF SCOPE (returned BLOCKED): eccentric loading (non-zero moments), loaded area off the centroid,
+    /// perimeters reaching a free edge, overlapping perimeters, punching reinforcement.
+    /// The loaded-face check (Eq. 6.53) is reported separately and BLOCKED pending PD-1.
+    /// </summary>
+    public static class ConcentricPunching
+    {
+        public const string CheckId = "RC06-PUNCHING-FOOTING";
+        public const string FaceCheckId = "RC07-PUNCHING-FACE";
+        public const int GridPoints = 4000;
+
+        public sealed class Result
+        {
+            public CalculationRecord Punching { get; internal set; } = null!;
+            public CalculationRecord Face { get; internal set; } = null!;
+            /// <summary>Utilization at sampled perimeters (a in m): a = d/4, d/2, d, 3d/2, 2d and the governing a.</summary>
+            public IReadOnlyList<(double A, double U)> Samples { get; internal set; } = Array.Empty<(double, double)>();
+        }
+
+        public static Result Evaluate(LoadAccountingResult loads, ColumnFootprint col, SlabReinforcement reo, Stress fck, CodeProfile profile)
+        {
+            if (loads == null || col == null || reo == null || profile == null) throw new ArgumentNullException();
+            var res = new Result();
+            string lc = loads.LoadCaseId;
+            CalculationRecord Blocked(string id, string why) =>
+                new CalculationRecord(CheckResult.Evaluate(id, null, null, blockedReason: why), lc, "n/a", Array.Empty<TraceEntry>());
+
+            string? scope = ScopeBlock(loads, col, reo);
+            if (scope != null)
+            {
+                res.Punching = Blocked(CheckId, scope);
+                res.Face = Blocked(FaceCheckId, scope);
+                return res;
+            }
+
+            double cx = col.Cx.Metre, cy = col.Cy.Metre, d = (reo.DX.Metre + reo.DY.Metre) / 2, dmm = d * 1000;
+            double N = loads.Contributions.First(c => c.Name == "Structural action (vertical)").DesignKN; // design vertical of the loaded area (kN, down +)
+            double pEff = loads.Contact!.CoefA;
+            double stemA = loads.Stem == null ? 0 : loads.Stem.Cx.Metre * loads.Stem.Cy.Metre;
+            double uniformUp = pEff + loads.BaseWaterPressure - loads.SlabDownwardPressure;
+            double wOut = loads.BackfillDownwardPressure + loads.SurchargeDownwardPressure;
+            double Ar(double a) => cx * cy + 2 * (cx + cy) * a + Math.PI * a * a;
+            double Up(double a) => 2 * (cx + cy) + 2 * Math.PI * a;
+            double Relief(double a) => uniformUp * Ar(a) - wOut * (Ar(a) - stemA);
+
+            // ---------- face (Eq. 6.53): demand reported; resistance BLOCKED (PD-1)
+            double u0 = 2 * (cx + cy);
+            double vEd0 = N / (u0 * d) / 1000;
+            var faceTrace = new List<TraceEntry>
+            {
+                new TraceEntry("u0", u0, "m", "2(cx + cy) (interior loaded area)", "CES 149 §6.4.5(3)"),
+                new TraceEntry("v_Ed,0", vEd0, "MPa", "V_Ed/(u0·d), β = 1 (concentric), no relief", "CES 149 Eq. 6.53"),
+            };
+            Params.TryGet(profile, Params.Def(FaceCheckId).RequiredParameterIds, out _, out var faceBlocked);
+            res.Face = new CalculationRecord(CheckResult.Evaluate(FaceCheckId, vEd0, null,
+                blockedReason: (faceBlocked ?? "v_Rd,max coefficient unresolved") + " Face-crushing acceptance BLOCKED pending PD-1 (0.4 vs 0.5)."),
+                lc, "loaded face (u0)", faceTrace);
+
+            // ---------- control perimeters 0 < a ≤ 2d
+            var def = Params.Def(CheckId);
+            if (!Params.TryGet(profile, def.RequiredParameterIds, out var p, out var blocked))
+            {
+                res.Punching = Blocked(CheckId, blocked!);
+                return res;
+            }
+            double gc = p["P03"], crdc = p["P09a"] / gc;
+            double rhoX = reo.AsX / (1000 * reo.DX.Millimetre), rhoY = reo.AsY / (1000 * reo.DY.Millimetre);
+            double rho = Math.Min(Math.Sqrt(rhoX * rhoY), 0.02);
+            double k = Math.Min(1 + Math.Sqrt(200 / dmm), 2.0);
+            double fckv = fck.Megapascal;
+            double base1 = crdc * k * Math.Pow(100 * rho * fckv, 1.0 / 3.0);
+            double vmin = 0.035 * Math.Pow(k, 1.5) * Math.Sqrt(fckv);
+            double vBase = Math.Max(base1, vmin);
+
+            double VEdRed(double a) => N - Relief(a);
+            double vEd(double a) => VEdRed(a) / (Up(a) * d) / 1000;
+            double vRd(double a) => vBase * 2 * d / a;
+            double U(double a) => vEd(a) / vRd(a);
+
+            double aMax = 2 * d, best = aMax / GridPoints, bestU = double.NegativeInfinity;
+            for (int i = 1; i <= GridPoints; i++)
+            {
+                double a = aMax * i / GridPoints, ui = U(a);
+                if (ui > bestU) { bestU = ui; best = a; }
+            }
+            double lo = Math.Max(aMax / GridPoints * 1e-6, best - aMax / GridPoints), hi = Math.Min(aMax, best + aMax / GridPoints);
+            double g = (Math.Sqrt(5) - 1) / 2;
+            for (int it = 0; it < 200; it++)
+            {
+                double x1 = hi - g * (hi - lo), x2 = lo + g * (hi - lo);
+                if (U(x1) > U(x2)) hi = x2; else lo = x1;
+            }
+            double aStar = (lo + hi) / 2;
+            if (U(best) > U(aStar)) aStar = best;   // grid endpoint maximum (e.g. at a = 2d)
+
+            res.Samples = new[] { d / 4, d / 2, d, 1.5 * d, 2 * d, aStar }.Select(a => (a, U(a))).ToArray();
+            var trace = new List<TraceEntry>
+            {
+                new TraceEntry("V_Ed", N, "kN", "design vertical action of the loaded area", "imported combination"),
+                new TraceEntry("d", dmm, "mm", $"(dx + dy)/2 = ({reo.DX.Millimetre:R} + {reo.DY.Millimetre:R})/2", "CES 149 §6.4.2 / Eq. 6.38"),
+                new TraceEntry("rho_x", rhoX, "-", $"{reo.AsX:R}/(1000·{reo.DX.Millimetre:R})", "uniform bottom bars (width averaging c + 3d each side is uniform)"),
+                new TraceEntry("rho_y", rhoY, "-", $"{reo.AsY:R}/(1000·{reo.DY.Millimetre:R})", "CES 149 §6.4.4(1)"),
+                new TraceEntry("rho_l", rho, "-", "min(√(ρx·ρy), 0.02)", "CES 149 §6.4.4(1)"),
+                new TraceEntry("k", k, "-", $"min(1 + √(200/{dmm:R}), 2)", "CES 149 §6.4.4(1)"),
+                new TraceEntry("C_Rd,c", crdc, "-", $"{p["P09a"]:R}/γc (P09a, P03)", "CES 149 §6.4.4(1) Note"),
+                new TraceEntry("v_Rd,c,base", base1, "MPa", "C_Rd,c·k·(100·ρl·fck)^(1/3)", "CES 149 Eq. 6.50"),
+                new TraceEntry("v_min", vmin, "MPa", "0.035·k^1.5·√fck", "CES 149 Eq. 6.3N"),
+                new TraceEntry("q_struct", uniformUp - wOut, "kPa", "structural net upward pressure outside the stem (p_eff + u − w_down)", "FD-03 E05 §2"),
+                new TraceEntry("a*", aStar, "m", $"governing offset, grid {GridPoints} + golden refinement over (0, 2d]", "FD-03 E05 §7"),
+                new TraceEntry("u(a*)", Up(aStar), "m", "2(cx + cy) + 2πa", "CES 149 §6.4.2"),
+                new TraceEntry("A(a*)", Ar(aStar), "m²", "cx·cy + 2(cx + cy)a + πa²", "FD-03 E05 §2"),
+                new TraceEntry("dV_Ed(a*)", Relief(aStar), "kN", "∫ structural net upward pressure over A(a*)", "CES 149 Eq. 6.48"),
+                new TraceEntry("V_Ed,red(a*)", VEdRed(aStar), "kN", "V_Ed − ΔV_Ed", "CES 149 Eq. 6.48"),
+                new TraceEntry("v_Ed(a*)", vEd(aStar), "MPa", "V_Ed,red/(u·d)", "CES 149 Eq. 6.49"),
+                new TraceEntry("v_Rd(a*)", vRd(aStar), "MPa", "max(v_Rd,c,base, v_min)·2d/a", "CES 149 Eq. 6.50"),
+            };
+            var cr = CheckResult.Evaluate(CheckId, Math.Max(0, vEd(aStar)), vRd(aStar));
+            if (cr.Utilization.HasValue) trace.Add(new TraceEntry("U", cr.Utilization.Value.Value, "-", "v_Ed/v_Rd at a* (unrounded)", "D1"));
+            res.Punching = new CalculationRecord(cr, lc, $"control perimeter a = {aStar:R} m from loaded face", trace);
+            return res;
+        }
+
+        /// <summary>Utilization at one perimeter offset a (m), for fixture checks such as V08.</summary>
+        public static double UtilizationAt(double aM, double cx, double cy, double dM, double rho, double fckMPa, double nKN, double qStruct, double gammaC, double cRdcNumerator)
+        {
+            double dmm = dM * 1000, k = Math.Min(1 + Math.Sqrt(200 / dmm), 2.0);
+            double vBase = Math.Max(cRdcNumerator / gammaC * k * Math.Pow(100 * Math.Min(rho, 0.02) * fckMPa, 1.0 / 3.0), 0.035 * Math.Pow(k, 1.5) * Math.Sqrt(fckMPa));
+            double A = cx * cy + 2 * (cx + cy) * aM + Math.PI * aM * aM, u = 2 * (cx + cy) + 2 * Math.PI * aM;
+            double vEd = (nKN - qStruct * A) / (u * dM) / 1000;
+            return vEd / (vBase * 2 * dM / aM);
+        }
+
+        private static string? ScopeBlock(LoadAccountingResult loads, ColumnFootprint col, SlabReinforcement reo)
+        {
+            if (!loads.IsValid || loads.Contact == null || !loads.Contact.IsMathematicallyValid)
+                return "Load accounting / contact not valid: " + loads.Detail;
+            bool Zero(Moment m) => ToleranceRegistry.Compare("TOL-T01", m, Moment.KilonewtonMetres(0)).Outcome == ComparisonOutcome.Within;
+            bool ZeroLen(Length l) => ToleranceRegistry.Compare("TOL-T01", l, Length.Metres(0)).Outcome == ComparisonOutcome.Within;
+            if (!Zero(loads.ContactInput!.Qx) || !Zero(loads.ContactInput.Qy))
+                return "Eccentric loading (non-zero first moments at the base): eccentric punching (Eq. 6.51) is outside this concentric screening.";
+            if (!ZeroLen(col.X0) || !ZeroLen(col.Y0))
+                return "Loaded area is not at the base centroid: outside concentric screening.";
+            if (!(reo.DX.Metre > 0) || !(reo.DY.Metre > 0) || !(reo.AsX > 0) || !(reo.AsY > 0))
+                return "Effective depths and reinforcement areas must be positive.";
+            double d = (reo.DX.Metre + reo.DY.Metre) / 2;
+            if (col.Cx.Metre / 2 + 2 * d > loads.L.Metre / 2 || col.Cy.Metre / 2 + 2 * d > loads.B.Metre / 2)
+                return "Control perimeters within 2d reach a free edge: unsupported edge condition (not in scope).";
+            if (loads.Stem != null && (loads.Stem.Cx.Metre > col.Cx.Metre || loads.Stem.Cy.Metre > col.Cy.Metre
+                || !ZeroLen(loads.Stem.X0) || !ZeroLen(loads.Stem.Y0)))
+                return "Stem footprint must be centred and within the loaded area for this screening.";
+            return null;
+        }
+    }
+}

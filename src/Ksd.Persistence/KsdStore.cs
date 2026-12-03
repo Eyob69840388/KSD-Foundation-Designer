@@ -58,6 +58,10 @@ namespace Ksd.Persistence
         public string ProvisionalParameters { get; set; } = "";
         /// <summary>Registry version that gated this result; null for legacy rows (no gate evidence).</summary>
         public string? DefinitionRegistryVersion { get; set; }
+        public string? LoadCaseId { get; set; }
+        public string? Location { get; set; }
+        /// <summary>Deterministic JSON of the calculation trace (intermediate values), when stored via AddCalculations.</summary>
+        public string? TraceJson { get; set; }
     }
 
     /// <summary>Compliance as recorded by gated check statuses; separate from revision approval.</summary>
@@ -198,9 +202,14 @@ CREATE TRIGGER input_history_no_replace BEFORE INSERT ON input_state_history
             new Migration(3, "gate evidence: definition registry version per result", @"
 ALTER TABLE check_result ADD COLUMN definition_registry_version TEXT;
 "),
+            new Migration(4, "calculation traceability: load case, location, trace", @"
+ALTER TABLE check_result ADD COLUMN load_case TEXT;
+ALTER TABLE check_result ADD COLUMN location TEXT;
+ALTER TABLE check_result ADD COLUMN trace_json TEXT;
+"),
         };
 
-        public const int CurrentSchemaVersion = 3;
+        public const int CurrentSchemaVersion = 4;
 
         /// <summary>
         /// Meaning of revision approval: the engineer has approved the revision RECORD (inputs, profile,
@@ -379,26 +388,48 @@ ALTER TABLE check_result ADD COLUMN definition_registry_version TEXT;
         /// </summary>
         public void AddResults(string revisionId, CodeProfile profile, IEnumerable<CheckResult> results)
         {
-            if (profile == null) throw new ArgumentNullException(nameof(profile));
             if (results == null) throw new ArgumentNullException(nameof(results));
+            Insert(revisionId, profile, results.Select(r => (r ?? throw new ArgumentNullException(nameof(results), "Null result."), (string?)null, (string?)null, (string?)null)));
+        }
+
+        /// <summary>
+        /// Stores calculation records (computed check + governing load case + governing location + full trace of
+        /// intermediate values) through the same registry gate and transaction as <see cref="AddResults"/>.
+        /// </summary>
+        public void AddCalculations(string revisionId, CodeProfile profile, IEnumerable<CalculationRecord> calculations)
+        {
+            if (calculations == null) throw new ArgumentNullException(nameof(calculations));
+            Insert(revisionId, profile, calculations.Select(c =>
+            {
+                if (c == null) throw new ArgumentNullException(nameof(calculations), "Null calculation.");
+                return (c.Result, (string?)c.LoadCaseId, (string?)c.Location, (string?)c.TraceJson());
+            }));
+        }
+
+        private void Insert(string revisionId, CodeProfile profile, IEnumerable<(CheckResult Result, string? LoadCase, string? Location, string? Trace)> items)
+        {
+            if (profile == null) throw new ArgumentNullException(nameof(profile));
+            var results = items.ToList();
             var rev = GetRevision(revisionId);
             if (!string.Equals(rev.ProfileHash, profile.Hash, StringComparison.Ordinal))
                 throw new InvalidOperationException($"Profile {profile.ProfileId} {profile.Version} ({profile.Hash}) is not the code profile of revision {revisionId} ({rev.ProfileHash}).");
-            var rows = results.Select(r =>
+            var rows = results.Select(x =>
             {
-                if (r == null) throw new ArgumentNullException(nameof(results), "Null result.");
+                var r = x.Result;
                 var g = ProfileGate.Apply(_registry, r, profile);
                 var clause = _registry.TryGet(r.CheckId, out var def) ? def.ClauseRef : "(no controlled definition)";
                 var required = def != null ? string.Join(",", def.RequiredParameterIds) : "";
-                return (Result: r, Gated: g, Clause: clause, Required: required);
+                return (Result: r, Gated: g, Clause: clause, Required: required, x.LoadCase, x.Location, x.Trace);
             }).ToList();
             using (var tx = _cn.BeginTransaction())
             {
-                foreach (var (res, g, clause, required) in rows)
+                foreach (var (res, g, clause, required, lc, loc, trace) in rows)
                 {
                     Exec("INSERT INTO check_result(revision_id, check_id, status, utilization, basis, reason, clause_ref, created_utc, " +
-                         "computed_status, required_parameters, unresolved_parameters, provisional_parameters, definition_registry_version) " +
-                         "VALUES ($r,$c,$s,$u,$b,$re,$cl,$t,$cs,$rq,$ur,$pv,$rv)", tx,
+                         "computed_status, required_parameters, unresolved_parameters, provisional_parameters, definition_registry_version, " +
+                         "load_case, location, trace_json) " +
+                         "VALUES ($r,$c,$s,$u,$b,$re,$cl,$t,$cs,$rq,$ur,$pv,$rv,$lc,$loc,$tr)", tx,
+                        ("$lc", (object?)lc ?? DBNull.Value), ("$loc", (object?)loc ?? DBNull.Value), ("$tr", (object?)trace ?? DBNull.Value),
                         ("$r", revisionId), ("$c", res.CheckId), ("$s", StatusText.Of(g.Status)),
                         ("$u", res.Utilization.HasValue ? (object)res.Utilization.Value.Value : DBNull.Value),
                         ("$b", res.Basis.ToString()), ("$re", g.Reason), ("$cl", clause), ("$t", Now()),
@@ -519,7 +550,7 @@ ALTER TABLE check_result ADD COLUMN definition_registry_version TEXT;
         public IReadOnlyList<StoredResult> GetResults(string revisionId)
         {
             var list = new List<StoredResult>();
-            using (var c = Cmd("SELECT id, revision_id, check_id, status, utilization, basis, reason, clause_ref, computed_status, required_parameters, unresolved_parameters, provisional_parameters, definition_registry_version FROM check_result WHERE revision_id=$r ORDER BY id"))
+            using (var c = Cmd("SELECT id, revision_id, check_id, status, utilization, basis, reason, clause_ref, computed_status, required_parameters, unresolved_parameters, provisional_parameters, definition_registry_version, load_case, location, trace_json FROM check_result WHERE revision_id=$r ORDER BY id"))
             {
                 c.Parameters.AddWithValue("$r", revisionId);
                 using (var r = c.ExecuteReader())
@@ -532,6 +563,9 @@ ALTER TABLE check_result ADD COLUMN definition_registry_version TEXT;
                             ComputedStatus = r.IsDBNull(8) ? null : r.GetString(8),
                             RequiredParameters = r.GetString(9), UnresolvedParameters = r.GetString(10), ProvisionalParameters = r.GetString(11),
                             DefinitionRegistryVersion = r.IsDBNull(12) ? null : r.GetString(12),
+                            LoadCaseId = r.IsDBNull(13) ? null : r.GetString(13),
+                            Location = r.IsDBNull(14) ? null : r.GetString(14),
+                            TraceJson = r.IsDBNull(15) ? null : r.GetString(15),
                         });
             }
             return list;

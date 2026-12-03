@@ -1,0 +1,196 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="6c4c1a4b-e0ab-462d-85eb-438ae921d431" name="@vm 2026-12-03 06:50:57" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-03T06:50:57.0830987+00:00" queuing="2026-12-03T06:50:57.0830988+00:00" start="2026-12-03T06:50:56.0090447+00:00" finish="2026-12-03T06:50:57.4728048+00:00" />
+  <TestSettings name="default" id="0543a0ad-3743-4faa-a3ad-3e4f98c6f381">
+    <Deployment runDeploymentRoot="_vm_2026-12-03_06_50_57" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="9ccecbf2-cddd-4374-9c4f-0fc527a43842" testId="5222302b-99e5-ba2d-7ba4-7ed10c41805d" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Insert_or_replace_cannot_bypass_immutability" computerName="vm" duration="00:00:00.0287724" startTime="2026-12-03T06:50:56.9579720+00:00" endTime="2026-12-03T06:50:56.9579721+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9ccecbf2-cddd-4374-9c4f-0fc527a43842" />
+    <UnitTestResult executionId="d548d29c-527f-40a6-b0b5-5241a4fa2d42" testId="41f8c18f-673c-69e7-dc2e-ace33deeeff8" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Legacy_result_without_gate_evidence_prevents_compliance_and_is_not_upgraded" computerName="vm" duration="00:00:00.0346647" startTime="2026-12-03T06:50:57.0413838+00:00" endTime="2026-12-03T06:50:57.0413839+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d548d29c-527f-40a6-b0b5-5241a4fa2d42" />
+    <UnitTestResult executionId="71206ac9-db95-4a3b-ac75-60c1053cae75" testId="d18b2c43-9687-0f9b-35f9-15ab4830ab6d" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Version_1_database_upgrades_to_version_2" computerName="vm" duration="00:00:00.0141000" startTime="2026-12-03T06:50:56.8784861+00:00" endTime="2026-12-03T06:50:56.8784863+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="71206ac9-db95-4a3b-ac75-60c1053cae75" />
+    <UnitTestResult executionId="9ed787b0-8760-4e3d-b7b9-5cff9f2c3bb2" testId="6ccf5f82-6745-945a-bbb0-b57c733dc0d9" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Transaction_failure_rolls_back_all_rows" computerName="vm" duration="00:00:00.0203081" startTime="2026-12-03T06:50:56.8642512+00:00" endTime="2026-12-03T06:50:56.8642513+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9ed787b0-8760-4e3d-b7b9-5cff9f2c3bb2" />
+    <UnitTestResult executionId="6ff29548-f342-48d8-9381-a0dd27f78461" testId="f78ef178-1b88-cb3c-22fd-51b8872518d7" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Data_survives_reopen" computerName="vm" duration="00:00:00.0192058" startTime="2026-12-03T06:50:57.3937104+00:00" endTime="2026-12-03T06:50:57.3937105+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6ff29548-f342-48d8-9381-a0dd27f78461" />
+    <UnitTestResult executionId="4149beab-5254-4780-932c-f2b1803b2e05" testId="25960f00-90f4-f6eb-3ab8-05993a59b889" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Snapshots_are_content_addressed_and_changes_are_detected" computerName="vm" duration="00:00:00.0111774" startTime="2026-12-03T06:50:57.2976829+00:00" endTime="2026-12-03T06:50:57.2976830+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4149beab-5254-4780-932c-f2b1803b2e05" />
+    <UnitTestResult executionId="d39e0067-053b-4f87-b37e-a2daebcd9779" testId="b3220a23-577d-fd06-5734-5d4d2bc92f38" testName="Ksd.Persistence.Tests.PersistenceDependencyTests.Persistence_references_no_etabs_csi_or_ui_assemblies" computerName="vm" duration="00:00:00.0075449" startTime="2026-12-03T06:50:56.7204196+00:00" endTime="2026-12-03T06:50:56.7204380+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d39e0067-053b-4f87-b37e-a2daebcd9779" />
+    <UnitTestResult executionId="484c30c6-6201-4abd-8367-3849afebd978" testId="359c1fa1-f436-c8bd-b2f8-a15602f6d3ce" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Draft_revision_permits_only_the_approval_transition" computerName="vm" duration="00:00:00.0153267" startTime="2026-12-03T06:50:57.2849712+00:00" endTime="2026-12-03T06:50:57.2849714+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="484c30c6-6201-4abd-8367-3849afebd978" />
+    <UnitTestResult executionId="af691967-660a-4bd1-9e56-4af60a4305d1" testId="8f4ebe52-3d67-844d-3741-069d9dc35a14" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Snapshots_and_profiles_are_immutable_at_database_level" computerName="vm" duration="00:00:00.0209129" startTime="2026-12-03T06:50:57.0913391+00:00" endTime="2026-12-03T06:50:57.0913392+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="af691967-660a-4bd1-9e56-4af60a4305d1" />
+    <UnitTestResult executionId="284a72ff-9173-4c74-a60c-679bb8147626" testId="37fec678-50a1-9224-e092-90c3d302d548" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Referential_integrity_is_enforced" computerName="vm" duration="00:00:00.0257043" startTime="2026-12-03T06:50:57.2135117+00:00" endTime="2026-12-03T06:50:57.2135118+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="284a72ff-9173-4c74-a60c-679bb8147626" />
+    <UnitTestResult executionId="bf8724c8-3dbf-4c00-ba98-bc23a7079c80" testId="e756be3d-7889-2ed2-c103-f6c89e888a58" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Database_newer_than_build_is_rejected" computerName="vm" duration="00:00:00.0092871" startTime="2026-12-03T06:50:57.3277771+00:00" endTime="2026-12-03T06:50:57.3277772+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bf8724c8-3dbf-4c00-ba98-bc23a7079c80" />
+    <UnitTestResult executionId="7a483a99-a778-447a-9e1c-686d5787852b" testId="2e3bed17-db3a-dcbd-80be-8119ddffdd69" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Revision_workflow_and_traceability" computerName="vm" duration="00:00:00.0206611" startTime="2026-12-03T06:50:57.3184062+00:00" endTime="2026-12-03T06:50:57.3184064+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7a483a99-a778-447a-9e1c-686d5787852b" />
+    <UnitTestResult executionId="208d3d8b-fe7a-4b84-ad6d-4d051ecee1ce" testId="1bd77714-bc53-6263-9bfd-78900c334cc0" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Missing_mandatory_check_prevents_compliance" computerName="vm" duration="00:00:00.0198899" startTime="2026-12-03T06:50:57.2693783+00:00" endTime="2026-12-03T06:50:57.2693784+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="208d3d8b-fe7a-4b84-ad6d-4d051ecee1ce" />
+    <UnitTestResult executionId="00382ff4-ed70-428c-b59f-49a8cfc5648b" testId="53e83ab0-2571-04f4-4ddd-9f2f38301234" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Altered_applied_migration_is_detected" computerName="vm" duration="00:00:00.0123220" startTime="2026-12-03T06:50:57.1679590+00:00" endTime="2026-12-03T06:50:57.1679590+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="00382ff4-ed70-428c-b59f-49a8cfc5648b" />
+    <UnitTestResult executionId="9d180691-12d9-4d50-975b-8f72232d3560" testId="f9545834-5b1c-1b33-25e9-d0cc4189a1c8" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Unknown_check_is_stored_blocked_and_wrong_profile_is_rejected" computerName="vm" duration="00:00:00.1363806" startTime="2026-12-03T06:50:56.8436727+00:00" endTime="2026-12-03T06:50:56.8436729+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9d180691-12d9-4d50-975b-8f72232d3560" />
+    <UnitTestResult executionId="ac7ab326-5e74-47ab-ae99-f8bd8fe60663" testId="b1a85a58-c13f-3090-4283-8ea3e671f7c7" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Calculations_are_stored_gated_with_load_case_location_and_trace" computerName="vm" duration="00:00:00.0335066" startTime="2026-12-03T06:50:57.0702003+00:00" endTime="2026-12-03T06:50:57.0702004+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ac7ab326-5e74-47ab-ae99-f8bd8fe60663" />
+    <UnitTestResult executionId="32706d6b-1ebf-4d15-98b5-5cf7c879d6b5" testId="69c750d4-ec84-9d16-073f-5a1e423db170" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Failing_migration_rolls_back_completely" computerName="vm" duration="00:00:00.0356804" startTime="2026-12-03T06:50:57.2492322+00:00" endTime="2026-12-03T06:50:57.2492323+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="32706d6b-1ebf-4d15-98b5-5cf7c879d6b5" />
+    <UnitTestResult executionId="7214fece-b58a-45d3-b2b5-09a7097358cd" testId="8421a755-b7b9-f51b-83f4-64bad58f1d7f" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Approved_revisions_and_results_are_immutable_and_history_is_preserved" computerName="vm" duration="00:00:00.0306166" startTime="2026-12-03T06:50:57.1553883+00:00" endTime="2026-12-03T06:50:57.1553885+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7214fece-b58a-45d3-b2b5-09a7097358cd" />
+    <UnitTestResult executionId="339cc6b1-99ce-4303-8514-4e6f2547b9fd" testId="c5b0c19c-69ea-a8a2-25b3-fdea99bb37f0" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Compliance_requires_at_least_one_result" computerName="vm" duration="00:00:00.0219201" startTime="2026-12-03T06:50:57.0016694+00:00" endTime="2026-12-03T06:50:57.0016695+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="339cc6b1-99ce-4303-8514-4e6f2547b9fd" />
+    <UnitTestResult executionId="7252fa58-a2e4-46df-a32e-ed9b3d0a7f21" testId="4aef4cc2-5352-d992-1a6e-d0b4ccbf3f2d" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Approval_does_not_imply_engineering_compliance" computerName="vm" duration="00:00:00.0192608" startTime="2026-12-03T06:50:57.1874230+00:00" endTime="2026-12-03T06:50:57.1874232+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7252fa58-a2e4-46df-a32e-ed9b3d0a7f21" />
+    <UnitTestResult executionId="101ce693-bec0-4eb2-867e-e9e8ccfbcad9" testId="5fba3654-57d1-4f97-c1bb-d036dfd0679a" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Persisted_results_pass_through_the_profile_gate_using_definition_requirements" computerName="vm" duration="00:00:00.0209879" startTime="2026-12-03T06:50:57.3743063+00:00" endTime="2026-12-03T06:50:57.3743064+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="101ce693-bec0-4eb2-867e-e9e8ccfbcad9" />
+    <UnitTestResult executionId="2ffba0f0-276d-414c-b51a-682a39e8a500" testId="ddb132cd-bccb-d3f9-a1d7-07f5893c82b4" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Snapshot_corruption_is_detected_on_read" computerName="vm" duration="00:00:00.0227578" startTime="2026-12-03T06:50:56.9289732+00:00" endTime="2026-12-03T06:50:56.9289733+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2ffba0f0-276d-414c-b51a-682a39e8a500" />
+    <UnitTestResult executionId="04904934-0b99-49ed-ab65-680bb977c2a3" testId="bea3e35f-6a76-9669-4af7-ae679fa3ad21" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Unknown_check_or_changed_requirements_prevent_compliance" computerName="vm" duration="00:00:00.0251870" startTime="2026-12-03T06:50:57.3530793+00:00" endTime="2026-12-03T06:50:57.3530794+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="04904934-0b99-49ed-ab65-680bb977c2a3" />
+    <UnitTestResult executionId="9846ac09-2227-4274-a938-1fb57e84bfac" testId="a63c690b-7e0f-9ebc-53f9-0dad46f719ba" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Raw_sql_is_not_part_of_the_production_api" computerName="vm" duration="00:00:00.0012594" startTime="2026-12-03T06:50:57.2863381+00:00" endTime="2026-12-03T06:50:57.2863382+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9846ac09-2227-4274-a938-1fb57e84bfac" />
+    <UnitTestResult executionId="828d4fad-fdeb-43bb-97ba-dcd3d2bdc434" testId="0cd3d025-9312-311f-05c2-4dc5ab91f6e3" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Controlled_registry_defines_no_mandatory_set_yet_so_compliance_is_not_verified" computerName="vm" duration="00:00:00.0273062" startTime="2026-12-03T06:50:56.9059756+00:00" endTime="2026-12-03T06:50:56.9059757+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="828d4fad-fdeb-43bb-97ba-dcd3d2bdc434" />
+    <UnitTestResult executionId="38912f27-fe85-4166-9a71-4532e9714e8f" testId="6220906a-687a-b596-5e15-e76679dd8aee" testName="Ksd.Persistence.Tests.D7_PersistenceTests.All_passing_results_are_not_compliance_without_a_defined_mandatory_set" computerName="vm" duration="00:00:00.0213645" startTime="2026-12-03T06:50:56.9795573+00:00" endTime="2026-12-03T06:50:56.9795573+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="38912f27-fe85-4166-9a71-4532e9714e8f" />
+    <UnitTestResult executionId="9ee7cc92-4315-4829-941f-294d1bc3a96d" testId="48fb1cc6-0f3d-538d-c6e9-d01ceb350766" testName="Ksd.Persistence.Tests.D7_PersistenceTests.Fresh_database_is_migrated_to_current_version_and_reopen_is_idempotent" computerName="vm" duration="00:00:00.0136977" startTime="2026-12-03T06:50:57.1245577+00:00" endTime="2026-12-03T06:50:57.1245578+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9ee7cc92-4315-4829-941f-294d1bc3a96d" />
+    <UnitTestResult executionId="d2f61fbd-48b2-46b9-9288-764141bd0d08" testId="fc19ed11-7c39-a49d-953b-3586d37cfb9e" testName="Ksd.Persistence.Tests.D7_PersistenceTests.A_B_A_sequence_tracks_the_current_input_and_keeps_deduplication" computerName="vm" duration="00:00:00.0190711" startTime="2026-12-03T06:50:57.1106065+00:00" endTime="2026-12-03T06:50:57.1106067+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d2f61fbd-48b2-46b9-9288-764141bd0d08" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Altered_applied_migration_is_detected" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="53e83ab0-2571-04f4-4ddd-9f2f38301234">
+      <Execution id="00382ff4-ed70-428c-b59f-49a8cfc5648b" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Altered_applied_migration_is_detected" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Controlled_registry_defines_no_mandatory_set_yet_so_compliance_is_not_verified" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="0cd3d025-9312-311f-05c2-4dc5ab91f6e3">
+      <Execution id="828d4fad-fdeb-43bb-97ba-dcd3d2bdc434" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Controlled_registry_defines_no_mandatory_set_yet_so_compliance_is_not_verified" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Legacy_result_without_gate_evidence_prevents_compliance_and_is_not_upgraded" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="41f8c18f-673c-69e7-dc2e-ace33deeeff8">
+      <Execution id="d548d29c-527f-40a6-b0b5-5241a4fa2d42" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Legacy_result_without_gate_evidence_prevents_compliance_and_is_not_upgraded" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Raw_sql_is_not_part_of_the_production_api" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="a63c690b-7e0f-9ebc-53f9-0dad46f719ba">
+      <Execution id="9846ac09-2227-4274-a938-1fb57e84bfac" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Raw_sql_is_not_part_of_the_production_api" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Compliance_requires_at_least_one_result" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="c5b0c19c-69ea-a8a2-25b3-fdea99bb37f0">
+      <Execution id="339cc6b1-99ce-4303-8514-4e6f2547b9fd" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Compliance_requires_at_least_one_result" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Snapshot_corruption_is_detected_on_read" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="ddb132cd-bccb-d3f9-a1d7-07f5893c82b4">
+      <Execution id="2ffba0f0-276d-414c-b51a-682a39e8a500" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Snapshot_corruption_is_detected_on_read" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Approved_revisions_and_results_are_immutable_and_history_is_preserved" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="8421a755-b7b9-f51b-83f4-64bad58f1d7f">
+      <Execution id="7214fece-b58a-45d3-b2b5-09a7097358cd" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Approved_revisions_and_results_are_immutable_and_history_is_preserved" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Transaction_failure_rolls_back_all_rows" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="6ccf5f82-6745-945a-bbb0-b57c733dc0d9">
+      <Execution id="9ed787b0-8760-4e3d-b7b9-5cff9f2c3bb2" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Transaction_failure_rolls_back_all_rows" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Fresh_database_is_migrated_to_current_version_and_reopen_is_idempotent" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="48fb1cc6-0f3d-538d-c6e9-d01ceb350766">
+      <Execution id="9ee7cc92-4315-4829-941f-294d1bc3a96d" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Fresh_database_is_migrated_to_current_version_and_reopen_is_idempotent" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Approval_does_not_imply_engineering_compliance" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="4aef4cc2-5352-d992-1a6e-d0b4ccbf3f2d">
+      <Execution id="7252fa58-a2e4-46df-a32e-ed9b3d0a7f21" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Approval_does_not_imply_engineering_compliance" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Missing_mandatory_check_prevents_compliance" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="1bd77714-bc53-6263-9bfd-78900c334cc0">
+      <Execution id="208d3d8b-fe7a-4b84-ad6d-4d051ecee1ce" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Missing_mandatory_check_prevents_compliance" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Snapshots_and_profiles_are_immutable_at_database_level" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="8f4ebe52-3d67-844d-3741-069d9dc35a14">
+      <Execution id="af691967-660a-4bd1-9e56-4af60a4305d1" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Snapshots_and_profiles_are_immutable_at_database_level" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Calculations_are_stored_gated_with_load_case_location_and_trace" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="b1a85a58-c13f-3090-4283-8ea3e671f7c7">
+      <Execution id="ac7ab326-5e74-47ab-ae99-f8bd8fe60663" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Calculations_are_stored_gated_with_load_case_location_and_trace" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Database_newer_than_build_is_rejected" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="e756be3d-7889-2ed2-c103-f6c89e888a58">
+      <Execution id="bf8724c8-3dbf-4c00-ba98-bc23a7079c80" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Database_newer_than_build_is_rejected" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Insert_or_replace_cannot_bypass_immutability" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="5222302b-99e5-ba2d-7ba4-7ed10c41805d">
+      <Execution id="9ccecbf2-cddd-4374-9c4f-0fc527a43842" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Insert_or_replace_cannot_bypass_immutability" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Version_1_database_upgrades_to_version_2" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="d18b2c43-9687-0f9b-35f9-15ab4830ab6d">
+      <Execution id="71206ac9-db95-4a3b-ac75-60c1053cae75" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Version_1_database_upgrades_to_version_2" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Unknown_check_or_changed_requirements_prevent_compliance" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="bea3e35f-6a76-9669-4af7-ae679fa3ad21">
+      <Execution id="04904934-0b99-49ed-ab65-680bb977c2a3" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Unknown_check_or_changed_requirements_prevent_compliance" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Revision_workflow_and_traceability" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="2e3bed17-db3a-dcbd-80be-8119ddffdd69">
+      <Execution id="7a483a99-a778-447a-9e1c-686d5787852b" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Revision_workflow_and_traceability" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.All_passing_results_are_not_compliance_without_a_defined_mandatory_set" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="6220906a-687a-b596-5e15-e76679dd8aee">
+      <Execution id="38912f27-fe85-4166-9a71-4532e9714e8f" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="All_passing_results_are_not_compliance_without_a_defined_mandatory_set" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Unknown_check_is_stored_blocked_and_wrong_profile_is_rejected" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="f9545834-5b1c-1b33-25e9-d0cc4189a1c8">
+      <Execution id="9d180691-12d9-4d50-975b-8f72232d3560" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Unknown_check_is_stored_blocked_and_wrong_profile_is_rejected" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Persisted_results_pass_through_the_profile_gate_using_definition_requirements" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="5fba3654-57d1-4f97-c1bb-d036dfd0679a">
+      <Execution id="101ce693-bec0-4eb2-867e-e9e8ccfbcad9" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Persisted_results_pass_through_the_profile_gate_using_definition_requirements" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Data_survives_reopen" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="f78ef178-1b88-cb3c-22fd-51b8872518d7">
+      <Execution id="6ff29548-f342-48d8-9381-a0dd27f78461" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Data_survives_reopen" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Snapshots_are_content_addressed_and_changes_are_detected" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="25960f00-90f4-f6eb-3ab8-05993a59b889">
+      <Execution id="4149beab-5254-4780-932c-f2b1803b2e05" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Snapshots_are_content_addressed_and_changes_are_detected" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.PersistenceDependencyTests.Persistence_references_no_etabs_csi_or_ui_assemblies" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="b3220a23-577d-fd06-5734-5d4d2bc92f38">
+      <Execution id="d39e0067-053b-4f87-b37e-a2daebcd9779" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.PersistenceDependencyTests" name="Persistence_references_no_etabs_csi_or_ui_assemblies" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Failing_migration_rolls_back_completely" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="69c750d4-ec84-9d16-073f-5a1e423db170">
+      <Execution id="32706d6b-1ebf-4d15-98b5-5cf7c879d6b5" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Failing_migration_rolls_back_completely" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.A_B_A_sequence_tracks_the_current_input_and_keeps_deduplication" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="fc19ed11-7c39-a49d-953b-3586d37cfb9e">
+      <Execution id="d2f61fbd-48b2-46b9-9288-764141bd0d08" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="A_B_A_sequence_tracks_the_current_input_and_keeps_deduplication" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Referential_integrity_is_enforced" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="37fec678-50a1-9224-e092-90c3d302d548">
+      <Execution id="284a72ff-9173-4c74-a60c-679bb8147626" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Referential_integrity_is_enforced" />
+    </UnitTest>
+    <UnitTest name="Ksd.Persistence.Tests.D7_PersistenceTests.Draft_revision_permits_only_the_approval_transition" storage="<repo>/tests/ksd.persistence.tests/bin/release/net8.0/ksd.persistence.tests.dll" id="359c1fa1-f436-c8bd-b2f8-a15602f6d3ce">
+      <Execution id="484c30c6-6201-4abd-8367-3849afebd978" />
+      <TestMethod codeBase="<repo>/tests/Ksd.Persistence.Tests/bin/Release/net8.0/Ksd.Persistence.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Ksd.Persistence.Tests.D7_PersistenceTests" name="Draft_revision_permits_only_the_approval_transition" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="5222302b-99e5-ba2d-7ba4-7ed10c41805d" executionId="9ccecbf2-cddd-4374-9c4f-0fc527a43842" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="41f8c18f-673c-69e7-dc2e-ace33deeeff8" executionId="d548d29c-527f-40a6-b0b5-5241a4fa2d42" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d18b2c43-9687-0f9b-35f9-15ab4830ab6d" executionId="71206ac9-db95-4a3b-ac75-60c1053cae75" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6ccf5f82-6745-945a-bbb0-b57c733dc0d9" executionId="9ed787b0-8760-4e3d-b7b9-5cff9f2c3bb2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f78ef178-1b88-cb3c-22fd-51b8872518d7" executionId="6ff29548-f342-48d8-9381-a0dd27f78461" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="25960f00-90f4-f6eb-3ab8-05993a59b889" executionId="4149beab-5254-4780-932c-f2b1803b2e05" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b3220a23-577d-fd06-5734-5d4d2bc92f38" executionId="d39e0067-053b-4f87-b37e-a2daebcd9779" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="359c1fa1-f436-c8bd-b2f8-a15602f6d3ce" executionId="484c30c6-6201-4abd-8367-3849afebd978" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8f4ebe52-3d67-844d-3741-069d9dc35a14" executionId="af691967-660a-4bd1-9e56-4af60a4305d1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="37fec678-50a1-9224-e092-90c3d302d548" executionId="284a72ff-9173-4c74-a60c-679bb8147626" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e756be3d-7889-2ed2-c103-f6c89e888a58" executionId="bf8724c8-3dbf-4c00-ba98-bc23a7079c80" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2e3bed17-db3a-dcbd-80be-8119ddffdd69" executionId="7a483a99-a778-447a-9e1c-686d5787852b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1bd77714-bc53-6263-9bfd-78900c334cc0" executionId="208d3d8b-fe7a-4b84-ad6d-4d051ecee1ce" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="53e83ab0-2571-04f4-4ddd-9f2f38301234" executionId="00382ff4-ed70-428c-b59f-49a8cfc5648b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f9545834-5b1c-1b33-25e9-d0cc4189a1c8" executionId="9d180691-12d9-4d50-975b-8f72232d3560" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b1a85a58-c13f-3090-4283-8ea3e671f7c7" executionId="ac7ab326-5e74-47ab-ae99-f8bd8fe60663" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="69c750d4-ec84-9d16-073f-5a1e423db170" executionId="32706d6b-1ebf-4d15-98b5-5cf7c879d6b5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8421a755-b7b9-f51b-83f4-64bad58f1d7f" executionId="7214fece-b58a-45d3-b2b5-09a7097358cd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c5b0c19c-69ea-a8a2-25b3-fdea99bb37f0" executionId="339cc6b1-99ce-4303-8514-4e6f2547b9fd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4aef4cc2-5352-d992-1a6e-d0b4ccbf3f2d" executionId="7252fa58-a2e4-46df-a32e-ed9b3d0a7f21" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5fba3654-57d1-4f97-c1bb-d036dfd0679a" executionId="101ce693-bec0-4eb2-867e-e9e8ccfbcad9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ddb132cd-bccb-d3f9-a1d7-07f5893c82b4" executionId="2ffba0f0-276d-414c-b51a-682a39e8a500" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bea3e35f-6a76-9669-4af7-ae679fa3ad21" executionId="04904934-0b99-49ed-ab65-680bb977c2a3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a63c690b-7e0f-9ebc-53f9-0dad46f719ba" executionId="9846ac09-2227-4274-a938-1fb57e84bfac" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0cd3d025-9312-311f-05c2-4dc5ab91f6e3" executionId="828d4fad-fdeb-43bb-97ba-dcd3d2bdc434" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6220906a-687a-b596-5e15-e76679dd8aee" executionId="38912f27-fe85-4166-9a71-4532e9714e8f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="48fb1cc6-0f3d-538d-c6e9-d01ceb350766" executionId="9ee7cc92-4315-4829-941f-294d1bc3a96d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fc19ed11-7c39-a49d-953b-3586d37cfb9e" executionId="d2f61fbd-48b2-46b9-9288-764141bd0d08" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="28" executed="28" passed="28" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.34)
+[xUnit.net 00:00:00.11]   Discovering: Ksd.Persistence.Tests
+[xUnit.net 00:00:00.15]   Discovered:  Ksd.Persistence.Tests
+[xUnit.net 00:00:00.16]   Starting:    Ksd.Persistence.Tests
+[xUnit.net 00:00:00.90]   Finished:    Ksd.Persistence.Tests
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>
