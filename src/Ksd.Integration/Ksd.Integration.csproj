@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Batch 06: maps source-program contracts (Ksd.Abstractions) to the pure engineering engine (Ksd.Engineering).
+    Keeps Ksd.Engineering free of non-Domain references (FD-04 T42). No CSI/ETABS reference (enforced by tests).
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>Ksd.Integration</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ksd.Abstractions\Ksd.Abstractions.csproj" />
+    <ProjectReference Include="..\Ksd.Domain\Ksd.Domain.csproj" />
+    <ProjectReference Include="..\Ksd.Engineering\Ksd.Engineering.csproj" />
+  </ItemGroup>
+</Project>

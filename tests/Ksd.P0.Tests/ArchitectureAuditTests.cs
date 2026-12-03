@@ -41,7 +41,7 @@ namespace Ksd.P0.Tests
         public void Etabs_facing_code_contains_no_mutating_api_calls()
         {
             var root = Repo.Root();
-            var files = new[] { "src/Ksd.Infrastructure.Etabs", "tools/Ksd.P0.Smoke" }
+            var files = new[] { "src/Ksd.Infrastructure.Etabs", "tools/Ksd.P0.Smoke", "tools/Ksd.Etabs.Extract" }
                 .SelectMany(d => Directory.GetFiles(Path.Combine(root, d), "*.cs", SearchOption.AllDirectories))
                 .ToArray();
             Assert.NotEmpty(files);
@@ -80,7 +80,29 @@ namespace Ksd.P0.Tests
         public static readonly string[] Allowlist =
         {
             "Helper", "GetObject", "SapModel", "GetVersion", "GetModelFilename", "GetModelIsLocked", "GetPresentUnits",
+            // Batch 06 (read-only reaction extraction); sub-members are pinned by SubAllowlist.
+            "PointObj", "RespCombo", "Results",
         };
+
+        /// <summary>Batch 06: the only members allowed on the PointObj / RespCombo / Results interfaces.</summary>
+        public static readonly string[] SubAllowlist =
+        {
+            "PointObj.GetNameList", "PointObj.GetRestraint", "PointObj.GetCoordCartesian", "PointObj.GetLocalAxes",
+            "RespCombo.GetNameList", "RespCombo.GetTypeOAPI", "Results.JointReact",
+        };
+
+        [Fact]
+        public void Reaction_reads_use_only_allowlisted_sub_members_and_never_touch_output_setup()
+        {
+            var code = ApiBranch();
+            var used = Regex.Matches(code, @"\b_model\s*\.\s*(PointObj|RespCombo|Results)\s*\.\s*([A-Za-z_]\w*)")
+                .Cast<Match>().Select(m => m.Groups[1].Value + "." + m.Groups[2].Value).Distinct().ToArray();
+            Assert.NotEmpty(used);
+            var outside = used.Except(SubAllowlist).ToArray();
+            Assert.True(outside.Length == 0, "Sub-members outside the allowlist: " + string.Join(", ", outside));
+            Assert.DoesNotMatch(@"\.\s*Setup\b", code);   // output selection is the operator's, never KSD's
+            Assert.DoesNotMatch(@"\.\s*DatabaseTables\b", code);
+        }
 
         // Types constructed in the adapter that are NOT CSI types (KSD contracts and BCL).
         private static readonly System.Collections.Generic.HashSet<string> KsdOrFrameworkTypes =
@@ -115,7 +137,7 @@ namespace Ksd.P0.Tests
         public void Every_csi_call_line_is_tagged_unverified_until_live_confirmation()
         {
             var lines = ApiBranch().Split('\n');
-            var untagged = lines.Where(l => Regex.IsMatch(l, @"\b(?:_model|_app|helper)\s*\.\s*(GetObject|SapModel|GetVersion|GetModelFilename|GetModelIsLocked|GetPresentUnits)\b|new\s+Helper\s*\("))
+            var untagged = lines.Where(l => Regex.IsMatch(l, @"\b(?:_model|_app|helper)\s*\.\s*(GetObject|SapModel|GetVersion|GetModelFilename|GetModelIsLocked|GetPresentUnits|PointObj|RespCombo|Results)\b|new\s+Helper\s*\("))
                 .Where(l => !l.Contains("[UNVERIFIED-API]")).ToArray();
             Assert.True(untagged.Length == 0, "Untagged CSI calls: " + string.Join(" | ", untagged.Select(l => l.Trim())));
         }
@@ -158,7 +180,7 @@ namespace Ksd.P0.Tests
         public void Core_project_files_do_not_reference_csi_or_ui()
         {
             var root = Repo.Root();
-            foreach (var proj in new[] { "src/Ksd.Abstractions/Ksd.Abstractions.csproj", "src/Ksd.Application/Ksd.Application.csproj" })
+            foreach (var proj in new[] { "src/Ksd.Abstractions/Ksd.Abstractions.csproj", "src/Ksd.Application/Ksd.Application.csproj", "src/Ksd.Integration/Ksd.Integration.csproj" })
             {
                 var text = File.ReadAllText(Path.Combine(root, proj));
                 Assert.DoesNotContain("ETABSv1", text);

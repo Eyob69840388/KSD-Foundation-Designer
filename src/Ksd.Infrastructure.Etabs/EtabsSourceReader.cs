@@ -24,7 +24,7 @@ namespace Ksd.Infrastructure.Etabs
     /// available). P0-01 live execution must confirm each one against the installed
     /// "CSI API ETABS v1" documentation and record the result in the evidence file.
     /// </summary>
-    public sealed class EtabsSourceReader : ISourceReader
+    public sealed class EtabsSourceReader : IReactionReader
     {
         public const string EtabsProgId = "CSI.ETABS.API.ETABSObject"; // [UNVERIFIED-API]
 
@@ -100,6 +100,95 @@ namespace Ksd.Infrastructure.Etabs
 
         public void Detach() => ReleaseAll();
 
+        // ------------------------------------------------------------------ Batch 06: read-only reaction extraction
+        // Values are returned in the PRESENT units (never changed). Reactions are read only for the cases/combinations
+        // the operator selected for output in ETABS: KSD never calls the output-selection API (audited).
+
+        public OperationResult<IReadOnlyList<SourceSupport>> ReadSupports()
+        {
+            if (_model == null) return OperationResult<IReadOnlyList<SourceSupport>>.Failure("Not attached.", "etabs-supports");
+            try
+            {
+                int n = 0; string[] names = new string[0];
+                int rc = _model.PointObj.GetNameList(ref n, ref names);                              // [UNVERIFIED-API]
+                if (rc != 0) return OperationResult<IReadOnlyList<SourceSupport>>.Failure("PointObj.GetNameList returned non-zero.", "etabs-supports", apiReturnCode: rc);
+                var list = new List<SourceSupport>();
+                for (int i = 0; i < n; i++)
+                {
+                    bool[] r = new bool[6];
+                    rc = _model.PointObj.GetRestraint(names[i], ref r);                              // [UNVERIFIED-API]
+                    if (rc != 0) return OperationResult<IReadOnlyList<SourceSupport>>.Failure($"PointObj.GetRestraint({names[i]}) returned non-zero.", "etabs-supports", apiReturnCode: rc);
+                    if (r == null || r.Length != 6 || !Array.Exists(r, b => b)) continue;
+                    double x = 0, y = 0, z = 0;
+                    rc = _model.PointObj.GetCoordCartesian(names[i], ref x, ref y, ref z, "Global");  // [UNVERIFIED-API]
+                    if (rc != 0) return OperationResult<IReadOnlyList<SourceSupport>>.Failure($"PointObj.GetCoordCartesian({names[i]}) returned non-zero.", "etabs-supports", apiReturnCode: rc);
+                    double a = 0, b2 = 0, c = 0; bool adv = false;
+                    rc = _model.PointObj.GetLocalAxes(names[i], ref a, ref b2, ref c, ref adv);      // [UNVERIFIED-API]
+                    bool? rotated = rc != 0 ? (bool?)null : (adv || a != 0 || b2 != 0 || c != 0);
+                    list.Add(new SourceSupport(names[i], x, y, z, r, rotated));
+                }
+                return OperationResult<IReadOnlyList<SourceSupport>>.Success(list);
+            }
+            catch (Exception ex)
+            {
+                return OperationResult<IReadOnlyList<SourceSupport>>.Failure($"{ex.GetType().Name}: {ex.Message}", "etabs-supports");
+            }
+        }
+
+        public OperationResult<IReadOnlyList<SourceCombination>> ReadCombinations()
+        {
+            if (_model == null) return OperationResult<IReadOnlyList<SourceCombination>>.Failure("Not attached.", "etabs-combos");
+            try
+            {
+                int n = 0; string[] names = new string[0];
+                int rc = _model.RespCombo.GetNameList(ref n, ref names);                             // [UNVERIFIED-API]
+                if (rc != 0) return OperationResult<IReadOnlyList<SourceCombination>>.Failure("RespCombo.GetNameList returned non-zero.", "etabs-combos", apiReturnCode: rc);
+                var list = new List<SourceCombination>();
+                for (int i = 0; i < n; i++)
+                {
+                    int t = -1;
+                    rc = _model.RespCombo.GetTypeOAPI(names[i], ref t);                              // [UNVERIFIED-API]
+                    var type = rc != 0 ? SourceComboType.Unknown : t switch
+                    {
+                        0 => SourceComboType.LinearAdditive, 1 => SourceComboType.Envelope, 2 => SourceComboType.AbsoluteAdditive,
+                        3 => SourceComboType.Srss, 4 => SourceComboType.RangeAdditive, _ => SourceComboType.Unknown,
+                    };
+                    list.Add(new SourceCombination(names[i], type, rc != 0 ? "rc=" + rc : t.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                }
+                return OperationResult<IReadOnlyList<SourceCombination>>.Success(list);
+            }
+            catch (Exception ex)
+            {
+                return OperationResult<IReadOnlyList<SourceCombination>>.Failure($"{ex.GetType().Name}: {ex.Message}", "etabs-combos");
+            }
+        }
+
+        public OperationResult<IReadOnlyList<SourceReactionRow>> ReadReactions(IReadOnlyList<string> supportNames)
+        {
+            if (_model == null) return OperationResult<IReadOnlyList<SourceReactionRow>>.Failure("Not attached.", "etabs-reactions");
+            if (supportNames == null) return OperationResult<IReadOnlyList<SourceReactionRow>>.Failure("Support names required.", "etabs-reactions");
+            try
+            {
+                var list = new List<SourceReactionRow>();
+                foreach (var name in supportNames)
+                {
+                    int n = 0;
+                    string[] obj = new string[0], elm = new string[0], lc = new string[0], st = new string[0];
+                    double[] sn = new double[0], f1 = new double[0], f2 = new double[0], f3 = new double[0], m1 = new double[0], m2 = new double[0], m3 = new double[0];
+                    int rc = _model.Results.JointReact(name, eItemTypeElm.ObjectElm, ref n, ref obj, ref elm,    // [UNVERIFIED-API]
+                        ref lc, ref st, ref sn, ref f1, ref f2, ref f3, ref m1, ref m2, ref m3);
+                    if (rc != 0) return OperationResult<IReadOnlyList<SourceReactionRow>>.Failure($"Results.JointReact({name}) returned non-zero (results unavailable or nothing selected for output).", "etabs-reactions", apiReturnCode: rc);
+                    for (int i = 0; i < n; i++)
+                        list.Add(new SourceReactionRow(name, lc[i], st[i] ?? "", sn[i], f1[i], f2[i], f3[i], m1[i], m2[i], m3[i]));
+                }
+                return OperationResult<IReadOnlyList<SourceReactionRow>>.Success(list);
+            }
+            catch (Exception ex)
+            {
+                return OperationResult<IReadOnlyList<SourceReactionRow>>.Failure($"{ex.GetType().Name}: {ex.Message}", "etabs-reactions");
+            }
+        }
+
         /// <summary>
         /// Releases this process's runtime-callable wrappers only. Releasing a COM proxy decrements
         /// our reference to the out-of-process ETABS server; it does not call ApplicationExit and
@@ -132,6 +221,9 @@ namespace Ksd.Infrastructure.Etabs
         public OperationResult<bool> AttachToRunningInstance() => Blocked<bool>();
         public OperationResult<SourceIdentity> Identify() => Blocked<SourceIdentity>();
         public void Detach() { }
+        public OperationResult<IReadOnlyList<SourceSupport>> ReadSupports() => Blocked<IReadOnlyList<SourceSupport>>();
+        public OperationResult<IReadOnlyList<SourceCombination>> ReadCombinations() => Blocked<IReadOnlyList<SourceCombination>>();
+        public OperationResult<IReadOnlyList<SourceReactionRow>> ReadReactions(IReadOnlyList<string> supportNames) => Blocked<IReadOnlyList<SourceReactionRow>>();
 #endif
 
         public void Dispose() => Detach();

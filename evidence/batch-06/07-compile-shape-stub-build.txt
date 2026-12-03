@@ -1,0 +1,15 @@
+MSBuild version 17.8.64+8859a167a for .NET
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Ksd.Abstractions -> <scratch>
+  Ksd.Infrastructure.Etabs: compiling against <repo>/tests/EtabsApiCompileShapeStub/bin/Release/net48/ETABSv1.dll.
+  Ksd.Infrastructure.Etabs -> <scratch>
+  Ksd.Infrastructure.Local -> <scratch>
+  Ksd.Application -> <scratch>
+  Ksd.Etabs.Extract -> <scratch>
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:06.49

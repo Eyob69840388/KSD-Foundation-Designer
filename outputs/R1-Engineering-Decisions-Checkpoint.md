@@ -1,35 +1,57 @@
-# R1 Engineering Decision Checkpoint (F01/F02)
+# R1 Engineering Decision Register (F01/F02)
 
-Branch `dev/batch-05-r1-essential-engineering`. Prepared under Amendment A1 (R1/V0.1).
-Basis: FD-01 to FD-05 Rev 0.4, ADV-01 Rev 0.2 algorithm register, and Decision Addendum A1 (DR-01 to DR-07).
-This list contains only items that need **owner approval**. Nothing here has been adopted in code. Each affected check stays BLOCKED or NOT VERIFIED until the owner approves it.
+Prepared under Amendment A1 (R1/V0.1).
+Basis: FD-01 to FD-05 Rev 0.4, the ADV-01 algorithm register, and Decision Addendum A1 (DR-01 to DR-07).
 
-## A. Already approved, needing controlled verification only (no new owner choice)
+**Rev B:** owner approval of B1 to B12 recorded, development baseline `d70ca64`.
 
-| Item | Approved policy | What remains |
+Status vocabulary:
+- **OWNER APPROVED:** the policy is decided by the owner.
+- **CONTROLLED VERIFICATION PENDING:** the clause, equation and parameter have not yet been checked against the controlled CES edition, so the dependent check stays BLOCKED or NOT VERIFIED.
+- **VERIFIED:** both. No item is VERIFIED yet.
+
+## A. Previously approved policies (retained)
+
+| Item | Policy | Verification |
 |---|---|---|
-| PD-1 punching face (DR-01) | 0.5νfcd after controlled verification | CES 149 §6.4.5 controlled check; RC07 stays BLOCKED |
-| PD-2 EC7 approach (DR-02) | DA1/DA2/DA3 supported; engineer confirms per project; engineer q_Rd with provenance accepted | CES 158 factor verification; P12 stays null |
-| PD-3 cover (DR-03) | 60 mm editable default; c_nom = c_min + Δc_dev enforced | CES 149 §4.4 verification. **Implemented in Batch 05.** RC02 is still gated BLOCKED by P13, so a computed FAIL appears as BLOCKED (computed status FAIL is retained) |
-| PD-4 EN 1998-5 (DR-04) | Investigate CES 160-5:2023 first | C38 stays BLOCKED |
-| OD-9 representative pressure (DR-05) | Maximum pressure by default | None for R1 |
+| PD-1 / DR-01 punching loaded face | 0.5νfcd after controlled verification; 0.4 is optional and conservative | PENDING (CES 149 §6.4.5); RC07 BLOCKED |
+| PD-2 / DR-02 EC7 design approach | DA1/DA2/DA3, confirmed by the engineer per project; engineer q_Rd with provenance | PENDING (CES 158 factors); P12 null |
+| PD-3 / DR-03 cover | Editable 60 mm default; c_nom = c_min + Δc_dev enforced | PENDING (CES 149 §4.4); superseded in detail by B10 |
+| PD-4 / DR-04 seismic foundations | CES 160-5:2023 first | PENDING. Superstructure-to-foundation capacity actions are verified separately; resolving PD-4 alone does not complete seismic capacity design |
+| DR-05 representative pressure | Maximum pressure by default | n/a |
+| DR-06 / DR-07 | Calibration conditional; CR process | n/a |
 
-## B. Decisions requiring owner approval
+## B. Owner-approved decisions B1 to B12: OWNER APPROVED, CONTROLLED VERIFICATION PENDING
 
-| # | Decision | Governing reference | Options | Recommendation |
-|---|---|---|---|---|
-| B1 | **OD-1** Static ULS partial-contact minimum | FD-03 ETD-04; ALG-C12 | (a) full contact required; (b) engineer-entered minimum fraction per project; (c) fixed project limit | **(b)**, with no default. It is already supported as an input; KSD returns BLOCKED when the value is absent |
-| B2 | **OD-2** Seismic minimum contact | ALG-C11; EN 1998-5 practice | (a) engineer-entered fraction; (b) fixed limit (e.g. 0.75); (c) defer to PD-4 | **(a)** for R1, reviewed when PD-4 closes |
-| B3 | **OD-8** Report net-pressure convention, plus groundwater convention | ALG-C10; E04 | (a) effective-stress increment p′ − σ′v0; (b) total-stress increment; (c) engineer selects per project | **(c)**, with (a) as the documented recommendation. Both are implemented; the result is BLOCKED until a convention is selected |
-| B4 | **RC13 footing minimum reinforcement** | CES 149 §9.2.1.1(1), §9.3, §9.8.2 | (a) adopt the §9.2.1.1(1) beam/slab baseline for pads; (b) slab rule with b_t = width; (c) project rule | **(a)** after controlled verification. It is implemented as the provisional baseline |
-| B5 | **Maximum reinforcement A_s,max** | CES 149 §9.2.1.1(3) (NDP) | (a) add profile parameter 0.04A_c after verification; (b) not checked for footings | **(a)**, as a new profile parameter (CR process, DR-07) |
-| B6 | **Anchorage bar force** | CES 149 §9.8.2.2; ALG-C26 | (a) full f_yd at the face (current, conservative); (b) §9.8.2.2 inclined-crack force F_s = R·z_e/z_i | **(b)** for final design, **(a)** retained as a screen |
-| B7 | **f_ctk,0.05 source** | CES 149 Table 3.1 | (a) 0.7·f_ctm formula; (b) tabulated value; (c) engineer input | **(b)** as tabulated in the verified profile; (c) as override (already an input) |
-| B8 | **Crack control** | CES 149 §7.3; ALG-C29 | Exposure-class w_max table; k3/k4 NDPs; load duration (k_t, E_c,eff) | Add w_max per exposure, k3 and k4 as profile parameters after verification; load duration as an engineer input. Until then RC11 stays NOT VERIFIED |
-| B9 | **Detailing NDPs** | CES 149 §8.2(2), §9.3.1.1(3) | k1/k2 clear spacing (ALG-C30 default); s_max; φ_min | Verify k1 = 1 and k2 = 5 mm; add s_max as a profile parameter. Until then RC12-SPACING stays NOT VERIFIED |
-| B10 | **Cover inputs (DR-03)** | CES 149 §4.4.1.2/§4.4.1.3(4) | c_min,dur table per exposure class/structural class; Δc_dev; cast-against-ground minimum (k1/k2 NDP: 40/75 mm) | Engineer inputs for c_min,dur and Δc_dev. **Owner decision needed** on whether the cast-against-ground minimum applies to F01/F02 (it is not applied now; recorded as an open item) |
-| B11 | **F01/F02 mandatory check sets** | SRS-26; FD-05 §5 | Approve the proposed candidate list CCS-0.1 (18 check IDs, below), or amend it | Approve after review. For F02, decide whether punching (RC06/RC07) applies to wall footings |
-| B12 | **Controlled definitions RC10/RC11/RC12/RC13** | FD-05 §5 (status "Pending") | Register them with their parameter lists via the CR process | Register after B4 to B9. Until then they are gated BLOCKED as "no controlled definition" |
+| # | Approved policy (summary) | Code change needed | Batch |
+|---|---|---|---|
+| B1 | Static ULS partial contact permitted subject to: compression-only equilibrium, bearing, sliding, overturning and uplift checks, geotechnical permission, and the optional engineer minimum. No default fraction. **The check is not blocked only because no fraction was entered.** Missing geotechnical acceptance prevents a final PASS. SLS full contact is unchanged | Replace the current "ULS partial contact without OD-1 value = BLOCKED" with "NOT VERIFIED until geotechnical acceptance is recorded". Add an acceptance input with provenance | 07 |
+| B2 | Seismic minimum contact: engineer-defined per project, with justification and range validation (0 < f ≤ 1). No default. Reconcile at PD-4 | Add the justification field and range validation; the absent value stays BLOCKED | 07 |
+| B3 | Both net-pressure conventions supported; the engineer selects per geotechnical report (effective-stress recommended). Groundwater, overburden, foundation weight, backfill and surcharge counted without double counting; convention, equations and source shown in the report | Implemented (Batch 04). Add the source field and report display | 07 / 10 |
+| B4 | CES 149/EC2 minimum reinforcement for pads and wall footings, with §9.2, §9.3 and §9.8 applicability verified before activation. Actual A_s, d and width; each direction and each layer; no universal 0.2 % | Applicability rules; register RC13 | 07 |
+| B5 | A_s,max as a controlled profile parameter. 0.04A_c investigated; applicability recorded, not applied indiscriminately | New parameter via CR (clause, applicability, value, status) | 07 |
+| B6 | §9.8.2.2 footing anchorage force for final design; full-yield screen retained. Bottom and required top bars, column/wall starters, laps and hooks. Unsupported configurations BLOCKED or NOT VERIFIED | Extend RC12-ANCHORAGE | 07 |
+| B7 | Verified tabulated f_ctk,0.05; engineer override only with justification and provenance; no silent formula substitution | Replace the 0.7·f_ctm fallback with a tabulated profile parameter. The override needs a provenance field | 07 |
+| B8 | Full §7.3 crack control: exposure and w_max, SLS combination, σ_s, A_c,eff, ρ_p,eff, s_r,max, ε_sm − ε_cm, load duration, w_k and U; NDPs verified first; explicit "not required" applicability rules | Complete RC11 | 07 |
+| B9 | Code minimum clear spacing and maximum spacing; bar diameter, aggregate, actual distribution, layers, minimum bar diameter. The catalogue is an editable preference only | s_max and φ_min parameters; RC12-SPACING | 07 |
+| B10 | 60 mm editable default. Required cover from bond, durability (exposure, structural class), Δc_dev, casting conditions and special minima. Cast-against-ground or prepared-ground minimum applied where the verified code requires it; it cannot be waived by a smaller project cover | Cover inputs for structural class and casting condition; cast-against-ground parameter | 07 |
+| B11 | CCS-0.1 (18 IDs) approved as the **candidate basis**. Before activation: per-check foundation-type and design-situation applicability rules. Wall footings are not exempted wholesale from punching (distinguish transverse shear from local punching and wall-end effects); unsupported geometries are BLOCKED; documented justification for every NOT APPLICABLE; review whether further checks are needed. Bind to foundation type, revision and definition version | Applicability rule table; activation through CR; the binding already exists (`revision_scope`) | 07 |
+| B12 | Register RC10 to RC13 through CR with: ID/version, clause, parameters, inputs, applicability, method, acceptance and benchmarks. Not activated until verified | CR entries; registry version increment | 07 |
 
-### Proposed candidate set CCS-0.1 (not approved, not activated)
-GT01-BEARING-SLS, GT01-BEARING-ULS, GT01-BEARING-SEISMIC, GT02-SLIDING, GT03-SETTLEMENT, AC01-EQU-OVERTURNING, AC01-UPL-UPLIFT, RC02-COVER, RC03-FLEXURE, RC04-ONE-WAY-SHEAR, RC06-PUNCHING-FOOTING, RC07-PUNCHING-FACE, RC09-INTERFACE-SHEAR, RC10-LOCAL-BEARING, RC11-CRACK-WIDTH, RC12-ANCHORAGE, RC12-SPACING, RC13-REINF-LIMITS.
+## C. Code parameters: verification status
+
+| Parameter | Source | Status |
+|---|---|---|
+| P01 to P09b, P15, P16, P17 (existing profile) | Uncontrolled public CES copies (PublicObserved) | **UNVERIFIED** (provisional) |
+| P10/P11 (PD-1), P12 (PD-2), P13 (PD-3), P14 (PD-4) | Pending | **UNVERIFIED** (null) |
+| New (proposed): A_s,max; tabulated f_ctk,0.05; w_max per exposure; k3, k4; s_max; φ_min; clear-spacing k1/k2; c_min,dur table; cast-against-ground minimum; §9.8.2.2 constants | CES 149:2015 | **UNVERIFIED.** Not added to the profile |
+
+**Missing controlled documents.** These are needed to verify any item above; none is available in this environment:
+- CES 149:2015, controlled edition with the national annex (§3.1 Table 3.1; §4.4.1; §6.4.5; §7.3; §8.2; §8.4; §9.2 and §9.3; §9.8.2);
+- CES 158 (EN 1997-1 adaptation, partial factors and design approaches);
+- CES 160-5:2023 (seismic foundations).
+
+## D. Genuinely unresolved owner decisions
+None. B1 to B12 cover all R1 policy questions.
+
+The remaining work is controlled verification, which needs the documents in §C, plus engineer inputs supplied per project.

@@ -12,5 +12,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Ksd.Domain\Ksd.Domain.csproj" />
     <ProjectReference Include="..\..\src\Ksd.Engineering\Ksd.Engineering.csproj" />
+    <!-- Batch 06 stub-based end-to-end: fake adapter -> protected extraction -> import -> pipeline. -->
+    <ProjectReference Include="..\..\src\Ksd.Application\Ksd.Application.csproj" />
+    <ProjectReference Include="..\..\src\Ksd.Integration\Ksd.Integration.csproj" />
+    <ProjectReference Include="..\..\src\Ksd.Infrastructure.Fake\Ksd.Infrastructure.Fake.csproj" />
+    <ProjectReference Include="..\..\src\Ksd.Infrastructure.Local\Ksd.Infrastructure.Local.csproj" />
   </ItemGroup>
 </Project>

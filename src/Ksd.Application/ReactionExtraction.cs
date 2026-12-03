@@ -1,0 +1,139 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using Ksd.Abstractions;
+
+namespace Ksd.Application
+{
+    /// <summary>Outcome of a protected extraction: the source-protection report and, only when it is PASS, the snapshot.</summary>
+    public sealed class ReactionExtractionResult
+    {
+        internal ReactionExtractionResult(SourceProtectionReport protection, ReactionSnapshot? snapshot, string? snapshotJson)
+        {
+            Protection = protection; Snapshot = snapshot; SnapshotJson = snapshotJson;
+            SnapshotSha256 = snapshotJson == null ? null : ReactionSnapshotJson.Sha256(snapshotJson);
+        }
+
+        public SourceProtectionReport Protection { get; }
+        /// <summary>Null unless the protected session verdict is PASS (a snapshot taken under a FAIL/BLOCKED session is discarded).</summary>
+        public ReactionSnapshot? Snapshot { get; }
+        public string? SnapshotJson { get; }
+        public string? SnapshotSha256 { get; }
+        public Verdict Verdict => Protection.Verdict;
+    }
+
+    /// <summary>
+    /// Batch 06: read-only reaction extraction inside the P0-01 protected session (identity gate, lock gate, file hash,
+    /// process identity, metadata re-read). Reads supports, combinations and joint reactions for the requested supports.
+    /// The output selection is never changed: combinations the operator did not select simply return no rows, which the
+    /// import step reports as BLOCKED for that combination.
+    /// </summary>
+    public sealed class ReactionExtraction
+    {
+        private readonly IReactionReader _reader;
+        private readonly SourceProtectionCheck _check;
+        private readonly string _origin;
+
+        /// <param name="origin">"live" for the real ETABS adapter, "stub" for a fake reader (recorded in the snapshot).</param>
+        public ReactionExtraction(IReactionReader reader, IFileFingerprinter fingerprinter, IProcessObserver processes,
+            IFileIdentityResolver identity, string origin)
+        {
+            _reader = reader ?? throw new ArgumentNullException(nameof(reader));
+            _check = new SourceProtectionCheck(reader, fingerprinter, processes, identity);
+            _origin = string.IsNullOrWhiteSpace(origin) ? "unknown" : origin;
+        }
+
+        /// <param name="supportNames">Supports to read; null reads every restrained joint.</param>
+        public ReactionExtractionResult Run(string declaredFixturePath, IReadOnlyList<string>? supportNames = null)
+        {
+            IReadOnlyList<SourceSupport>? supports = null;
+            IReadOnlyList<SourceCombination>? combos = null;
+            IReadOnlyList<SourceReactionRow>? rows = null;
+            SourceIdentity? id = null;
+
+            var report = _check.Run(declaredFixturePath, (reader, log) =>
+            {
+                var idr = _reader.Identify();
+                if (!idr.IsSuccess) return "Identify before extraction failed: " + idr;
+                id = idr.Value;
+                var s = _reader.ReadSupports();
+                if (!s.IsSuccess) return "Reading supports failed: " + s;
+                var restrained = s.Value!.Where(x => x.Restraints.Any(r => r)).ToArray();
+                log.Add($"Supports read: {s.Value!.Count} joints, {restrained.Length} restrained.");
+                IReadOnlyList<string> names = supportNames ?? restrained.Select(x => x.Name).ToArray();
+                var unknown = names.Where(n => !restrained.Any(x => x.Name == n)).ToArray();
+                if (unknown.Length > 0) return "Requested supports are not restrained joints of the model: " + string.Join(", ", unknown) + ".";
+                if (names.Count == 0) return "The model has no restrained joints.";
+                supports = restrained.Where(x => names.Contains(x.Name)).ToArray();
+                var c = _reader.ReadCombinations();
+                if (!c.IsSuccess) return "Reading combinations failed: " + c;
+                combos = c.Value;
+                log.Add($"Combinations read: {combos!.Count}.");
+                var r = _reader.ReadReactions(names);
+                if (!r.IsSuccess) return "Reading joint reactions failed: " + r;
+                rows = r.Value;
+                log.Add($"Reaction rows read: {rows!.Count} (output selection not changed by KSD).");
+                return null;
+            });
+
+            if (report.Verdict != Verdict.Pass || id == null || supports == null || combos == null || rows == null)
+                return new ReactionExtractionResult(report, null, null);
+            var snap = new ReactionSnapshot(id, _reader.AdapterDescription, supports, combos, rows, id.CapturedUtc)
+            {
+                Origin = _origin, FileBefore = report.FingerprintBefore, FileAfter = report.FingerprintAfter,
+            };
+            return new ReactionExtractionResult(report, snap, ReactionSnapshotJson.Serialize(snap));
+        }
+    }
+
+    /// <summary>Deterministic JSON of a reaction snapshot (invariant culture, round-trip doubles) and its SHA-256.</summary>
+    public static class ReactionSnapshotJson
+    {
+        public const string Schema = "ksd.etabs-reactions/1";
+
+        public static string Sha256(string json)
+        {
+            using (var h = SHA256.Create())
+                return string.Concat(h.ComputeHash(Encoding.UTF8.GetBytes(json)).Select(b => b.ToString("x2", CultureInfo.InvariantCulture)));
+        }
+
+        private static string N(double v) => double.IsNaN(v) || double.IsInfinity(v) ? "null" : v.ToString("R", CultureInfo.InvariantCulture);
+        private static string N(double? v) => v.HasValue ? N(v.Value) : "null";
+        private static string S(string? s) => EvidenceJson.Str(s);
+        private static string B(bool? b) => b.HasValue ? (b.Value ? "true" : "false") : "null";
+
+        public static string Serialize(ReactionSnapshot s)
+        {
+            if (s == null) throw new ArgumentNullException(nameof(s));
+            var sb = new StringBuilder();
+            sb.Append("{\n");
+            sb.Append("  \"schema\": ").Append(S(Schema)).Append(",\n");
+            sb.Append("  \"origin\": ").Append(S(s.Origin)).Append(",\n");
+            sb.Append("  \"adapter\": ").Append(S(s.Adapter)).Append(",\n");
+            sb.Append("  \"capturedUtc\": ").Append(S(s.CapturedUtc.ToString("o", CultureInfo.InvariantCulture))).Append(",\n");
+            var i = s.Identity;
+            sb.Append("  \"model\": {\"program\": ").Append(S(i.ProgramName)).Append(", \"version\": ").Append(S(i.ProgramVersion))
+              .Append(", \"versionNumber\": ").Append(N(i.VersionNumber)).Append(", \"path\": ").Append(S(i.ModelPath))
+              .Append(", \"locked\": ").Append(B(i.IsLocked)).Append(", \"presentUnits\": ").Append(S(i.PresentUnits)).Append("},\n");
+            sb.Append("  \"file\": {\"sha256Before\": ").Append(S(s.FileBefore?.Sha256)).Append(", \"sha256After\": ").Append(S(s.FileAfter?.Sha256))
+              .Append(", \"length\": ").Append(s.FileBefore == null ? "null" : s.FileBefore.Length.ToString(CultureInfo.InvariantCulture)).Append("},\n");
+            sb.Append("  \"supports\": [");
+            sb.Append(string.Join(",", s.Supports.OrderBy(x => x.Name, StringComparer.Ordinal).Select(x =>
+                "\n    {\"name\": " + S(x.Name) + ", \"x\": " + N(x.X) + ", \"y\": " + N(x.Y) + ", \"z\": " + N(x.Z) +
+                ", \"restraints\": [" + string.Join(", ", x.Restraints.Select(r => r ? "true" : "false")) + "], \"localAxesRotated\": " + B(x.LocalAxesRotated) + "}")));
+            sb.Append("\n  ],\n  \"combinations\": [");
+            sb.Append(string.Join(",", s.Combinations.OrderBy(x => x.Name, StringComparer.Ordinal).Select(x =>
+                "\n    {\"name\": " + S(x.Name) + ", \"type\": " + S(x.Type.ToString()) + ", \"rawType\": " + S(x.RawType) + "}")));
+            sb.Append("\n  ],\n  \"reactions\": [");
+            sb.Append(string.Join(",", s.Rows.OrderBy(x => x.SupportName, StringComparer.Ordinal).ThenBy(x => x.LoadCase, StringComparer.Ordinal)
+                .ThenBy(x => x.StepType, StringComparer.Ordinal).ThenBy(x => x.StepNum ?? 0).Select(x =>
+                "\n    {\"support\": " + S(x.SupportName) + ", \"case\": " + S(x.LoadCase) + ", \"stepType\": " + S(x.StepType) + ", \"stepNum\": " + N(x.StepNum) +
+                ", \"F1\": " + N(x.F1) + ", \"F2\": " + N(x.F2) + ", \"F3\": " + N(x.F3) + ", \"M1\": " + N(x.M1) + ", \"M2\": " + N(x.M2) + ", \"M3\": " + N(x.M3) + "}")));
+            sb.Append("\n  ]\n}\n");
+            return sb.ToString();
+        }
+    }
+}

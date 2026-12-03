@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Batch 06 live reaction extraction (Windows test PC only). Read-only, inside the P0-01 protected session,
+    on a DISPOSABLE analysed fixture. Writes the reaction snapshot JSON (only on PASS) and the protection evidence.
+    Build:  dotnet build tools/Ksd.Etabs.Extract -c Release -p:EtabsApiDll="<path to ETABSv1.dll>"
+    Run:    see docs/dev/Batch-06/RUNBOOK-ETABS-Reactions.md
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>Ksd.Etabs.Extract</RootNamespace>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Ksd.Abstractions\Ksd.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Ksd.Application\Ksd.Application.csproj" />
+    <ProjectReference Include="..\..\src\Ksd.Infrastructure.Local\Ksd.Infrastructure.Local.csproj" />
+    <ProjectReference Include="..\..\src\Ksd.Infrastructure.Etabs\Ksd.Infrastructure.Etabs.csproj" />
+  </ItemGroup>
+</Project>

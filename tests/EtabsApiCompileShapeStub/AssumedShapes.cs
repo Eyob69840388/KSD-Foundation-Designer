@@ -1,4 +1,4 @@
-// COMPILE-SHAPE STUB - NOT THE CSI API. Assumed shapes of the six [UNVERIFIED-API] members only.
+// COMPILE-SHAPE STUB - NOT THE CSI API. Assumed shapes of the [UNVERIFIED-API] members only (P0-01 six + Batch 06 reaction members).
 // Every member throws: this assembly must never execute against a model.
 using System;
 
@@ -12,6 +12,32 @@ namespace ETABSv1
         string GetModelFilename(bool IncludePath = true);
         bool GetModelIsLocked();
         eUnits GetPresentUnits();
+        cPointObj PointObj { get; }
+        cCombo RespCombo { get; }
+        cAnalysisResults Results { get; }
+    }
+
+    public enum eItemTypeElm { ObjectElm = 0, Element = 1, GroupElm = 2, SelectionElm = 3 }
+
+    public interface cPointObj
+    {
+        int GetNameList(ref int NumberNames, ref string[] MyName);
+        int GetRestraint(string Name, ref bool[] Value);
+        int GetCoordCartesian(string Name, ref double X, ref double Y, ref double Z, string CSys = "Global");
+        int GetLocalAxes(string Name, ref double a, ref double b, ref double c, ref bool Advanced);
+    }
+
+    public interface cCombo
+    {
+        int GetNameList(ref int NumberNames, ref string[] MyName);
+        int GetTypeOAPI(string Name, ref int ComboType);
+    }
+
+    public interface cAnalysisResults
+    {
+        int JointReact(string Name, eItemTypeElm ItemTypeElm, ref int NumberResults, ref string[] Obj, ref string[] Elm,
+            ref string[] LoadCase, ref string[] StepType, ref double[] StepNum,
+            ref double[] F1, ref double[] F2, ref double[] F3, ref double[] M1, ref double[] M2, ref double[] M3);
     }
 
     public interface cOAPI

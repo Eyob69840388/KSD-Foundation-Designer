@@ -52,7 +52,14 @@ namespace Ksd.Application
             _identity = identity ?? throw new ArgumentNullException(nameof(identity));
         }
 
-        public SourceProtectionReport Run(string declaredFixturePath)
+        public SourceProtectionReport Run(string declaredFixturePath) => Run(declaredFixturePath, null);
+
+        /// <summary>
+        /// Same protected session with an additional read-only step (Batch 06 reaction extraction) executed after the
+        /// identity and lock gates and before the second identify, so any side effect of the read shows up in the
+        /// metadata comparison and the file hash. The step returns a blocking reason, or null on success.
+        /// </summary>
+        public SourceProtectionReport Run(string declaredFixturePath, Func<ISourceReader, List<string>, string?>? duringSession)
         {
             var r = new SourceProtectionReport(declaredFixturePath, _reader.AdapterDescription);
             var log = new List<string>();
@@ -138,6 +145,12 @@ namespace Ksd.Application
                             Block("Fixture lock state unknown; the gate requires a locked (analysed) fixture.");
                         else if (r.IdentityBefore.IsLocked == false)
                             Block("Fixture is not locked (not analysed); the P0-01 gate requires a locked, analysed fixture. Lock state was recorded, not changed.");
+                    }
+
+                    if (blocked == null && duringSession != null)
+                    {
+                        var why = duringSession(_reader, log);
+                        if (why != null) Block(why);
                     }
 
                     if (blocked == null)

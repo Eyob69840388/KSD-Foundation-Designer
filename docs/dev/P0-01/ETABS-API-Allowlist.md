@@ -1,4 +1,4 @@
-# ETABS API allowlist: P0-01 (read-only)
+# ETABS API allowlist: P0-01 and Batch 06 (read-only)
 
 **Status: UNVERIFIED.** These are the only CSI members the KSD adapter may use in P0-01. The static test `EtabsApiAllowlistAuditTests` enforces the list, and the denylist test `ForbiddenEtabsApiAuditTests` rejects mutating members.
 
@@ -19,6 +19,13 @@ Adding a member requires all of the following:
 | 5 | `cSapModel.GetModelFilename(bool IncludePath)` | `string` | Model file path | yes | | | n/a | Verify path form (long/short, drive/UNC) |
 | 6 | `cSapModel.GetModelIsLocked()` | `bool` | Lock (analysis-run) indicator; **not** proof of result availability | yes | | | n/a | |
 | 7 | `cSapModel.GetPresentUnits()` | `eUnits` enum | Present units | yes | | | n/a | Must not be confused with `SetPresentUnits` (forbidden) |
+| 8 | `cSapModel.PointObj.GetNameList(ref int, ref string[])` | `int` (0 = OK) | Batch 06: list joints | yes | | | | |
+| 9 | `cPointObj.GetRestraint(string, ref bool[6])` | `int` | Batch 06: identify supports | yes | | | | |
+| 10 | `cPointObj.GetCoordCartesian(string, ref x, ref y, ref z, "Global")` | `int`; present units | Batch 06: support coordinates | yes | | | | |
+| 11 | `cPointObj.GetLocalAxes(string, ref a, ref b, ref c, ref bool)` | `int` | Batch 06: reject rotated joint axes | yes | | | | |
+| 12 | `cSapModel.RespCombo.GetNameList(ref int, ref string[])` | `int` | Batch 06: list combinations | yes | | | | |
+| 13 | `cCombo.GetTypeOAPI(string, ref int)` | `int`; 0 linear add, 1 envelope, 2 abs add, 3 SRSS, 4 range | Batch 06: concurrency gate | yes | | | | Confirm the type codes |
+| 14 | `cAnalysisResults.JointReact(name, eItemTypeElm.ObjectElm, ref n, ref obj, ref elm, ref case, ref stepType, ref stepNum, ref F1..M3)` | `int`; present units; joint local axes; reaction on the structure | Batch 06: six-component reactions of the cases/combinations **already selected by the operator** | yes (selection not changed) | | | | Confirm the step type for linear combinations, the sign convention and the units |
 | P | Process name `ETABS` (observer) | `ETABS.exe` | Process ownership evidence | yes | | | n/a | Confirm the exact process name per version |
 
 **Runtime assumption to confirm:** releasing the adapter's COM references (`Marshal.FinalReleaseComObject` on the `cOAPI` and `cSapModel` wrappers) does not close ETABS or the model. This is checked in runbook §4 step 4.
@@ -31,3 +38,5 @@ The current gate cannot prove that the in-memory model is unchanged (PM review #
 - **Display-state check:** the present units and the output case/combination selection read before and after; nothing is set.
 
 Each needs new allowlist entries and live confirmation that the read itself changes no display or selection state. It must be accepted by the PM before implementation. Until then, the narrowed claim in runbook §0 applies.
+
+**Batch 06:** KSD never calls `Results.Setup` (output selection) or `DatabaseTables`. `EtabsApiAllowlistAuditTests.Reaction_reads_use_only_allowlisted_sub_members_and_never_touch_output_setup` enforces this.

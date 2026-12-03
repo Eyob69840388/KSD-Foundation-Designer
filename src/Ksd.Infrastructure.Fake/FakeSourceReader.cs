@@ -8,7 +8,7 @@ namespace Ksd.Infrastructure.Fake
     /// Scriptable in-memory source reader. Each call to <see cref="Identify"/> returns the next
     /// scripted identity (the last one repeats), so tests can simulate state changes.
     /// </summary>
-    public sealed class FakeSourceReader : ISourceReader
+    public sealed class FakeSourceReader : IReactionReader
     {
         private readonly Queue<OperationResult<SourceIdentity>> _identities = new Queue<OperationResult<SourceIdentity>>();
         private OperationResult<SourceIdentity>? _last;
@@ -62,6 +62,25 @@ namespace Ksd.Infrastructure.Fake
         {
             DetachCalls++;
             if (ThrowOnDetach != null) throw ThrowOnDetach;
+        }
+
+        // ---------------- Batch 06: scripted reaction data (stub-based tests only; never "live") ----------------
+        public List<SourceSupport> Supports { get; } = new List<SourceSupport>();
+        public List<SourceCombination> Combinations { get; } = new List<SourceCombination>();
+        public List<SourceReactionRow> Rows { get; } = new List<SourceReactionRow>();
+        public string? FailReads { get; set; }
+        /// <summary>Optional hook run on each reaction read (e.g. to simulate a side effect on the fixture file).</summary>
+        public Action? OnRead { get; set; }
+
+        public OperationResult<IReadOnlyList<SourceSupport>> ReadSupports() => Read<IReadOnlyList<SourceSupport>>(Supports);
+        public OperationResult<IReadOnlyList<SourceCombination>> ReadCombinations() => Read<IReadOnlyList<SourceCombination>>(Combinations);
+        public OperationResult<IReadOnlyList<SourceReactionRow>> ReadReactions(IReadOnlyList<string> supportNames) =>
+            Read<IReadOnlyList<SourceReactionRow>>(Rows.FindAll(r => System.Linq.Enumerable.Contains(supportNames, r.SupportName)));
+
+        private OperationResult<T> Read<T>(T value)
+        {
+            OnRead?.Invoke();
+            return FailReads != null ? OperationResult<T>.Failure(FailReads, "fake-reactions") : OperationResult<T>.Success(value);
         }
 
         public void Dispose() { }
