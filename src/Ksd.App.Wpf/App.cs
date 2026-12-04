@@ -26,7 +26,10 @@ namespace Ksd.App.Wpf
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
             vm.UiContext = SynchronizationContext.Current;
             var w = new MainWindow(vm);
-            if (args.Length > 0 && File.Exists(args[0])) vm.Open(args[0]);
+            // Batch 11A: an ETABS model path from the plug-in is announced, never opened as a project or read here
+            var sa = PluginLaunch.ParseShellArguments(args);
+            if (sa.ProjectPath != null && File.Exists(sa.ProjectPath)) vm.Open(sa.ProjectPath);
+            if (sa.EtabsModelPath != null) w.Loaded += (_, __) => ui.Inform(PluginLaunch.ShellNotice(sa.EtabsModelPath));
             return app.Run(w);
         }
     }

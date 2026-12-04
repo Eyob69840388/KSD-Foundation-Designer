@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Batch 11A: native ETABS plug-in LAUNCHER (thin). NOT VERIFIED against the real CSI API.
+    ETABS loads this class library in its own process; it reads only the model file path and starts the KSD shell
+    as a separate process. It never extracts data, never holds cSapModel beyond Main, and calls no mutating API.
+    Build (Windows, real API):  dotnet build tools/Ksd.Etabs.Plugin -c Release -p:EtabsApiDll="C:\Program Files\Computers and Structures\ETABS 22\ETABSv1.dll"
+    Without EtabsApiDll the cPlugin class is excluded and the DLL is not loadable as a plug-in (build message says so).
+    Register in ETABS: Tools > Add/Show Plug-Ins (see docs/dev/Batch-11A/OPERATOR-ACCEPTANCE-Windows.md, step 5).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>KsdEtabsPlugin</AssemblyName>
+    <RootNamespace>KsdEtabsPlugin</RootNamespace>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(EtabsApiDll)' != '' And Exists('$(EtabsApiDll)')">
+    <DefineConstants>$(DefineConstants);KSD_ETABS_API</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(EtabsApiDll)' != '' And Exists('$(EtabsApiDll)')">
+    <Reference Include="ETABSv1">
+      <HintPath>$(EtabsApiDll)</HintPath>
+      <Private>false</Private>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <!-- the only KSD code loaded into ETABS: the dependency-free launch contract, linked as source -->
+    <Compile Include="..\..\src\Ksd.Presentation\PluginLaunch.cs" Link="PluginLaunch.cs" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+  <Target Name="ReportEtabsApiMode" BeforeTargets="CoreCompile">
+    <Message Importance="high" Condition="'$(EtabsApiDll)' == '' Or !Exists('$(EtabsApiDll)')"
+             Text="Ksd.Etabs.Plugin: EtabsApiDll not supplied - cPlugin excluded; this DLL is NOT a loadable plug-in." />
+    <Message Importance="high" Condition="'$(EtabsApiDll)' != '' And Exists('$(EtabsApiDll)')"
+             Text="Ksd.Etabs.Plugin: compiling cPlugin against $(EtabsApiDll)." />
+  </Target>
+</Project>

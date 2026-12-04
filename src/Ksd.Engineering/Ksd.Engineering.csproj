@@ -5,6 +5,10 @@
     <RootNamespace>Ksd.Engineering</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <!-- test-only access to the search domain generators (independent brute-force oracle, Batch 11A) -->
+    <InternalsVisibleTo Include="Ksd.Core.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Ksd.Domain\Ksd.Domain.csproj" />
   </ItemGroup>
 </Project>

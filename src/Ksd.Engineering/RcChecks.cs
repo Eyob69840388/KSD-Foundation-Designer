@@ -38,12 +38,27 @@ namespace Ksd.Engineering.Concrete
     internal static class Params
     {
         /// <summary>Profile values for a definition, or a blocking reason naming the unresolved parameters.</summary>
-        public static bool TryGet(CodeProfile p, IEnumerable<string> ids, out Dictionary<string, double> v, out string? blocked)
+        public static bool TryGet(CodeProfile p, IEnumerable<string> ids, out Dictionary<string, double> v, out string? blocked) =>
+            TryGet(p, ids, null, out v, out blocked);
+
+        /// <summary>
+        /// CR-T1: as <see cref="TryGet(CodeProfile, IEnumerable{string}, out Dictionary{string, double}, out string?)"/>, but a parameter the
+        /// profile holds as a table is read from the row selected by <paramref name="keys"/> (exact key only; a missing key, missing row or
+        /// pending row is unresolved and named as "P31[key]"). Scalar parameters are unchanged.
+        /// </summary>
+        public static bool TryGet(CodeProfile p, IEnumerable<string> ids, IReadOnlyDictionary<string, string>? keys, out Dictionary<string, double> v, out string? blocked)
         {
             v = new Dictionary<string, double>();
             var missing = new List<string>();
             foreach (var id in ids)
             {
+                if (p.HasTable(id))
+                {
+                    string? key = keys != null && keys.TryGetValue(id, out var k) ? k : null;
+                    var r = p.Resolve(id, key);
+                    if (r.Value.HasValue) v[id] = r.Value.Value; else missing.Add(r.Label);
+                    continue;
+                }
                 var val = p.Contains(id) ? p.ValueOf(id) : null;
                 if (val.HasValue) v[id] = val.Value; else missing.Add(id);
             }

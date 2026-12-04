@@ -152,7 +152,11 @@ namespace Ksd.Engineering.Pipeline
             };
             if (!(N > 0)) return Blocked("Tension or no compression across the interface: outside the R1 RC09 domain.", t);
             if (Detailing.BondOf(profile, fck, det, out var b) is string why) return Blocked(why, t);
-            if (!Params.TryGet(profile, new[] { "P01", "P31", "P32", "P41", "P42" }, out var p, out var blocked)) return Blocked(blocked!, t);
+            // CR-T1: where the profile holds c/μ as tables, the row is selected by the declared roughness category (no nearest-row fallback)
+            var keys = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (!string.IsNullOrWhiteSpace(ii.RoughnessCategory))
+                foreach (var id in new[] { "P31", "P32" }) if (profile.HasTable(id)) keys[id] = ParameterTable.Normalize(ii.RoughnessCategory);
+            if (!Params.TryGet(profile, new[] { "P01", "P31", "P32", "P41", "P42" }, keys, out var p, out var blocked)) return Blocked(blocked!, t);
             if (string.IsNullOrWhiteSpace(ii.RoughnessCategory) || string.IsNullOrWhiteSpace(ii.RoughnessProvenance))
                 return new CalculationRecord(CheckResult.Evaluate(InterfaceShearCheckId, null, null, CheckBasis.Screening,
                     missingInputs: new[] { "interface roughness category with provenance (RC09)" }), lc, loc, t);
@@ -161,15 +165,16 @@ namespace Ksd.Engineering.Pipeline
             double vRdi0 = p["P31"] * b.Fctd + p["P32"] * sigmaN + rho * b.Fyd * p["P32"];
             double nu = p["P41"] * (1 - fck.Megapascal / p["P42"]), vMax = 0.5 * nu * fcd, vRdi = Math.Min(vRdi0, vMax);
             t.Add(new TraceEntry("roughness", 0, "-", ii.RoughnessCategory + "; " + ii.RoughnessProvenance, "RC09 input"));
-            t.Add(new TraceEntry("c", p["P31"], "-", "cohesion factor (P31)", profile.ProfileId + " P31"));
-            t.Add(new TraceEntry("mu", p["P32"], "-", "friction factor (P32)", profile.ProfileId + " P32"));
+            string Src(string id) => profile.ProfileId + " " + (keys.TryGetValue(id, out var k) ? ParameterTable.Label(id, k) + " (table v" + profile.GetTable(id).Version + ")" : id);
+            t.Add(new TraceEntry("c", p["P31"], "-", "cohesion factor (P31)", Src("P31")));
+            t.Add(new TraceEntry("mu", p["P32"], "-", "friction factor (P32)", Src("P32")));
             t.Add(new TraceEntry("sigma_n", sigmaN, "MPa", "min(N/A_i, 0.6 f_cd)", "CES 149 §6.2.5(1)"));
             t.Add(new TraceEntry("rho", rho, "-", "A_s/A_i (α = 90°)", "CES 149 §6.2.5(1)"));
             t.Add(new TraceEntry("v_Rdi,0", vRdi0, "MPa", "c·f_ctd + μσ_n + ρ f_yd μ", "CES 149 Eq. 6.25"));
             t.Add(new TraceEntry("nu", nu, "-", "P41·(1 − f_ck/P42)", "CES 149 Eq. 6.6N"));
             t.Add(new TraceEntry("v_Rdi,max", vMax, "MPa", "0.5·ν·f_cd", "CES 149 Eq. 6.25 (limit)"));
             t.Add(new TraceEntry("v_Rdi", vRdi, "MPa", "min(v_Rdi,0, 0.5·ν·f_cd)", "CES 149 §6.2.5(1)"));
-            return new CalculationRecord(CheckResult.Evaluate(InterfaceShearCheckId, vEdi, vRdi), lc, loc, t);   // final basis; gate applies parameter status
+            return new CalculationRecord(CheckResult.Evaluate(InterfaceShearCheckId, vEdi, vRdi).WithParameterKeys(keys), lc, loc, t);   // final basis; gate applies parameter (row) status
         }
     }
 

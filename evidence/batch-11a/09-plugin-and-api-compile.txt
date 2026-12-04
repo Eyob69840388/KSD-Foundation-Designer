@@ -1,0 +1,18 @@
+== stub build
+    0 Error(s)
+
+Time Elapsed 00:00:00.77
+== plug-in, no API (expected: cPlugin excluded)
+  Ksd.Etabs.Plugin: EtabsApiDll not supplied - cPlugin excluded; this DLL is NOT a loadable plug-in.
+    0 Warning(s)
+    0 Error(s)
+== plug-in against COMPILE-SHAPE STUB (not the CSI API)
+  Ksd.Etabs.Plugin: compiling cPlugin against <repo>/tests/EtabsApiCompileShapeStub/bin/Release/net48/ETABSv1.dll.
+    0 Warning(s)
+    0 Error(s)
+== adapter against stub
+  Ksd.Infrastructure.Etabs: compiling against <repo>/tests/EtabsApiCompileShapeStub/bin/Release/net48/ETABSv1.dll.
+    0 Warning(s)
+    0 Error(s)
+== real CSI ETABSv1.dll on this machine:
+(none found => real API compile BLOCKED)

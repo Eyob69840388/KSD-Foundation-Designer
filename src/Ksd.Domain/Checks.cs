@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace Ksd.Domain.Checks
 {
@@ -104,6 +105,14 @@ namespace Ksd.Domain.Checks
         public CheckBasis Basis { get; }
         public string Reason { get; }
         public IReadOnlyList<string> MissingInputs { get; }
+
+        /// <summary>CR-T1: row key used for each table-valued code parameter (e.g. P31 → "rough"); the profile gate resolves those
+        /// requirements from the selected row's status. Empty for checks without table-valued parameters.</summary>
+        public IReadOnlyDictionary<string, string> ParameterKeys { get; private set; } = new Dictionary<string, string>();
+
+        /// <summary>Copy of this result carrying the table-row keys it used.</summary>
+        public CheckResult WithParameterKeys(IReadOnlyDictionary<string, string> keys) =>
+            new CheckResult(CheckId, Status, Utilization, Basis, Reason, MissingInputs) { ParameterKeys = (keys ?? new Dictionary<string, string>()).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal) };
 
         /// <summary>
         /// Evaluate a check. Precedence: BLOCKED (capability or profile unresolved) &gt; NOT VERIFIED

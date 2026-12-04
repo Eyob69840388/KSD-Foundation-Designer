@@ -183,16 +183,23 @@ namespace Ksd.Presentation
         {
             Id = p.Id, Name = p.Name, Value = p.Value.HasValue ? p.Value.Value.ToString("R", CultureInfo.InvariantCulture) : "(null)", Unit = p.Unit,
             Clause = p.Standard + " " + p.Clause, Source = p.SourceType.ToString(), Status = StatusPresenter.ParameterStatus(p),
-        }).ToArray();
+        }).Concat(_ws.Profile.Tables.SelectMany(t => t.Rows.Select(r => new ParameterRow   // CR-T1: one row per table row (row-level status)
+        {
+            Id = ParameterTable.Label(t.Id, r.Key), Name = $"{t.Name} [{t.KeyName}: {r.Key}] (table v{t.Version})",
+            Value = r.Value.HasValue ? r.Value.Value.ToString("R", CultureInfo.InvariantCulture) : "(null)", Unit = t.Unit,
+            Clause = t.Standard + " " + (r.Clause ?? t.Clause), Source = r.SourceType.ToString(), Status = StatusPresenter.RowStatus(r),
+        }))).ToArray();
 
         public string VerificationSummary
         {
             get
             {
-                var ps = _ws.Profile.Parameters;
+                // a parameter held as a table is counted by its rows, not by its (superseded) scalar record
+                var ps = _ws.Profile.Parameters.Where(p => !_ws.Profile.HasTable(p.Id)).Select(p => (p.Resolution, p.SourceType))
+                    .Concat(_ws.Profile.Tables.SelectMany(t => t.Rows).Select(r => (r.Resolution, r.SourceType))).ToList();
                 int unresolved = ps.Count(p => p.Resolution == ParameterResolution.Unresolved), provisional = ps.Count(p => p.Resolution == ParameterResolution.Provisional);
                 int verified = ps.Count(p => p.SourceType == SourceType.ControlledVerified);
-                return $"Profile {_ws.Profile.ProfileId} v{_ws.Profile.Version} (hash {_ws.Profile.Hash.Substring(0, 12)}): {ps.Count} parameters; {verified} controlled-verified, {provisional} provisional, {unresolved} pending (null). "
+                return $"Profile {_ws.Profile.ProfileId} v{_ws.Profile.Version} (hash {_ws.Profile.Hash.Substring(0, 12)}): {ps.Count} parameters and table rows; {verified} controlled-verified, {provisional} provisional, {unresolved} pending (null). "
                     + (unresolved > 0 ? "Checks depending on pending parameters are BLOCKED; no design can be VERIFIED FEASIBLE until controlled verification." : "");
             }
         }

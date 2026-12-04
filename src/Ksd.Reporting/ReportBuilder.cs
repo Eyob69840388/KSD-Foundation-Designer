@@ -130,7 +130,9 @@ namespace Ksd.Reporting
             {
                 bool before = at == 0 || !IsWord(text[at - 1]);
                 int end = at + symbol.Length;
-                bool after = end >= text.Length || !IsWord(text[end]) && text[end] != '\'' && text[end] != ',';
+                // a comma ends the symbol only when no subscript follows it ("v_Rdi,0, 0.5…" names v_Rdi,0; "V_Rd,c" does not name V_Rd)
+                bool after = end >= text.Length || !IsWord(text[end]) && text[end] != '\''
+                             && !(text[end] == ',' && end + 1 < text.Length && IsWord(text[end + 1]));
                 if (before && after) return true;
                 at = end;
             }

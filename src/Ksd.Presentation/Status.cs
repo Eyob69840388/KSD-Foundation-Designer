@@ -172,6 +172,14 @@ namespace Ksd.Presentation
             _ => CheckStatus.NotVerified,
         };
 
+        /// <summary>CR-T1: status of one row of a table-valued parameter.</summary>
+        public static string RowStatus(ParameterTableRow r) => r.Resolution switch
+        {
+            ParameterResolution.Unresolved => "PENDING VERIFICATION (null): checks using this row BLOCKED",
+            ParameterResolution.Provisional => "PROVISIONAL: checks using this row NOT VERIFIED",
+            _ => r.SourceType == SourceType.ControlledVerified ? "VERIFIED (controlled)" : "PROJECT INPUT (" + r.SourceType + ")",
+        };
+
         /// <summary>Code-verification status of one profile parameter, as shown on the Project setup page.</summary>
         public static string ParameterStatus(ParameterRecord p) => p.Resolution switch
         {

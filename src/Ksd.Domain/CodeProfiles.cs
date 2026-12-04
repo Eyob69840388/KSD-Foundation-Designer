@@ -134,6 +134,90 @@ namespace Ksd.Domain.CodeProfiles
         }
     }
 
+    /// <summary>CR-T1: one row of a table-valued parameter, with its own clause, source type and provenance (row-level status).</summary>
+    public sealed class ParameterTableRow
+    {
+        public ParameterTableRow(string key, double? value, SourceType sourceType, string provenance, string? clause = null)
+        {
+            if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("Row key required.", nameof(key));
+            if (value.HasValue && (double.IsNaN(value.Value) || double.IsInfinity(value.Value))) throw new ArgumentOutOfRangeException(nameof(value));
+            if ((sourceType == SourceType.PendingVerification || sourceType == SourceType.PendingDecision) && value.HasValue)
+                throw new ArgumentException($"Row '{key}': a pending row must not carry an active value.");
+            if (sourceType == SourceType.ControlledVerified && (!value.HasValue || string.IsNullOrWhiteSpace(provenance)))
+                throw new ArgumentException($"Row '{key}': a controlled-verified row needs a value and controlled source evidence (provenance).");
+            if (sourceType == SourceType.Override) throw new ArgumentException($"Row '{key}': overrides are engineer inputs, not table rows.");
+            Key = key; Value = value; SourceType = sourceType; Provenance = provenance ?? ""; Clause = clause;
+        }
+
+        public string Key { get; }
+        public double? Value { get; }
+        public SourceType SourceType { get; }
+        public string Provenance { get; }
+        public string? Clause { get; }
+
+        public ParameterResolution Resolution =>
+            SourceType == SourceType.PendingDecision || SourceType == SourceType.PendingVerification || !Value.HasValue ? ParameterResolution.Unresolved
+            : SourceType == SourceType.ControlledVerified || SourceType == SourceType.ProjectDefault ? ParameterResolution.Resolved
+            : ParameterResolution.Provisional;
+    }
+
+    /// <summary>
+    /// CR-T1: versioned table-valued code parameter keyed by a selecting input (strength class, exposure class, roughness category).
+    /// Its ID is the parameter ID it replaces (P18, P22, P31, P32); when a profile holds a table, the table governs that ID.
+    /// </summary>
+    public sealed class ParameterTable
+    {
+        private readonly Dictionary<string, ParameterTableRow> _rows;
+
+        public ParameterTable(string id, string name, string unit, string standard, string clause, string keyName, string version, IEnumerable<ParameterTableRow> rows)
+        {
+            if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Table ID required.", nameof(id));
+            if (string.IsNullOrWhiteSpace(version)) throw new ArgumentException("Table version required.", nameof(version));
+            var list = rows?.ToList() ?? throw new ArgumentNullException(nameof(rows));
+            if (list.Count == 0) throw new ArgumentException($"Table {id} has no rows.");
+            var dup = list.GroupBy(r => Normalize(r.Key)).FirstOrDefault(g => g.Count() > 1);
+            if (dup != null) throw new ArgumentException($"Table {id}: duplicate row key '{dup.Key}'.");
+            Id = id; Name = name; Unit = unit; Standard = standard; Clause = clause; KeyName = keyName; Version = version;
+            Rows = list.ToArray();
+            _rows = Rows.ToDictionary(r => Normalize(r.Key), StringComparer.Ordinal);
+        }
+
+        public string Id { get; }
+        public string Name { get; }
+        public string Unit { get; }
+        public string Standard { get; }
+        public string Clause { get; }
+        public string KeyName { get; }
+        public string Version { get; }
+        public IReadOnlyList<ParameterTableRow> Rows { get; }
+
+        /// <summary>Case- and whitespace-insensitive key match ("Rough " = "rough"); no nearest-row or interpolation fallback.</summary>
+        public static string Normalize(string? key) => string.Join(" ", (key ?? "").Trim().ToLowerInvariant().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries));
+
+        public ParameterTableRow? Row(string? key) => _rows.TryGetValue(Normalize(key), out var r) ? r : null;
+
+        public static string Label(string id, string? key) => $"{id}[{(string.IsNullOrWhiteSpace(key) ? "no key" : Normalize(key))}]";
+
+        internal IEnumerable<string> Canonical()
+        {
+            string D(double? v) => v.HasValue ? v.Value.ToString("R", CultureInfo.InvariantCulture) : "null";
+            yield return $"table={Id}|{Name}|{Unit}|{Standard}|{Clause}|{KeyName}|{Version}";
+            foreach (var r in Rows.OrderBy(r => Normalize(r.Key), StringComparer.Ordinal))
+                yield return string.Join("|", Label(Id, r.Key), $"{Name} [{r.Key}]", D(r.Value), Unit, Standard, r.Clause ?? Clause, r.SourceType.ToString(), r.Provenance, "", "", "0", "", $"table {Id} v{Version}");
+        }
+    }
+
+    /// <summary>Resolution of a table-valued parameter for one key.</summary>
+    public sealed class TableResolution
+    {
+        internal TableResolution(string label, double? value, ParameterResolution resolution, ParameterTableRow? row) { Label = label; Value = value; Resolution = resolution; Row = row; }
+        public string Label { get; }
+        /// <summary>Row value for calculation use; null when unresolved (missing key, missing row or pending row).</summary>
+        public double? Value { get; }
+        public ParameterResolution Resolution { get; }
+        public ParameterTableRow? Row { get; }
+    }
+
     /// <summary>
     /// Immutable, identifiable code profile (FD-05 §9): frozen per design revision; its SHA-256 hash is
     /// stored with every calculation result. Changes (e.g. an engineer confirmation) create a NEW
@@ -143,7 +227,9 @@ namespace Ksd.Domain.CodeProfiles
     {
         private readonly Dictionary<string, ParameterRecord> _byId;
 
-        public CodeProfile(string profileId, string version, string jurisdiction, IEnumerable<ParameterRecord> parameters)
+        private readonly Dictionary<string, ParameterTable> _tables;
+
+        public CodeProfile(string profileId, string version, string jurisdiction, IEnumerable<ParameterRecord> parameters, IEnumerable<ParameterTable>? tables = null)
         {
             if (string.IsNullOrWhiteSpace(profileId)) throw new ArgumentException("Profile ID required.", nameof(profileId));
             if (string.IsNullOrWhiteSpace(version)) throw new ArgumentException("Version required.", nameof(version));
@@ -153,8 +239,13 @@ namespace Ksd.Domain.CodeProfiles
             if (dup != null) throw new ArgumentException($"Duplicate parameter ID '{dup.Key}'.");
             Parameters = list.OrderBy(p => p.Id, StringComparer.Ordinal).ToArray();
             _byId = Parameters.ToDictionary(p => p.Id, StringComparer.Ordinal);
+            Tables = (tables ?? Array.Empty<ParameterTable>()).OrderBy(t => t.Id, StringComparer.Ordinal).ToArray();
+            var tdup = Tables.GroupBy(t => t.Id).FirstOrDefault(g => g.Count() > 1);
+            if (tdup != null) throw new ArgumentException($"Duplicate parameter table '{tdup.Key}'.");
+            _tables = Tables.ToDictionary(t => t.Id, StringComparer.Ordinal);
+            // tables are appended only when present, so the canonical text and hash of table-free profiles are unchanged
             Canonical = string.Join("\n", new[] { $"profile={ProfileId}", $"version={Version}", $"jurisdiction={Jurisdiction}" }
-                .Concat(Parameters.Select(p => p.Canonical())));
+                .Concat(Parameters.Select(p => p.Canonical())).Concat(Tables.SelectMany(t => t.Canonical())));
             using (var sha = SHA256.Create())
                 Hash = string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes(Canonical)).Select(b => b.ToString("x2")));
         }
@@ -173,6 +264,23 @@ namespace Ksd.Domain.CodeProfiles
 
         public bool Contains(string id) => _byId.ContainsKey(id);
 
+        /// <summary>CR-T1 table-valued parameters (empty for profiles without tables).</summary>
+        public IReadOnlyList<ParameterTable> Tables { get; }
+
+        public bool HasTable(string id) => _tables.ContainsKey(id ?? "");
+
+        public ParameterTable GetTable(string id) =>
+            _tables.TryGetValue(id ?? "", out var t) ? t : throw new KeyNotFoundException($"Parameter table '{id}' is not in profile {ProfileId} {Version}.");
+
+        /// <summary>Row of a table-valued parameter for a key: unresolved for a missing key, a missing row or a pending row (never a nearest row).</summary>
+        public TableResolution Resolve(string id, string? key)
+        {
+            var t = GetTable(id);
+            var row = string.IsNullOrWhiteSpace(key) ? null : t.Row(key);
+            var res = row?.Resolution ?? ParameterResolution.Unresolved;
+            return new TableResolution(ParameterTable.Label(id, key), res == ParameterResolution.Unresolved ? null : row!.Value, res, row);
+        }
+
         /// <summary>
         /// Value for calculation use. Returns null for an unresolved parameter (pending decision or
         /// missing): callers must then report BLOCKED / NOT VERIFIED, never substitute a default.
@@ -190,7 +298,7 @@ namespace Ksd.Domain.CodeProfiles
             if (string.Equals(newVersion, Version, StringComparison.Ordinal))
                 throw new ArgumentException("A confirmation must create a new profile version.", nameof(newVersion));
             return new CodeProfile(ProfileId, newVersion, Jurisdiction,
-                Parameters.Select(x => x.Id == parameterId ? x.WithConfirmation(confirmation) : x));
+                Parameters.Select(x => x.Id == parameterId ? x.WithConfirmation(confirmation) : x), Tables);
         }
     }
 
@@ -409,10 +517,14 @@ namespace Ksd.Domain.CodeProfiles
         {
             if (profile == null) throw new ArgumentNullException(nameof(profile));
             var ids = requiredParameterIds.Distinct().ToArray();
-            var missing = ids.Where(i => !profile.Contains(i)).ToArray();
-            var unresolved = ids.Where(profile.Contains).Where(i => profile.Get(i).Resolution == ParameterResolution.Unresolved)
-                .Concat(missing).ToArray();
-            var provisional = ids.Where(profile.Contains).Where(i => profile.Get(i).Resolution == ParameterResolution.Provisional).ToArray();
+            // CR-T1: a table-valued requirement is resolved from the row the check used (check.ParameterKeys); no key → unresolved
+            var tableRes = ids.Where(profile.HasTable).Select(i => profile.Resolve(i, check.ParameterKeys.TryGetValue(i, out var k) ? k : null)).ToArray();
+            var scalar = ids.Where(i => !profile.HasTable(i)).ToArray();
+            var missing = scalar.Where(i => !profile.Contains(i)).ToArray();
+            var unresolved = scalar.Where(profile.Contains).Where(i => profile.Get(i).Resolution == ParameterResolution.Unresolved)
+                .Concat(missing).Concat(tableRes.Where(r => r.Resolution == ParameterResolution.Unresolved).Select(r => r.Label)).ToArray();
+            var provisional = scalar.Where(profile.Contains).Where(i => profile.Get(i).Resolution == ParameterResolution.Provisional)
+                .Concat(tableRes.Where(r => r.Resolution == ParameterResolution.Provisional).Select(r => r.Label)).ToArray();
 
             if (check.Status != CheckStatus.Pass && check.Status != CheckStatus.Fail)
                 return new GatedCheckResult(check, check.Status, profile.Hash, unresolved, provisional, check.Reason);
@@ -439,7 +551,7 @@ namespace Ksd.Domain.CodeProfiles
         private const string Ces149 = "CES 149:2015 (EN 1992-1-1:2004 adaptation)";
         private const string Obs = "Observed in uncontrolled CES copy supplied by PO (SHA-256 recorded in issue #3); controlled verification C02-01 BLOCKED.";
 
-        public static CodeProfile Seed(string version = "0.1.0-draft") => new CodeProfile(ProfileId, version, "Ethiopia (first-generation Ethiopian Eurocode framework)", new[]
+        public static CodeProfile Seed(string version = "0.2.0-draft") => new CodeProfile(ProfileId, version, "Ethiopia (first-generation Ethiopian Eurocode framework)", new[]
         {
             new ParameterRecord("P01", "alpha_cc", 0.85, "-", Ces149, "§3.1.6(1) Note", SourceType.PublicObserved, Obs),
             new ParameterRecord("P02", "alpha_ct", 0.85, "-", Ces149, "§3.1.6(2) Note", SourceType.PublicObserved, Obs),
@@ -492,7 +604,30 @@ namespace Ksd.Domain.CodeProfiles
             new ParameterRecord("P41", "nu coefficient (nu = P41·(1 − f_ck/P42))", null, "-", Ces149, "§6.2.2(6) Note (Eq. 6.6N)", SourceType.PendingVerification, PV, candidateValues: new[] { 0.6 },
                 applicability: "Strength reduction factor ν for RC07 (v_Rd,max = P10·ν·f_cd, DR-01) and the RC09 limit 0.5·ν·f_cd (Batch 07 PM finding)."),
             new ParameterRecord("P42", "nu f_ck divisor", null, "MPa", Ces149, "§6.2.2(6) Note (Eq. 6.6N)", SourceType.PendingVerification, PV, candidateValues: new[] { 250.0 }),
-        });
+        }, SeedTables());
+
+        /// <summary>
+        /// CR-T1 (0.2.0-draft): P18, P22, P31 and P32 as versioned tables keyed by strength class, exposure class and roughness category.
+        /// Every row is PendingVerification with no value and no candidate value: nothing is activated without controlled CES evidence.
+        /// </summary>
+        public static IReadOnlyList<ParameterTable> SeedTables()
+        {
+            ParameterTableRow Pending(string key) => new ParameterTableRow(key, null, SourceType.PendingVerification, PVRow);
+            const string v = "1-pending";
+            return new[]
+            {
+                new ParameterTable("P18", "f_ctk,0.05 by strength class", "MPa", Ces149, "§3.1.2 Table 3.1", "strength class", v,
+                    new[] { "C12/15", "C16/20", "C20/25", "C25/30", "C30/37", "C35/45", "C40/50", "C45/55", "C50/60" }.Select(Pending)),
+                new ParameterTable("P22", "w_max by exposure class", "mm", Ces149, "§7.3.1(5) Table 7.1N", "exposure class", v,
+                    new[] { "X0", "XC1", "XC2", "XC3", "XC4", "XD1", "XD2", "XD3", "XS1", "XS2", "XS3" }.Select(Pending)),
+                new ParameterTable("P31", "c (interface shear) by roughness category", "-", Ces149, "§6.2.5(2)", "roughness category", v,
+                    new[] { "very smooth", "smooth", "rough", "indented" }.Select(Pending)),
+                new ParameterTable("P32", "mu (interface shear) by roughness category", "-", Ces149, "§6.2.5(2)", "roughness category", v,
+                    new[] { "very smooth", "smooth", "rough", "indented" }.Select(Pending)),
+            };
+        }
+
+        private const string PVRow = "Row pending controlled CES 149:2015 verification (C02-01). No value or candidate is recorded in the profile.";
 
         private const string PV = "Owner-approved method (B4–B10); value pending controlled CES 149:2015 verification (C02-01). Candidate values are informational only.";
     }

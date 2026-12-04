@@ -41,7 +41,7 @@ namespace Ksd.P0.Tests
         public void Etabs_facing_code_contains_no_mutating_api_calls()
         {
             var root = Repo.Root();
-            var files = new[] { "src/Ksd.Infrastructure.Etabs", "tools/Ksd.P0.Smoke", "tools/Ksd.Etabs.Extract" }
+            var files = new[] { "src/Ksd.Infrastructure.Etabs", "tools/Ksd.P0.Smoke", "tools/Ksd.Etabs.Extract", "tools/Ksd.Etabs.Plugin" }
                 .SelectMany(d => Directory.GetFiles(Path.Combine(root, d), "*.cs", SearchOption.AllDirectories))
                 .ToArray();
             Assert.NotEmpty(files);
@@ -67,6 +67,44 @@ namespace Ksd.P0.Tests
         {
             code = Regex.Replace(code, @"/\*.*?\*/", "", RegexOptions.Singleline);
             return Regex.Replace(code, @"//[^\n]*", "");
+        }
+    }
+
+    /// <summary>
+    /// Batch 11A: the native plug-in is a thin launcher. ETABS loads it in-process, so it may touch only the plug-in contract and
+    /// the read-only model path; it must not extract data, keep the model, or load KSD/CSI-facing assemblies beyond the linked
+    /// dependency-free launch contract.
+    /// </summary>
+    public sealed class EtabsPluginLauncherAuditTests
+    {
+        private static string Root => Repo.Root();
+
+        [Fact]
+        public void Plugin_uses_only_the_contract_and_the_model_path_each_tagged_unverified()
+        {
+            var code = File.ReadAllText(Path.Combine(Root, "tools/Ksd.Etabs.Plugin/cPlugin.cs"));
+            var sapMembers = Regex.Matches(code, @"\bSapModel\s*\.\s*([A-Za-z_]\w*)").Cast<Match>().Select(m => m.Groups[1].Value).Distinct().ToArray();
+            Assert.Equal(new[] { "GetModelFilename" }, sapMembers);
+            var cbMembers = Regex.Matches(code, @"\bISapPlugin\s*\.\s*([A-Za-z_]\w*)").Cast<Match>().Select(m => m.Groups[1].Value).Distinct().ToArray();
+            Assert.Equal(new[] { "Finish" }, cbMembers);
+            Assert.Contains("finally", code);   // Finish is always called
+            foreach (var l in code.Split('\n').Where(l => Regex.IsMatch(l, @"SapModel\s*\.|ISapPlugin\s*\.|class cPlugin|int Info\(|void Main\(")))
+                Assert.Contains("[UNVERIFIED-API]", l);
+            Assert.DoesNotMatch(@"\b(?:static|private|readonly)\s+cSapModel\b", code);   // no stored model reference
+            Assert.DoesNotMatch(@"\bHelper\b|GetObject|PointObj|Results|RespCombo|DatabaseTables", code);
+        }
+
+        [Fact]
+        public void Plugin_project_loads_no_ksd_assembly_and_does_not_copy_the_csi_api()
+        {
+            var proj = File.ReadAllText(Path.Combine(Root, "tools/Ksd.Etabs.Plugin/Ksd.Etabs.Plugin.csproj"));
+            Assert.DoesNotContain("ProjectReference", proj);
+            Assert.Contains("<Private>false</Private>", proj);
+            var linked = Regex.Matches(proj, @"Compile Include=""([^""]+)""").Cast<Match>().Select(m => m.Groups[1].Value).ToArray();
+            Assert.Equal(new[] { @"..\..\src\Ksd.Presentation\PluginLaunch.cs" }, linked);
+            var contract = File.ReadAllText(Path.Combine(Root, "src/Ksd.Presentation/PluginLaunch.cs"));
+            var usings = Regex.Matches(contract, @"^using\s+([\w.]+);", RegexOptions.Multiline).Cast<Match>().Select(m => m.Groups[1].Value).ToArray();
+            Assert.All(usings, u => Assert.StartsWith("System", u));
         }
     }
 

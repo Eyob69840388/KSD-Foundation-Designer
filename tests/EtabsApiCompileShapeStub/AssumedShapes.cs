@@ -50,6 +50,18 @@ namespace ETABSv1
         cOAPI GetObject(string typeName);
     }
 
+    // Batch 11A plug-in contract (assumed shapes, UNVERIFIED-API).
+    public interface cPluginCallback
+    {
+        void Finish(int iVal);
+    }
+
+    public interface cPluginContract
+    {
+        void Main(ref cSapModel SapModel, ref cPluginCallback ISapPlugin);
+        int Info(ref string Text);
+    }
+
     public class Helper : cHelper
     {
         public cOAPI GetObject(string typeName) =>

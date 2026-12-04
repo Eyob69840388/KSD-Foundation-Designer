@@ -153,8 +153,22 @@ namespace Ksd.Engineering.Optimization
         public string Id => $"L{LMm:0}-B{BMm:0}-h{ThicknessMm:0}-X{Layout.Bottom.BarsX.DiameterMm:0}@{Layout.Bottom.BarsX.SpacingMm:0}-Y{Layout.Bottom.BarsY.DiameterMm:0}@{Layout.Bottom.BarsY.SpacingMm:0}";
     }
 
+    /// <summary>A mandatory check that the code-profile gate blocks for every candidate of the domain, with the pending parameters responsible.</summary>
+    public sealed class SizingDependency
+    {
+        public string CheckId { get; internal set; } = "";
+        /// <summary>Unresolved code-profile parameters required by the check definition (exact IDs).</summary>
+        public IReadOnlyList<string> Parameters { get; internal set; } = Array.Empty<string>();
+        /// <summary>"P12 EC7 design approach (DA1/DA2/DA3) [PD-2]" per parameter.</summary>
+        public IReadOnlyList<string> Descriptions { get; internal set; } = Array.Empty<string>();
+        public string Member { get; internal set; } = "";
+        public override string ToString() => $"{CheckId} ← {string.Join(", ", Descriptions)}";
+    }
+
     public sealed class SizingResult
     {
+        /// <summary>Preflight result: checks blocked for every candidate by pending parameters (empty when the search ran).</summary>
+        public IReadOnlyList<SizingDependency> BlockingDependencies { get; internal set; } = Array.Empty<SizingDependency>();
         public string FootingRef { get; internal set; } = "";
         public SizingOutcome Outcome { get; internal set; }
         /// <summary>Best verified candidate, or the best preliminary candidate when none is verified (see <see cref="Outcome"/>).</summary>
@@ -222,6 +236,36 @@ namespace Ksd.Engineering.Optimization
 
             ReinforcementLayout Lay(double h, BarLayer x, BarLayer y) => new ReinforcementLayout(Length.Millimetres(h),
                 new FaceReinforcement(template.Layout.Bottom.Cover, x, y, template.Layout.Bottom.Outer), template.Layout.Top);
+
+            // dependency preflight: one probe evaluation per member proves whether pending parameters block every candidate
+            var probeL = plans.OrderBy(q => q.L * q.B).ThenBy(q => q.L).ThenBy(q => q.B).First();
+            var deps = new List<SizingDependency>();
+            var probes = new List<SizingCandidate>();
+            foreach (var m in members)
+            {
+                var lay0 = Lay(hs[0], pairs[0].X, pairs[0].Y);
+                var probe = Evaluate(m.WithGeometry(Length.Millimetres(probeL.L), Length.Millimetres(probeL.B), Length.Millimetres(hs[0]), lay0), pref,
+                    probeL.L, probeL.B, hs[0], lay0, Quantities.ConcreteM3(probeL.L, probeL.B, hs[0]), Quantities.SteelKg(lay0, Length.Millimetres(probeL.L), Length.Millimetres(probeL.B)));
+                probes.Add(probe);
+                if (probe.Result != null) deps.AddRange(PreflightDependencies(m, probe.Result));
+            }
+            if (deps.Count > 0)
+            {
+                res.Outcome = SizingOutcome.Blocked;
+                res.BlockingDependencies = deps;
+                res.PipelineEvaluations = members.Count;
+                res.Evaluated = probes;
+                res.Counts = Enum.GetValues(typeof(CandidateClass)).Cast<CandidateClass>().ToDictionary(k => k, k => probes.Count(e => e.Class == k));
+                foreach (var c in probes) Drop(c);
+                res.Messages = new[]
+                {
+                    "Dependency preflight: no candidate in the search domain can obtain a valid (unblocked) result, because mandatory checks whose evaluation does not depend on the searched dimensions or bars require pending code parameters. The search was not run.",
+                }.Concat(deps.Select(d => (members.Count > 1 ? d.Member + ": " : "") + d)).Concat(new[]
+                {
+                    "Resolve these parameters through controlled CES verification or a Product Owner decision (Project setup → code verification). No gate is bypassed.",
+                }).ToArray();
+                return res;
+            }
 
             // proven lower bound per triple: exact V_c and the lightest bar pair (top layer included as fixed)
             var triples = new List<(double L, double B, double h, double Vc, double MsMin, (double, double, double) Lb)>();
@@ -345,6 +389,44 @@ namespace Ksd.Engineering.Optimization
         }
 
         private static int Cmp((double, double, double) a, (double, double, double) b) => a.CompareTo(b);
+
+        /// <summary>
+        /// Checks whose evaluation path (records produced, applicability, input/parameter reads) is fixed by the footing type, support and
+        /// combinations and does not depend on the searched L, B, h or bottom bars; only their numerical values change. For these, a gate
+        /// BLOCKED caused by unresolved required parameters on one candidate holds for every candidate (Pass and Fail are both gated to
+        /// BLOCKED; a check that cannot compute without the parameter is BLOCKED itself):
+        /// GT01-ULS / GT02 (every ULS / seismic combination, engineer q_Rd and tan δ), RC10 (every compression combination, loaded area),
+        /// RC02 (bottom face always; casting minimum from the declared casting condition), RC12-SPACING (every layer always), and RC07 for F01
+        /// (loaded face always; eccentricity restriction depends on the actions only). F02 RC06/RC07 (B11 geometry), RC06, RC04, RC03, RC11,
+        /// RC12-ANCHORAGE and RC13 are excluded (their records or applicability depend on geometry or bars). Verified empirically by
+        /// B11A tests over randomized domains.
+        /// </summary>
+        internal static bool GeometryInvariantGate(string checkId, FoundationType type) =>
+            checkId == GeotechnicalChecks.BearingUls || checkId == GeotechnicalChecks.Sliding || checkId == Detailing.LocalBearingCheckId
+            || checkId == Detailing.CoverCheckId || checkId == Detailing.SpacingCheckId
+            || (checkId == ConcentricPunching.FaceCheckId && type == FoundationType.F01);
+
+        internal static IEnumerable<SizingDependency> PreflightDependencies(FootingModuleModel m, FootingDesignResult probe)
+        {
+            var profile = m.Profile;
+            foreach (var row in probe.Summary.Rows.Where(r => r.Status == CheckStatus.Blocked && GeometryInvariantGate(r.CheckId, m.Type)))
+            {
+                var set = probe[row.CheckId];
+                if (set == null) continue;
+                var gated = ProfileGate.Apply(CheckDefinitionRegistry.Controlled, set.Governing.Result, profile);
+                if (gated.UnresolvedParameters.Count == 0) continue;
+                yield return new SizingDependency
+                {
+                    CheckId = row.CheckId, Member = m.FootingRef, Parameters = gated.UnresolvedParameters.ToArray(),
+                    Descriptions = gated.UnresolvedParameters.Select(id =>
+                    {
+                        if (!profile.Contains(id)) return id + " (missing from the profile)";
+                        var p = profile.Get(id);
+                        return $"{id} {p.Name}{(p.PendingDecisionId != null ? " [" + p.PendingDecisionId + "]" : "")} ({p.SourceType})";
+                    }).ToArray(),
+                };
+            }
+        }
 
         private static void Drop(SizingCandidate c)
         {
