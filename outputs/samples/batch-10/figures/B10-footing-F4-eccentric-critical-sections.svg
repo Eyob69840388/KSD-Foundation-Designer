@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170mm" height="115mm" viewBox="0 0 170 115" font-family="Arial, DejaVu Sans, sans-serif">
+<rect width="170" height="115" fill="#FFFFFF"/>
+<polygon points="18,104 114,104 114,8 18,8" stroke="#1F2937" stroke-width="0.45" fill="#E5E7EB" data-tag="footing"/>
+<polygon points="58,64 74,64 74,48 58,48" stroke="#1F2937" stroke-width="0.5" fill="#6B7280" data-tag="support"/>
+<line x1="91.28" y1="104" x2="91.28" y2="8" stroke="#0B4F8A" stroke-width="0.35" stroke-dasharray="1.5 1" fill="none" data-tag="rc04-section"/>
+<line x1="40.72" y1="104" x2="40.72" y2="8" stroke="#0B4F8A" stroke-width="0.35" stroke-dasharray="1.5 1" fill="none" data-tag="rc04-section"/>
+<line x1="18" y1="31.36" x2="114" y2="31.36" stroke="#0B4F8A" stroke-width="0.35" stroke-dasharray="1.5 1" fill="none" data-tag="rc04-section"/>
+<line x1="18" y1="80.64" x2="114" y2="80.64" stroke="#0B4F8A" stroke-width="0.35" stroke-dasharray="1.5 1" fill="none" data-tag="rc04-section"/>
+<text x="126" y="14" font-size="2.6" text-anchor="start" fill="#1F2937" font-weight="bold">Legend</text>
+<line x1="126" y1="19" x2="134" y2="19" stroke="#0B4F8A" stroke-width="0.35" stroke-dasharray="1.5 1" fill="none"/>
+<text x="136" y="20" font-size="2.1" text-anchor="start" fill="#1F2937">RC04 section (d from face)</text>
+<line x1="126" y1="24" x2="134" y2="24" stroke="#0B4F8A" stroke-width="0.45" fill="none"/>
+<text x="136" y="25" font-size="2.1" text-anchor="start" fill="#1F2937">RC06 governing perimeter</text>
+<text x="126" y="29" font-size="2.1" text-anchor="start" fill="#C62828">red = calculated FAIL</text>
+<text x="126" y="37" font-size="2" text-anchor="start" fill="#1F2937">RC04 X+: x = 0.632 m (PASS)</text>
+<text x="126" y="40.6" font-size="2" text-anchor="start" fill="#1F2937">RC04 X−: x = -0.632 m (PASS)</text>
+<text x="126" y="44.2" font-size="2" text-anchor="start" fill="#1F2937">RC04 Y+: x = 0.616 m (PASS)</text>
+<text x="126" y="47.8" font-size="2" text-anchor="start" fill="#1F2937">RC04 Y−: x = -0.616 m (PASS)</text>
+<text x="126" y="52.4" font-size="2" text-anchor="start" fill="#C62828" font-weight="bold">RC06 perimeter not drawn:</text>
+<text x="126" y="56" font-size="1.9" text-anchor="start" fill="#C62828">RC06 is BLOCKED (BLOCKED):</text>
+<text x="126" y="59.4" font-size="1.9" text-anchor="start" fill="#C62828">Eccentric loading (non-zero first</text>
+<text x="126" y="62.8" font-size="1.9" text-anchor="start" fill="#C62828">moments at the base): eccentric</text>
+<text x="126" y="66.2" font-size="1.9" text-anchor="start" fill="#C62828">punching (Eq. 6.51) is outside</text>
+<text x="126" y="69.6" font-size="1.9" text-anchor="start" fill="#C62828">this concentric screening.</text>
+</svg>

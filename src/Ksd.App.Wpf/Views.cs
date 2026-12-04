@@ -163,7 +163,7 @@ namespace Ksd.App.Wpf
             _pages[WorkflowPage.Report] = () => Pages.Report(_vm);
 
             var dock = new DockPanel();
-            var bar = Ui.Row(Ui.Button("New", _vm.NewCommand), Ui.Button("Open…", _vm.OpenCommand), Ui.Button("Save", _vm.SaveCommand),
+            var bar = Ui.Row(Ui.Button("New", _vm.NewCommand), Ui.Button("Open…", _vm.OpenCommand), Ui.Button("Save", _vm.SaveCommand), Ui.Button("Save As…", _vm.SaveAsCommand),
                 Ui.Text("   Import → Design → Group → Review → Report", 12, true, Ui.Accent));
             bar.Margin = new Thickness(8, 4, 8, 4);
             DockPanel.SetDock(bar, Dock.Top); dock.Children.Add(bar);
@@ -466,9 +466,24 @@ namespace Ksd.App.Wpf
             var dock = new DockPanel { Margin = new Thickness(12, 6, 12, 6) };
             var head = Ui.Stack(Ui.Heading("Report preview"),
                 Ui.Row(Ui.Button("Refresh", click: () => box.Text = vm.Results.ReportPreview()),
-                    Ui.Text("Interface for Batch 10: the formatted calculation report is rendered from the same data. Select the foundation on the Review page.", 11, false, Ui.Muted)));
+                    Ui.Button("Export calculation reports (DOCX, PDF)…", click: () => ExportReports(vm)),
+                    Ui.Text("Reports are generated from the SAVED revisions only (stored traces, snapshots and profiles); save first.", 11, false, Ui.Muted)));
             DockPanel.SetDock(head, Dock.Top); dock.Children.Add(head); dock.Children.Add(box);
             return dock;
+        }
+
+        private static void ExportReports(MainViewModel vm)
+        {
+            if (vm.Repository == null || vm.Workspace.HasUnsavedChanges) { MessageBox.Show("Save the project first: reports are generated from saved revisions only.", "Reports"); return; }
+            var dlg = new Microsoft.Win32.SaveFileDialog { Title = "Choose the report folder (file name is ignored)", FileName = "reports", Filter = "Folder|*." };
+            if (dlg.ShowDialog() != true) return;
+            var dir = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(dlg.FileName) ?? ".", "KSD-reports-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture));
+            try
+            {
+                var files = Ksd.Reporting.Documents.ProjectReportSet.ExportAll(vm.Repository, dir);
+                MessageBox.Show($"{files.Count} files written to {dir}.", "Reports");
+            }
+            catch (Exception ex) { MessageBox.Show("Report export failed: " + ex.Message, "Reports"); }
         }
     }
 

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -320,6 +321,16 @@ CREATE TRIGGER scope_only_on_draft BEFORE INSERT ON revision_scope
 
         // ------------------------------------------------------------------ projects and snapshots
         /// <summary>All projects in the store (id, name), oldest first (read-only; Batch 09 reopen).</summary>
+        /// <summary>Complete, consistent copy of the database to a new file (SQLite VACUUM INTO). Refuses an existing target.</summary>
+        public void CopyTo(string path)
+        {
+            if (File.Exists(path)) throw new InvalidOperationException($"File already exists: {path}.");
+            Exec("VACUUM INTO $p", null, ("$p", path));
+        }
+
+        /// <summary>Stored canonical text of an immutable code profile (one parameter per line after the header), or null.</summary>
+        public string? GetProfileCanonical(string hash) => Scalar("SELECT canonical FROM code_profile WHERE hash=$h", null, ("$h", hash)) as string;
+
         public IReadOnlyList<(string Id, string Name)> GetProjects()
         {
             var list = new List<(string, string)>();

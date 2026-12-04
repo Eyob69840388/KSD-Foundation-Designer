@@ -217,6 +217,8 @@ namespace Ksd.Presentation.Model
             return d;
         }
 
+        public static T Deserialize<T>(string json) => JsonSerializer.Deserialize<T>(json, Options) ?? throw new FormatException("Empty JSON payload.");
+
         public static T Clone<T>(T value) => JsonSerializer.Deserialize<T>(Serialize(value), Options)!;
 
         public static string Sha256(string text)

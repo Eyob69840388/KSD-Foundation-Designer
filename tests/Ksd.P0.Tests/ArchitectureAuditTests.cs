@@ -215,6 +215,28 @@ namespace Ksd.P0.Tests
         }
 
         [Fact]
+        public void Reporting_reads_stored_data_only_without_csi_ui_or_engine_recalculation()
+        {
+            var root = Repo.Root();
+            foreach (var dir in new[] { "src/Ksd.Reporting", "src/Ksd.Reporting.Documents" })
+            {
+                foreach (var proj in Directory.GetFiles(Path.Combine(root, dir), "*.csproj"))
+                {
+                    var text = File.ReadAllText(proj);
+                    Assert.DoesNotContain("ETABSv1", text); Assert.DoesNotContain("CSiAPIv1", text); Assert.DoesNotContain("UseWPF", text);
+                }
+                foreach (var f in Directory.GetFiles(Path.Combine(root, dir), "*.cs"))
+                {
+                    var text = File.ReadAllText(f);
+                    Assert.DoesNotContain("ETABSv1", text); Assert.DoesNotContain("CSiAPIv1", text);
+                    Assert.DoesNotMatch(new Regex(@"System\.Windows"), text);
+                    // no engineering recalculation inside report generators: no engine entry points
+                    Assert.DoesNotMatch(new Regex(@"\.Design\(\)|FootingSizer\.|FootingGrouper\.|ModelFactory\.|\.Evaluate\("), text);
+                }
+            }
+        }
+
+        [Fact]
         public void Operation_result_failure_requires_diagnostic_and_scope()
         {
             Assert.Throws<ArgumentException>(() => OperationResult<int>.Failure("", "scope"));

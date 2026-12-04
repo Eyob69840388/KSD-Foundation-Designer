@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170mm" height="120mm" viewBox="0 0 170 120" font-family="Arial, DejaVu Sans, sans-serif">
+<rect width="170" height="120" fill="#FFFFFF"/>
+<polygon points="32,102 124,102 124,10 32,10" stroke="#1F2937" stroke-width="0.45" fill="#E5E7EB" data-tag="footing"/>
+<line x1="34.3" y1="99.47" x2="121.7" y2="99.47" stroke="#B91C1C" stroke-width="0.18" fill="none" data-tag="bar-x"/>
+<line x1="34.3" y1="91.566" x2="121.7" y2="91.566" stroke="#B91C1C" stroke-width="0.18" fill="none" data-tag="bar-x"/>
+<line x1="34.3" y1="83.663" x2="121.7" y2="83.663" stroke="#B91C1C" stroke-width="0.18" fill="none" data-tag="bar-x"/>
+<line x1="34.3" y1="75.759" x2="121.7" y2="75.759" stroke="#B91C1C" stroke-width="0.18" fill="none" data-tag="bar-x"/>
+<line x1="34.3" y1="67.855" x2="121.7" y2="67.855" stroke="#B91C1C" stroke-width="0.18" fill="none" data-tag="bar-x"/>
+<line x1="34.3" y1="59.952" x2="121.7" y2="59.952" stroke="#B91C1C" stroke-width="0.18" fill="none" data-tag="bar-x"/>
+<line x1="34.3" y1="52.048" x2="121.7" y2="52.048" stroke="#B91C1C" stroke-width="0.18" fill="none" data-tag="bar-x"/>
+<line x1="34.3" y1="44.145" x2="121.7" y2="44.145" stroke="#B91C1C" stroke-width="0.18" fill="none" data-tag="bar-x"/>
+<line x1="34.3" y1="36.241" x2="121.7" y2="36.241" stroke="#B91C1C" stroke-width="0.18" fill="none" data-tag="bar-x"/>
+<line x1="34.3" y1="28.337" x2="121.7" y2="28.337" stroke="#B91C1C" stroke-width="0.18" fill="none" data-tag="bar-x"/>
+<line x1="34.3" y1="20.434" x2="121.7" y2="20.434" stroke="#B91C1C" stroke-width="0.18" fill="none" data-tag="bar-x"/>
+<line x1="34.3" y1="12.53" x2="121.7" y2="12.53" stroke="#B91C1C" stroke-width="0.18" fill="none" data-tag="bar-x"/>
+<line x1="34.53" y1="99.7" x2="34.53" y2="12.3" stroke="#E57373" stroke-width="0.18" fill="none" data-tag="bar-y"/>
+<line x1="42.434" y1="99.7" x2="42.434" y2="12.3" stroke="#E57373" stroke-width="0.18" fill="none" data-tag="bar-y"/>
+<line x1="50.337" y1="99.7" x2="50.337" y2="12.3" stroke="#E57373" stroke-width="0.18" fill="none" data-tag="bar-y"/>
+<line x1="58.241" y1="99.7" x2="58.241" y2="12.3" stroke="#E57373" stroke-width="0.18" fill="none" data-tag="bar-y"/>
+<line x1="66.145" y1="99.7" x2="66.145" y2="12.3" stroke="#E57373" stroke-width="0.18" fill="none" data-tag="bar-y"/>
+<line x1="74.048" y1="99.7" x2="74.048" y2="12.3" stroke="#E57373" stroke-width="0.18" fill="none" data-tag="bar-y"/>
+<line x1="81.952" y1="99.7" x2="81.952" y2="12.3" stroke="#E57373" stroke-width="0.18" fill="none" data-tag="bar-y"/>
+<line x1="89.855" y1="99.7" x2="89.855" y2="12.3" stroke="#E57373" stroke-width="0.18" fill="none" data-tag="bar-y"/>
+<line x1="97.759" y1="99.7" x2="97.759" y2="12.3" stroke="#E57373" stroke-width="0.18" fill="none" data-tag="bar-y"/>
+<line x1="105.663" y1="99.7" x2="105.663" y2="12.3" stroke="#E57373" stroke-width="0.18" fill="none" data-tag="bar-y"/>
+<line x1="113.566" y1="99.7" x2="113.566" y2="12.3" stroke="#E57373" stroke-width="0.18" fill="none" data-tag="bar-y"/>
+<line x1="121.47" y1="99.7" x2="121.47" y2="12.3" stroke="#E57373" stroke-width="0.18" fill="none" data-tag="bar-y"/>
+<polygon points="70.333,63.667 85.667,63.667 85.667,48.333 70.333,48.333" stroke="#1F2937" stroke-width="0.4" fill="#6B7280" data-tag="support"/>
+<line x1="32" y1="102" x2="32" y2="110.05" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-L"/>
+<line x1="124" y1="102" x2="124" y2="110.05" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-L"/>
+<line x1="32" y1="109" x2="124" y2="109" stroke="#1F2937" stroke-width="0.2" fill="none" data-tag="dim-L"/>
+<polygon points="124,109 122.4,109.55 122.4,108.45" fill="#1F2937"/>
+<polygon points="32,109 33.6,108.45 33.6,109.55" fill="#1F2937"/>
+<text x="78" y="114.1" font-size="2.4" text-anchor="middle" fill="#1F2937" data-tag="dim-L">L = 2400 mm</text>
+<line x1="32" y1="10" x2="23.95" y2="10" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-B"/>
+<line x1="32" y1="102" x2="23.95" y2="102" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-B"/>
+<line x1="25" y1="10" x2="25" y2="102" stroke="#1F2937" stroke-width="0.2" fill="none" data-tag="dim-B"/>
+<polygon points="25,102 24.45,100.4 25.55,100.4" fill="#1F2937"/>
+<polygon points="25,10 25.55,11.6 24.45,11.6" fill="#1F2937"/>
+<text x="20.8" y="56" font-size="2.4" text-anchor="middle" fill="#1F2937" transform="rotate(90 20.8 56)" data-tag="dim-B">B = 2400 mm</text>
+<line x1="70.333" y1="10" x2="70.333" y2="4.25" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-support"/>
+<line x1="85.667" y1="10" x2="85.667" y2="4.25" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-support"/>
+<line x1="70.333" y1="5" x2="85.667" y2="5" stroke="#1F2937" stroke-width="0.2" fill="none" data-tag="dim-support"/>
+<polygon points="85.667,5 84.067,5.55 84.067,4.45" fill="#1F2937"/>
+<polygon points="70.333,5 71.933,4.45 71.933,5.55" fill="#1F2937"/>
+<text x="78" y="2.9" font-size="2.4" text-anchor="middle" fill="#1F2937" data-tag="dim-support">column 400</text>
+<line x1="8" y1="112" x2="18" y2="112" stroke="#1F2937" stroke-width="0.25" fill="none" data-tag="axis"/>
+<polygon points="18,112 16.4,112.55 16.4,111.45" fill="#1F2937"/>
+<text x="19" y="113" font-size="2.4" text-anchor="start" fill="#1F2937">X</text>
+<line x1="8" y1="112" x2="8" y2="102" stroke="#1F2937" stroke-width="0.25" fill="none" data-tag="axis"/>
+<polygon points="8,102 8.55,103.6 7.45,103.6" fill="#1F2937"/>
+<text x="7" y="100" font-size="2.4" text-anchor="middle" fill="#1F2937">Y</text>
+<text x="138" y="18" font-size="2.6" text-anchor="start" fill="#1F2937" font-weight="bold">Bottom reinforcement</text>
+<text x="138" y="23" font-size="2.4" text-anchor="start" fill="#B91C1C">X: 12 T12 @ 200</text>
+<text x="138" y="27" font-size="2.4" text-anchor="start" fill="#B91C1C">Y: 12 T12 @ 200</text>
+<text x="138" y="31" font-size="2.2" text-anchor="start" fill="#6B7280">outer (lowest) layer: X</text>
+<text x="138" y="35" font-size="2.2" text-anchor="start" fill="#6B7280">cover c = 60 mm</text>
+<text x="138" y="39" font-size="2.2" text-anchor="start" fill="#6B7280">h = 450 mm</text>
+<text x="138" y="46" font-size="2" text-anchor="start" fill="#6B7280">Footing axes; plan rotation</text>
+<text x="138" y="49.5" font-size="2" text-anchor="start" fill="#6B7280">0° in the project layout.</text>
+</svg>

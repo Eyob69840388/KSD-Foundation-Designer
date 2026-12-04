@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170mm" height="120mm" viewBox="0 0 170 120" font-family="Arial, DejaVu Sans, sans-serif">
+<rect width="170" height="120" fill="#FFFFFF"/>
+<polygon points="11.032,68.051 38.204,68.051 38.204,40.879 11.032,40.879" stroke="#1F2937" stroke-width="0.35" fill="#FFF1C2" data-tag="layout-footing:F1"/>
+<polygon points="22.605,56.478 26.631,56.478 26.631,52.452 22.605,52.452" stroke="#1F2937" stroke-width="0.2" fill="#6B7280" data-tag="layout-support:F1"/>
+<text x="24.618" y="71.051" font-size="2.3" text-anchor="middle" fill="#1F2937" font-weight="bold" data-tag="layout-label">F1</text>
+<polygon points="71.414,68.051 98.586,68.051 98.586,40.879 71.414,40.879" stroke="#1F2937" stroke-width="0.35" fill="#FFF1C2" data-tag="layout-footing:F2"/>
+<polygon points="82.987,56.478 87.013,56.478 87.013,52.452 82.987,52.452" stroke="#1F2937" stroke-width="0.2" fill="#6B7280" data-tag="layout-support:F2"/>
+<text x="85" y="71.051" font-size="2.3" text-anchor="middle" fill="#1F2937" font-weight="bold" data-tag="layout-label">F2</text>
+<polygon points="131.796,68.051 158.968,68.051 158.968,40.879 131.796,40.879" stroke="#1F2937" stroke-width="0.35" fill="#FFF1C2" data-tag="layout-footing:F3"/>
+<polygon points="143.369,56.478 147.395,56.478 147.395,52.452 143.369,52.452" stroke="#1F2937" stroke-width="0.2" fill="#6B7280" data-tag="layout-support:F3"/>
+<text x="145.382" y="71.051" font-size="2.3" text-anchor="middle" fill="#1F2937" font-weight="bold" data-tag="layout-label">F3</text>
+<text x="6" y="118" font-size="1.9" text-anchor="start" fill="#6B7280">Scale 1:99 at 170 mm figure width; coordinates in the ETABS global system (m).</text>
+</svg>

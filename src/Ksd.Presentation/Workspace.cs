@@ -268,18 +268,52 @@ namespace Ksd.Presentation
             return result;
         }
 
-        /// <summary>After reopening: re-derives the engine results of every non-stale stored design (deterministic), so the UI shows engine output, not stored text.</summary>
-        public void RestoreResults()
+        /// <summary>
+        /// After reopening: re-derives the engine results of every non-stale stored design for display, and compares them with the record
+        /// stored with the design's revision. Stored revisions are never replaced: a difference (e.g. after an engine change) is reported
+        /// in <see cref="HistoricalDifferences"/>, and reports keep reading the stored record.
+        /// </summary>
+        public void RestoreResults(Func<string, RevisionRecord?>? storedRecord = null)
         {
+            lock (_gate) _historical.Clear();
             foreach (var rec in Document.Foundations.Where(f => f.Design != null && !IsStale(f) && f.Design.LMm > 0))
             {
                 var d = rec.Design!;
                 var model = ModelFactory.Build(Document, rec, Profile, d.LMm, d.BMm, d.ThicknessMm, d.BarsX.ToLayer(), d.BarsY.ToLayer());
                 if (model.Validate().Count > 0) continue;
-                lock (_gate) _states[rec.Ref] = new DesignState { Ref = rec.Ref, Result = model.Design(), InputHash = d.InputHash };
+                var result = model.Design();
+                lock (_gate) _states[rec.Ref] = new DesignState { Ref = rec.Ref, Result = result, InputHash = d.InputHash };
+                var stored = d.RevisionId == null ? null : storedRecord?.Invoke(d.RevisionId);
+                if (stored != null)
+                {
+                    var diff = CompareWithStored(result.Summary, stored);
+                    if (diff.Count > 0) lock (_gate) _historical[rec.Ref] = diff;
+                }
             }
             Notify(WorkspaceChangeKind.Designs);
         }
+
+        private readonly Dictionary<string, IReadOnlyList<string>> _historical = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        /// <summary>Footings whose recalculation differs from their stored revision record (stored record kept; differences listed).</summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> HistoricalDifferences { get { lock (_gate) return new Dictionary<string, IReadOnlyList<string>>(_historical); } }
+
+        /// <summary>Exact comparison (unrounded) of a recalculated summary with a stored revision record.</summary>
+        public static IReadOnlyList<string> CompareWithStored(FootingDesignSummary now, RevisionRecord stored)
+        {
+            var diff = new List<string>();
+            if (now.Verdict != stored.Verdict) diff.Add($"verdict stored {stored.Verdict}, recalculated {now.Verdict}");
+            var map = stored.Rows.ToDictionary(r => r.CheckId, StringComparer.Ordinal);
+            foreach (var r in now.Rows)
+            {
+                if (!map.TryGetValue(r.CheckId, out var s)) { diff.Add($"{r.CheckId}: not in the stored revision"); continue; }
+                if (s.Status != r.Status || s.ComputedStatus != r.ComputedStatus) diff.Add($"{r.CheckId}: stored {s.Status}/{s.ComputedStatus}, recalculated {r.Status}/{r.ComputedStatus}");
+                if (!Equals(s.Utilization, r.Utilization)) diff.Add($"{r.CheckId}: U stored {Fmt(s.Utilization)}, recalculated {Fmt(r.Utilization)}");
+            }
+            foreach (var s in stored.Rows.Where(x => now.Rows.All(r => r.CheckId != x.CheckId))) diff.Add($"{s.CheckId}: stored but not recalculated");
+            return diff;
+        }
+
+        private static string Fmt(double? v) => v.HasValue ? v.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : "-";
 
         // ------------------------------------------------------------------ grouping
         private string GroupingHash(IEnumerable<FoundationRecord> members) =>

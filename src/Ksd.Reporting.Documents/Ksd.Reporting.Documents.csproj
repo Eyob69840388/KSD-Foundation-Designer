@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- DOCX/PDF/SVG/PNG renderers for the renderer-neutral report model (Ksd.Reporting). Free, MIT-licensed libraries only:
+       DocumentFormat.OpenXml (MIT), PDFsharp-MigraDoc (MIT), SkiaSharp (MIT). netstandard2.0 → usable from the net48 x64 shell. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.1.0" />
+    <PackageReference Include="PDFsharp-MigraDoc" Version="6.1.1" />
+    <PackageReference Include="SkiaSharp" Version="2.88.8" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="2.88.8" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ksd.Reporting\Ksd.Reporting.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ksd.Reporting.Tests" />
+  </ItemGroup>
+</Project>

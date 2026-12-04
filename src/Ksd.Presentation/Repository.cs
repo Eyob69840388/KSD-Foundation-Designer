@@ -38,6 +38,8 @@ namespace Ksd.Presentation
     {
         public const string ProjectKind = "ksd.project";
         public const string GroupingKind = "ksd.grouping";
+        public const string GroupingResultKind = "ksd.grouping-result";
+        public static string RecordKind(string revisionId) => "ksd.revision-record:" + revisionId;
         public static string EngineVersion => "ksd-engineering/" + typeof(FootingSizer).Assembly.GetName().Version;
 
         private ProjectRepository(KsdStore store, string projectId, string path) { Store = store; ProjectId = projectId; Path = path; }
@@ -85,11 +87,14 @@ namespace Ksd.Presentation
                 var rev = Store.CreateRevision(ProjectId, first.Id, profile.Hash, EngineVersion, parent);
                 Store.SetRevisionScope(rev, rec.Type, rec.Ref);
                 foreach (var set in st.Result.Sets) Store.AddCalculationSet(rev, profile, set.Governing, set.Details);
+                Store.AddSnapshot(ProjectId, RecordKind(rev), ProjectJson.Serialize(RevisionRecord.From(rev, ws.Document, rec, st.Result, EngineVersion, profile.Hash)));
                 d.RevisionId = rev; _stored[rev] = Signature(d);
                 revs.Add(rev);
             }
             if (ws.Grouping != null || ws.Document.GroupingHistory.Count > 0)
                 Store.AddSnapshot(ProjectId, GroupingKind, ProjectJson.Serialize(ws.Document.GroupingHistory));
+            if (ws.Grouping != null && !ws.GroupingStale)
+                Store.AddSnapshot(ProjectId, GroupingResultKind, ProjectJson.Serialize(GroupingRecordFrom(ws)));
             var final = Store.AddSnapshot(ProjectId, ProjectKind, ProjectJson.Serialize(ws.Document));   // includes the new revision ids
             ws.HasUnsavedChanges = false;
             return new SaveReport { SnapshotId = final.Id, InputsChanged = first.IsNew, NewRevisions = revs, Messages = msgs };
@@ -107,6 +112,61 @@ namespace Ksd.Presentation
             RevisionId = r.Id, ParentId = r.ParentId, FootingRef = Store.GetRevisionScope(r.Id)?.FootingRef ?? "", Status = r.Status,
             ApprovedBy = r.ApprovedBy, ProfileHash = r.ProfileHash, EngineVersion = r.EngineVersion,
         }).ToArray();
+
+        /// <summary>The engine record stored with a revision (null for revisions saved before Batch 10).</summary>
+        public RevisionRecord? GetRevisionRecord(string revisionId)
+        {
+            var id = Store.GetCurrentSnapshotId(ProjectId, RecordKind(revisionId));
+            return id == null ? null : ProjectJson.Deserialize<RevisionRecord>(Store.GetSnapshotPayload(id, out _));
+        }
+
+        public GroupingRecord? GetGroupingRecord()
+        {
+            var id = Store.GetCurrentSnapshotId(ProjectId, GroupingResultKind);
+            return id == null ? null : ProjectJson.Deserialize<GroupingRecord>(Store.GetSnapshotPayload(id, out _));
+        }
+
+        /// <summary>Latest revision of each footing (by save order).</summary>
+        public IReadOnlyDictionary<string, string> LatestRevisions()
+        {
+            var map = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var r in Store.GetHistory(ProjectId)) { var sc = Store.GetRevisionScope(r.Id); if (sc != null) map[sc.Value.FootingRef] = r.Id; }
+            return map;
+        }
+
+        private static GroupingRecord GroupingRecordFrom(ProjectWorkspace ws)
+        {
+            var g = ws.Grouping!;
+            return new GroupingRecord
+            {
+                SavedUtc = DateTime.UtcNow, MaxMaterialIncrease = ws.Document.Grouping.MaxMaterialIncrease,
+                Excluded = g.Excluded.Select(kv => kv.Key + ": " + kv.Value).ToList(),
+                Groups = g.Groups.Select(x => new GroupRecord
+                {
+                    Id = x.Id, Members = x.MemberRefs.ToList(), Status = x.Status.ToString(), Common = x.Common?.Id, CommonLMm = x.Common?.LMm, CommonBMm = x.Common?.BMm,
+                    CommonThicknessMm = x.Common?.ThicknessMm,
+                    CommonBarsX = x.Common == null ? null : new BarSpec(x.Common.Layout.Bottom.BarsX.DiameterMm, x.Common.Layout.Bottom.BarsX.SpacingMm),
+                    CommonBarsY = x.Common == null ? null : new BarSpec(x.Common.Layout.Bottom.BarsY.DiameterMm, x.Common.Layout.Bottom.BarsY.SpacingMm),
+                    ConcreteIncrease = x.ConcreteIncrease, SteelIncrease = x.SteelIncrease, ObjectiveIncrease = x.ObjectiveIncrease, OptimalityEstablished = x.OptimalityEstablished,
+                    Messages = x.Messages.ToList(),
+                    Quantities = x.Quantities.Select(q => new GroupQuantityRecord { Member = q.MemberRef, IndividualConcreteM3 = q.IndividualConcreteM3, GroupedConcreteM3 = q.GroupedConcreteM3,
+                        IndividualSteelKg = q.IndividualSteelKg, GroupedSteelKg = q.GroupedSteelKg, GroupedClass = q.GroupedClass.ToString() }).ToList(),
+                    Governing = x.Governing.Select(r => new GroupGoverningRecord { CheckId = r.CheckId, Member = r.MemberRef, LoadCase = r.LoadCase, Location = r.Location,
+                        ComputedStatus = r.ComputedStatus.ToString(), Utilization = r.Utilization }).ToList(),
+                }).ToList(),
+            };
+        }
+
+        /// <summary>
+        /// Save As: writes a complete copy of the project database (all snapshots, revisions, approvals and calculation records) to a new
+        /// file, then continues in the copy. The original file is left unchanged. Existing files are never overwritten.
+        /// </summary>
+        public ProjectRepository SaveAs(string path)
+        {
+            if (System.IO.File.Exists(path)) throw new InvalidOperationException($"File already exists: {path}. Choose a new file name.");
+            Store.CopyTo(path);
+            return new ProjectRepository(OpenStore(path), ProjectId, path);
+        }
 
         public IReadOnlyList<string> InputHistory() => Store.GetInputHistory(ProjectId, ProjectKind);
 

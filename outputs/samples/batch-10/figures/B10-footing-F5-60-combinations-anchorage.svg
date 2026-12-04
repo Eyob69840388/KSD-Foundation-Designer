@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170mm" height="62mm" viewBox="0 0 170 62" font-family="Arial, DejaVu Sans, sans-serif">
+<rect width="170" height="62" fill="#FFFFFF"/>
+<polygon points="45.765,49.294 118.824,49.294 118.824,19.529 45.765,19.529" stroke="#1F2937" stroke-width="0.4" fill="#E5E7EB" data-tag="footing-edge"/>
+<polygon points="45.765,19.529 59.294,19.529 59.294,7.624 45.765,7.624" stroke="#1F2937" stroke-width="0.35" fill="#9CA3AF" data-tag="support-section"/>
+<text x="52.529" y="14.118" font-size="2" text-anchor="middle" fill="#1F2937">support</text>
+<line x1="45.765" y1="45.614" x2="115.576" y2="45.614" stroke="#B91C1C" stroke-width="0.866" fill="none" data-tag="bar"/>
+<line x1="103.941" y1="50.918" x2="103.941" y2="17.906" stroke="#0B4F8A" stroke-width="0.3" stroke-dasharray="1.5 1" fill="none" data-tag="anchorage-section"/>
+<line x1="59.294" y1="19.529" x2="59.294" y2="14.929" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-projection"/>
+<line x1="118.824" y1="19.529" x2="118.824" y2="14.929" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-projection"/>
+<line x1="59.294" y1="15.529" x2="118.824" y2="15.529" stroke="#1F2937" stroke-width="0.2" fill="none" data-tag="dim-projection"/>
+<polygon points="118.824,15.529 117.224,16.079 117.224,14.979" fill="#1F2937"/>
+<polygon points="59.294,15.529 60.894,14.979 60.894,16.079" fill="#1F2937"/>
+<text x="89.059" y="14.029" font-size="2.4" text-anchor="middle" fill="#1F2937" data-tag="dim-projection">projection = 1100 mm</text>
+<line x1="103.941" y1="19.529" x2="103.941" y2="9.179" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-x"/>
+<line x1="118.824" y1="19.529" x2="118.824" y2="9.179" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-x"/>
+<line x1="103.941" y1="10.529" x2="118.824" y2="10.529" stroke="#1F2937" stroke-width="0.2" fill="none" data-tag="dim-x"/>
+<polygon points="118.824,10.529 117.224,11.079 117.224,9.979" fill="#1F2937"/>
+<polygon points="103.941,10.529 105.541,9.979 105.541,11.079" fill="#1F2937"/>
+<text x="111.382" y="6.029" font-size="2.4" text-anchor="middle" fill="#1F2937" data-tag="dim-x">x = 275</text>
+<line x1="103.941" y1="49.294" x2="103.941" y2="53.894" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-lavail"/>
+<line x1="115.576" y1="49.294" x2="115.576" y2="53.894" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-lavail"/>
+<line x1="103.941" y1="53.294" x2="115.576" y2="53.294" stroke="#1F2937" stroke-width="0.2" fill="none" data-tag="dim-lavail"/>
+<polygon points="115.576,53.294 113.976,53.844 113.976,52.744" fill="#1F2937"/>
+<polygon points="103.941,53.294 105.541,52.744 105.541,53.844" fill="#1F2937"/>
+<text x="109.759" y="56.594" font-size="2.4" text-anchor="middle" fill="#1F2937" data-tag="dim-lavail">l_avail = 215</text>
+<line x1="103.941" y1="58.294" x2="115.833" y2="58.294" stroke="#C62828" stroke-width="0.5" fill="none" data-tag="lbd-required"/>
+<polygon points="115.833,58.294 114.233,58.844 114.233,57.744" fill="#C62828"/>
+<text x="117.333" y="59.294" font-size="2.2" text-anchor="start" fill="#C62828" font-weight="bold">l_bd required = 220 mm (FAIL)</text>
+<text x="12" y="4" font-size="2.1" text-anchor="start" fill="#6B7280">bottom bars spanning X, + side (§9.8.2.2)</text>
+</svg>

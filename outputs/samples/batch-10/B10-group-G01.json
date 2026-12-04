@@ -1,0 +1,1225 @@
+{
+  "Schema": "ksd.report/1",
+  "Kind": "Group",
+  "Title": "Group footing calculation report — group G01",
+  "Subject": "G01",
+  "ProjectName": "KSD sample project",
+  "ProjectNumber": "KSD-S10",
+  "ReportRevision": "set-aa8d5774f1f2",
+  "Watermark": "PRELIMINARY — NOT FOR CONSTRUCTION",
+  "Banners": [
+    {
+      "Text": "TEST-ONLY CODE PROFILE used for F1, F2, F3: candidate parameter values for numerical verification only. Not a production calculation.",
+      "Tone": "Failure"
+    },
+    {
+      "Text": "Group status: Accepted. Common design L2700-B2700-h550-X14@100-Y16@100.",
+      "Tone": "Caution"
+    },
+    {
+      "Text": "PRELIMINARY — NOT FOR CONSTRUCTION: one or more member designs are not verified or not approved.",
+      "Tone": "Failure"
+    }
+  ],
+  "Identification": [
+    {
+      "Key": "Project",
+      "Value": "KSD sample project KSD-S10"
+    },
+    {
+      "Key": "Client / engineer",
+      "Value": "Sample client / Sample engineer"
+    },
+    {
+      "Key": "Current input snapshot",
+      "Value": "474f30b420cb46c2a8765a6ac8998df2, SHA-256 18b1c291a47a415d6b9a0272325184b3f1e1cbdf5ca9302775c8d07aa4fb158a"
+    },
+    {
+      "Key": "Code profile hash(es)",
+      "Value": "c4ce279aaf1926c1072a7e87161638dd22313606419c8f9c0860de13c173d1c9"
+    },
+    {
+      "Key": "Engine version(s)",
+      "Value": "ksd-engineering/0.0.1.0"
+    },
+    {
+      "Key": "Report revision (revision set)",
+      "Value": "set-aa8d5774f1f2"
+    },
+    {
+      "Key": "Calculation revisions",
+      "Value": "F1: 7984a7dc5eb444959e9833df1754a3e3, F2: d776eb55a12046e1aae5bd122a0c9ed6, F3: 13c069fe4b84428e81f029219a5636e7"
+    },
+    {
+      "Key": "Grouping result",
+      "Value": "saved 2026-12-04 13:59:07Z; material-increase limit 10 %"
+    }
+  ],
+  "Sections": [
+    {
+      "Number": "1",
+      "Title": "Group definition",
+      "PageBreakBefore": false,
+      "Blocks": [
+        {
+          "block": "keyValues",
+          "Rows": [
+            {
+              "Key": "Members",
+              "Value": "F1, F2, F3"
+            },
+            {
+              "Key": "Status",
+              "Value": "Accepted"
+            },
+            {
+              "Key": "Common design",
+              "Value": "2700 × 2700 × 550 mm, X T14@100, Y T16@100"
+            },
+            {
+              "Key": "Material increase",
+              "Value": "concrete 2.48 %, steel 7.08 %, objective 2.48 % (limit 10 %)"
+            },
+            {
+              "Key": "Method",
+              "Value": "Common candidate searched over the intersection of member domains; every member re-verified under all of its own combinations (ALG-C35)."
+            }
+          ]
+        },
+        {
+          "block": "paragraph",
+          "Text": "Messages: Preliminary screening optimum: mandatory checks remain NOT VERIFIED (unverified parameters, open inputs or unapproved check set). Not a verified optimum. | Concrete 2.48 %, steel 7.08 % against the individual baseline. | Common candidate is a preliminary screening result (checks NOT VERIFIED), not a verified optimum.",
+          "Tone": "Note"
+        }
+      ]
+    },
+    {
+      "Number": "2",
+      "Title": "Individual and grouped quantities",
+      "PageBreakBefore": false,
+      "Blocks": [
+        {
+          "block": "table",
+          "Title": "Per member",
+          "Headers": [
+            "Member",
+            "V_c individual m³",
+            "V_c grouped m³",
+            "Steel individual kg",
+            "Steel grouped kg",
+            "Grouped class"
+          ],
+          "Widths": [
+            1,
+            1.2,
+            1.2,
+            1.2,
+            1.2,
+            1.4
+          ],
+          "Rows": [
+            [
+              "F1",
+              "4.010",
+              "4.010",
+              "187.1",
+              "187.1",
+              "PreliminaryScreening"
+            ],
+            [
+              "F3",
+              "4.010",
+              "4.010",
+              "187.1",
+              "187.1",
+              "PreliminaryScreening"
+            ],
+            [
+              "F2",
+              "3.718",
+              "4.010",
+              "150.0",
+              "187.1",
+              "PreliminaryScreening"
+            ],
+            [
+              "Total",
+              "11.737",
+              "12.029",
+              "524.1",
+              "561.2",
+              ""
+            ]
+          ],
+          "RowTones": [
+            "Normal",
+            "Normal",
+            "Normal",
+            "Note"
+          ],
+          "TotalsRow": true,
+          "Note": ""
+        }
+      ]
+    },
+    {
+      "Number": "3",
+      "Title": "Governing member and combination for every check",
+      "PageBreakBefore": false,
+      "Blocks": [
+        {
+          "block": "table",
+          "Title": "From the stored grouping result (common candidate, every member re-verified)",
+          "Headers": [
+            "Check",
+            "Governing member",
+            "Combination",
+            "Location",
+            "Computed",
+            "U (unrounded)",
+            "Member revision U"
+          ],
+          "Widths": [
+            1.8,
+            1,
+            1.2,
+            2.6,
+            1,
+            1.9,
+            1.9
+          ],
+          "Rows": [
+            [
+              "AC01-EQU-OVERTURNING",
+              "F1",
+              "(none)",
+              "n/a",
+              "NotVerified",
+              "",
+              ""
+            ],
+            [
+              "AC01-UPL-UPLIFT",
+              "F1",
+              "(none)",
+              "n/a",
+              "NotVerified",
+              "",
+              ""
+            ],
+            [
+              "GT01-BEARING-SEISMIC",
+              "F1",
+              "(none)",
+              "n/a",
+              "NotVerified",
+              "",
+              ""
+            ],
+            [
+              "GT01-BEARING-SLS",
+              "F3",
+              "SLS",
+              "SLS: maximum base pressure",
+              "NotVerified",
+              "0.9738801097393689",
+              "0.9738801097393689"
+            ],
+            [
+              "GT01-BEARING-ULS",
+              "F3",
+              "ULS",
+              "ULS: effective area",
+              "Pass",
+              "0.8482888460219478",
+              "0.8482888460219478"
+            ],
+            [
+              "GT02-SLIDING",
+              "F1",
+              "ULS",
+              "ULS: base interface",
+              "Pass",
+              "0",
+              "0"
+            ],
+            [
+              "GT03-SETTLEMENT",
+              "F1",
+              "SLS",
+              "foundation (engineer-declared settlement)",
+              "NotVerified",
+              "",
+              ""
+            ],
+            [
+              "RC02-COVER",
+              "F1",
+              "(layout)",
+              "bottom face",
+              "Pass",
+              "0.6666666666666666",
+              "0.6666666666666666"
+            ],
+            [
+              "RC03-FLEXURE",
+              "F3",
+              "ULS",
+              "X− column face at x = -0.2 m, bottom steel",
+              "NotVerified",
+              "0.658129129350061",
+              "0.658129129350061"
+            ],
+            [
+              "RC04-ONE-WAY-SHEAR",
+              "F3",
+              "ULS",
+              "X+ section at x = 0.683 m (d from column face)",
+              "Pass",
+              "0.994457409668878",
+              "0.994457409668878"
+            ],
+            [
+              "RC06-PUNCHING-FOOTING",
+              "F3",
+              "ULS",
+              "control perimeter a = 0.4579684589656746 m from loaded face",
+              "Pass",
+              "0.8865746679410762",
+              "0.8865746679410762"
+            ],
+            [
+              "RC07-PUNCHING-FACE",
+              "F3",
+              "ULS",
+              "loaded face (u0)",
+              "Pass",
+              "0.7944130955125572",
+              "0.7944130955125572"
+            ],
+            [
+              "RC09-INTERFACE-SHEAR",
+              "F1",
+              "ULS",
+              "support–footing interface",
+              "Pass",
+              "0",
+              "0"
+            ],
+            [
+              "RC10-LOCAL-BEARING",
+              "F3",
+              "ULS",
+              "column/footing interface",
+              "NotVerified",
+              "0.7977941176470587",
+              "0.7977941176470587"
+            ],
+            [
+              "RC11-CRACK-WIDTH",
+              "F3",
+              "SLS",
+              "X− column face at x = -0.2 m, bottom steel (SLS)",
+              "Pass",
+              "0.9447645756192102",
+              "0.9447645756192102"
+            ],
+            [
+              "RC12-ANCHORAGE",
+              "F1",
+              "(layout)",
+              "column starter bars",
+              "NotVerified",
+              "",
+              ""
+            ],
+            [
+              "RC12-SPACING",
+              "F1",
+              "(layout)",
+              "bottom bars spanning X",
+              "Pass",
+              "0.5714285714285714",
+              "0.5714285714285714"
+            ],
+            [
+              "RC13-REINF-LIMITS",
+              "F1",
+              "(layout)",
+              "bottom bars spanning X (A_s,min)",
+              "Pass",
+              "0.4907538278072246",
+              "0.4907538278072246"
+            ]
+          ],
+          "RowTones": [
+            "Normal",
+            "Normal",
+            "Normal",
+            "Normal",
+            "Normal",
+            "Normal",
+            "Normal",
+            "Normal",
+            "Normal",
+            "Normal",
+            "Normal",
+            "Normal",
+            "Normal",
+            "Normal",
+            "Normal",
+            "Normal",
+            "Normal",
+            "Normal"
+          ],
+          "TotalsRow": false,
+          "Note": ""
+        }
+      ]
+    },
+    {
+      "Number": "4",
+      "Title": "Member compliance",
+      "PageBreakBefore": false,
+      "Blocks": [
+        {
+          "block": "table",
+          "Title": "Latest stored revision of each member",
+          "Headers": [
+            "Member",
+            "Revision",
+            "Design",
+            "Status",
+            "Max U",
+            "Governing check"
+          ],
+          "Widths": [
+            0.9,
+            1.4,
+            1.8,
+            2,
+            1.9,
+            1.6
+          ],
+          "Rows": [
+            [
+              "F1",
+              "7984a7dc5eb4 (Draft)",
+              "2700×2700×550 T14@100/T16@100",
+              "PRELIMINARY - not verified, not for construction",
+              "0.9623781383892366",
+              "RC04-ONE-WAY-SHEAR"
+            ],
+            [
+              "F2",
+              "d776eb55a120 (Draft)",
+              "2700×2700×550 T14@100/T16@100",
+              "PRELIMINARY - not verified, not for construction",
+              "0.9302988671095954",
+              "RC04-ONE-WAY-SHEAR"
+            ],
+            [
+              "F3",
+              "13c069fe4b84 (Draft)",
+              "2700×2700×550 T14@100/T16@100",
+              "PRELIMINARY - not verified, not for construction",
+              "0.994457409668878",
+              "RC04-ONE-WAY-SHEAR"
+            ]
+          ],
+          "RowTones": [
+            "Caution",
+            "Caution",
+            "Caution"
+          ],
+          "TotalsRow": false,
+          "Note": ""
+        },
+        {
+          "block": "figure",
+          "Id": "group-layout",
+          "Caption": "Layout of group G01 members (stored placements).",
+          "Scene": {
+            "Width": 170,
+            "Height": 120,
+            "Shapes": [
+              {
+                "shape": "poly",
+                "Points": [
+                  11.031847133757962,
+                  68.05095541401273,
+                  38.203821656050955,
+                  68.05095541401273,
+                  38.203821656050955,
+                  40.878980891719735,
+                  11.031847133757962,
+                  40.878980891719735
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.35,
+                "Dashed": false,
+                "Fill": "#FFF1C2",
+                "Tag": "layout-footing:F1"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  22.605095541401276,
+                  56.47770700636942,
+                  26.630573248407643,
+                  56.47770700636942,
+                  26.630573248407643,
+                  52.45222929936305,
+                  22.605095541401276,
+                  52.45222929936305
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.2,
+                "Dashed": false,
+                "Fill": "#6B7280",
+                "Tag": "layout-support:F1"
+              },
+              {
+                "shape": "text",
+                "X": 24.61783439490446,
+                "Y": 71.05095541401273,
+                "Text": "F1",
+                "Size": 2.3,
+                "Anchor": "Middle",
+                "Bold": true,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  71.41401273885351,
+                  68.05095541401273,
+                  98.5859872611465,
+                  68.05095541401273,
+                  98.5859872611465,
+                  40.878980891719735,
+                  71.41401273885351,
+                  40.878980891719735
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.35,
+                "Dashed": false,
+                "Fill": "#FFF1C2",
+                "Tag": "layout-footing:F2"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  82.98726114649682,
+                  56.47770700636942,
+                  87.0127388535032,
+                  56.47770700636942,
+                  87.0127388535032,
+                  52.45222929936305,
+                  82.98726114649682,
+                  52.45222929936305
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.2,
+                "Dashed": false,
+                "Fill": "#6B7280",
+                "Tag": "layout-support:F2"
+              },
+              {
+                "shape": "text",
+                "X": 85,
+                "Y": 71.05095541401273,
+                "Text": "F2",
+                "Size": 2.3,
+                "Anchor": "Middle",
+                "Bold": true,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  131.79617834394904,
+                  68.05095541401273,
+                  158.96815286624204,
+                  68.05095541401273,
+                  158.96815286624204,
+                  40.878980891719735,
+                  131.79617834394904,
+                  40.878980891719735
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.35,
+                "Dashed": false,
+                "Fill": "#FFF1C2",
+                "Tag": "layout-footing:F3"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  143.36942675159236,
+                  56.47770700636942,
+                  147.39490445859872,
+                  56.47770700636942,
+                  147.39490445859872,
+                  52.45222929936305,
+                  143.36942675159236,
+                  52.45222929936305
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.2,
+                "Dashed": false,
+                "Fill": "#6B7280",
+                "Tag": "layout-support:F3"
+              },
+              {
+                "shape": "text",
+                "X": 145.38216560509554,
+                "Y": 71.05095541401273,
+                "Text": "F3",
+                "Size": 2.3,
+                "Anchor": "Middle",
+                "Bold": true,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "text",
+                "X": 6,
+                "Y": 118,
+                "Text": "Scale 1:99 at 170 mm figure width; coordinates in the ETABS global system (m).",
+                "Size": 1.9,
+                "Anchor": "Start",
+                "Bold": false,
+                "Rotation": 0,
+                "Stroke": "#6B7280",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": ""
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "Number": "A",
+      "Title": "Appendix: member calculation summaries",
+      "PageBreakBefore": true,
+      "Blocks": [
+        {
+          "block": "heading",
+          "Text": "Member F1 — revision 7984a7dc5eb444959e9833df1754a3e3"
+        },
+        {
+          "block": "paragraph",
+          "Text": "Detailed hand calculation: individual footing report for F1, revision 7984a7dc5eb444959e9833df1754a3e3 (generated with this report). Status: PRELIMINARY - not verified, not for construction.",
+          "Tone": "Caution"
+        },
+        {
+          "block": "table",
+          "Title": "",
+          "Headers": [
+            "Check",
+            "Formal",
+            "Computed",
+            "U (unrounded)",
+            "Combination",
+            "Location"
+          ],
+          "Widths": [
+            1.8,
+            1,
+            1,
+            1.9,
+            1.2,
+            2.6
+          ],
+          "Rows": [
+            [
+              "GT01-BEARING-SLS",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "0.9464452674897118",
+              "SLS",
+              "SLS: maximum base pressure"
+            ],
+            [
+              "GT01-BEARING-ULS",
+              "NOT VERIFIED",
+              "PASS",
+              "0.8242833590534978",
+              "ULS",
+              "ULS: effective area"
+            ],
+            [
+              "GT02-SLIDING",
+              "NOT VERIFIED",
+              "PASS",
+              "0",
+              "ULS",
+              "ULS: base interface"
+            ],
+            [
+              "GT01-BEARING-SEISMIC",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "",
+              "(none)",
+              "n/a"
+            ],
+            [
+              "AC01-EQU-OVERTURNING",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "",
+              "(none)",
+              "n/a"
+            ],
+            [
+              "AC01-UPL-UPLIFT",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "",
+              "(none)",
+              "n/a"
+            ],
+            [
+              "RC03-FLEXURE",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "0.6368991574355427",
+              "ULS",
+              "X− column face at x = -0.2 m, bottom steel"
+            ],
+            [
+              "RC04-ONE-WAY-SHEAR",
+              "NOT VERIFIED",
+              "PASS",
+              "0.9623781383892366",
+              "ULS",
+              "X+ section at x = 0.683 m (d from column face)"
+            ],
+            [
+              "RC06-PUNCHING-FOOTING",
+              "NOT VERIFIED",
+              "PASS",
+              "0.8579754851042672",
+              "ULS",
+              "control perimeter a = 0.4579684589296359 m from loaded face"
+            ],
+            [
+              "RC07-PUNCHING-FACE",
+              "NOT VERIFIED",
+              "PASS",
+              "0.7687868666250554",
+              "ULS",
+              "loaded face (u0)"
+            ],
+            [
+              "RC12-ANCHORAGE",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "",
+              "(layout)",
+              "column starter bars"
+            ],
+            [
+              "RC10-LOCAL-BEARING",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "0.7720588235294117",
+              "ULS",
+              "column/footing interface"
+            ],
+            [
+              "RC11-CRACK-WIDTH",
+              "NOT VERIFIED",
+              "PASS",
+              "0.9142882989863327",
+              "SLS",
+              "X− column face at x = -0.2 m, bottom steel (SLS)"
+            ],
+            [
+              "RC02-COVER",
+              "NOT VERIFIED",
+              "PASS",
+              "0.6666666666666666",
+              "(layout)",
+              "bottom face"
+            ],
+            [
+              "RC13-REINF-LIMITS",
+              "NOT VERIFIED",
+              "PASS",
+              "0.4907538278072246",
+              "(layout)",
+              "bottom bars spanning X (A_s,min)"
+            ],
+            [
+              "RC12-SPACING",
+              "NOT VERIFIED",
+              "PASS",
+              "0.5714285714285714",
+              "(layout)",
+              "bottom bars spanning X"
+            ],
+            [
+              "GT03-SETTLEMENT",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "",
+              "SLS",
+              "foundation (engineer-declared settlement)"
+            ],
+            [
+              "RC09-INTERFACE-SHEAR",
+              "NOT VERIFIED",
+              "PASS",
+              "0",
+              "ULS",
+              "support–footing interface"
+            ]
+          ],
+          "RowTones": [
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution"
+          ],
+          "TotalsRow": false,
+          "Note": ""
+        },
+        {
+          "block": "heading",
+          "Text": "Member F2 — revision d776eb55a12046e1aae5bd122a0c9ed6"
+        },
+        {
+          "block": "paragraph",
+          "Text": "Detailed hand calculation: individual footing report for F2, revision d776eb55a12046e1aae5bd122a0c9ed6 (generated with this report). Status: PRELIMINARY - not verified, not for construction.",
+          "Tone": "Caution"
+        },
+        {
+          "block": "table",
+          "Title": "",
+          "Headers": [
+            "Check",
+            "Formal",
+            "Computed",
+            "U (unrounded)",
+            "Combination",
+            "Location"
+          ],
+          "Widths": [
+            1.8,
+            1,
+            1,
+            1.9,
+            1.2,
+            2.6
+          ],
+          "Rows": [
+            [
+              "GT01-BEARING-SLS",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "0.9190104252400548",
+              "SLS",
+              "SLS: maximum base pressure"
+            ],
+            [
+              "GT01-BEARING-ULS",
+              "NOT VERIFIED",
+              "PASS",
+              "0.8002778720850479",
+              "ULS",
+              "ULS: effective area"
+            ],
+            [
+              "GT02-SLIDING",
+              "NOT VERIFIED",
+              "PASS",
+              "0",
+              "ULS",
+              "ULS: base interface"
+            ],
+            [
+              "GT01-BEARING-SEISMIC",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "",
+              "(none)",
+              "n/a"
+            ],
+            [
+              "AC01-EQU-OVERTURNING",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "",
+              "(none)",
+              "n/a"
+            ],
+            [
+              "AC01-UPL-UPLIFT",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "",
+              "(none)",
+              "n/a"
+            ],
+            [
+              "RC03-FLEXURE",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "0.6156691855210247",
+              "ULS",
+              "X+ column face at x = 0.2 m, bottom steel"
+            ],
+            [
+              "RC04-ONE-WAY-SHEAR",
+              "NOT VERIFIED",
+              "PASS",
+              "0.9302988671095954",
+              "ULS",
+              "X+ section at x = 0.683 m (d from column face)"
+            ],
+            [
+              "RC06-PUNCHING-FOOTING",
+              "NOT VERIFIED",
+              "PASS",
+              "0.8293763022674585",
+              "ULS",
+              "control perimeter a = 0.45796845017546817 m from loaded face"
+            ],
+            [
+              "RC07-PUNCHING-FACE",
+              "NOT VERIFIED",
+              "PASS",
+              "0.7431606377375535",
+              "ULS",
+              "loaded face (u0)"
+            ],
+            [
+              "RC12-ANCHORAGE",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "",
+              "(layout)",
+              "column starter bars"
+            ],
+            [
+              "RC10-LOCAL-BEARING",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "0.7463235294117645",
+              "ULS",
+              "column/footing interface"
+            ],
+            [
+              "RC11-CRACK-WIDTH",
+              "NOT VERIFIED",
+              "PASS",
+              "0.883812022353455",
+              "SLS",
+              "X− column face at x = -0.2 m, bottom steel (SLS)"
+            ],
+            [
+              "RC02-COVER",
+              "NOT VERIFIED",
+              "PASS",
+              "0.6666666666666666",
+              "(layout)",
+              "bottom face"
+            ],
+            [
+              "RC13-REINF-LIMITS",
+              "NOT VERIFIED",
+              "PASS",
+              "0.4907538278072246",
+              "(layout)",
+              "bottom bars spanning X (A_s,min)"
+            ],
+            [
+              "RC12-SPACING",
+              "NOT VERIFIED",
+              "PASS",
+              "0.5714285714285714",
+              "(layout)",
+              "bottom bars spanning X"
+            ],
+            [
+              "GT03-SETTLEMENT",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "",
+              "SLS",
+              "foundation (engineer-declared settlement)"
+            ],
+            [
+              "RC09-INTERFACE-SHEAR",
+              "NOT VERIFIED",
+              "PASS",
+              "0",
+              "ULS",
+              "support–footing interface"
+            ]
+          ],
+          "RowTones": [
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution"
+          ],
+          "TotalsRow": false,
+          "Note": ""
+        },
+        {
+          "block": "heading",
+          "Text": "Member F3 — revision 13c069fe4b84428e81f029219a5636e7"
+        },
+        {
+          "block": "paragraph",
+          "Text": "Detailed hand calculation: individual footing report for F3, revision 13c069fe4b84428e81f029219a5636e7 (generated with this report). Status: PRELIMINARY - not verified, not for construction.",
+          "Tone": "Caution"
+        },
+        {
+          "block": "table",
+          "Title": "",
+          "Headers": [
+            "Check",
+            "Formal",
+            "Computed",
+            "U (unrounded)",
+            "Combination",
+            "Location"
+          ],
+          "Widths": [
+            1.8,
+            1,
+            1,
+            1.9,
+            1.2,
+            2.6
+          ],
+          "Rows": [
+            [
+              "GT01-BEARING-SLS",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "0.9738801097393689",
+              "SLS",
+              "SLS: maximum base pressure"
+            ],
+            [
+              "GT01-BEARING-ULS",
+              "NOT VERIFIED",
+              "PASS",
+              "0.8482888460219478",
+              "ULS",
+              "ULS: effective area"
+            ],
+            [
+              "GT02-SLIDING",
+              "NOT VERIFIED",
+              "PASS",
+              "0",
+              "ULS",
+              "ULS: base interface"
+            ],
+            [
+              "GT01-BEARING-SEISMIC",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "",
+              "(none)",
+              "n/a"
+            ],
+            [
+              "AC01-EQU-OVERTURNING",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "",
+              "(none)",
+              "n/a"
+            ],
+            [
+              "AC01-UPL-UPLIFT",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "",
+              "(none)",
+              "n/a"
+            ],
+            [
+              "RC03-FLEXURE",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "0.658129129350061",
+              "ULS",
+              "X− column face at x = -0.2 m, bottom steel"
+            ],
+            [
+              "RC04-ONE-WAY-SHEAR",
+              "NOT VERIFIED",
+              "PASS",
+              "0.994457409668878",
+              "ULS",
+              "X+ section at x = 0.683 m (d from column face)"
+            ],
+            [
+              "RC06-PUNCHING-FOOTING",
+              "NOT VERIFIED",
+              "PASS",
+              "0.8865746679410762",
+              "ULS",
+              "control perimeter a = 0.4579684589656746 m from loaded face"
+            ],
+            [
+              "RC07-PUNCHING-FACE",
+              "NOT VERIFIED",
+              "PASS",
+              "0.7944130955125572",
+              "ULS",
+              "loaded face (u0)"
+            ],
+            [
+              "RC12-ANCHORAGE",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "",
+              "(layout)",
+              "column starter bars"
+            ],
+            [
+              "RC10-LOCAL-BEARING",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "0.7977941176470587",
+              "ULS",
+              "column/footing interface"
+            ],
+            [
+              "RC11-CRACK-WIDTH",
+              "NOT VERIFIED",
+              "PASS",
+              "0.9447645756192102",
+              "SLS",
+              "X− column face at x = -0.2 m, bottom steel (SLS)"
+            ],
+            [
+              "RC02-COVER",
+              "NOT VERIFIED",
+              "PASS",
+              "0.6666666666666666",
+              "(layout)",
+              "bottom face"
+            ],
+            [
+              "RC13-REINF-LIMITS",
+              "NOT VERIFIED",
+              "PASS",
+              "0.4907538278072246",
+              "(layout)",
+              "bottom bars spanning X (A_s,min)"
+            ],
+            [
+              "RC12-SPACING",
+              "NOT VERIFIED",
+              "PASS",
+              "0.5714285714285714",
+              "(layout)",
+              "bottom bars spanning X"
+            ],
+            [
+              "GT03-SETTLEMENT",
+              "NOT VERIFIED",
+              "NOT VERIFIED",
+              "",
+              "SLS",
+              "foundation (engineer-declared settlement)"
+            ],
+            [
+              "RC09-INTERFACE-SHEAR",
+              "NOT VERIFIED",
+              "PASS",
+              "0",
+              "ULS",
+              "support–footing interface"
+            ]
+          ],
+          "RowTones": [
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution",
+            "Caution"
+          ],
+          "TotalsRow": false,
+          "Note": ""
+        }
+      ]
+    }
+  ],
+  "GeneratedUtc": "2026-12-04T12:00:00Z"
+}

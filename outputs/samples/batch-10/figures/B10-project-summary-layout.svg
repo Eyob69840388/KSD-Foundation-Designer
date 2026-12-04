@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170mm" height="120mm" viewBox="0 0 170 120" font-family="Arial, DejaVu Sans, sans-serif">
+<rect width="170" height="120" fill="#FFFFFF"/>
+<polygon points="22.741,100.447 45.612,100.447 45.612,77.576 22.741,77.576" stroke="#1F2937" stroke-width="0.35" fill="#FFF1C2" data-tag="layout-footing:F1"/>
+<polygon points="32.482,90.706 35.871,90.706 35.871,87.318 32.482,87.318" stroke="#1F2937" stroke-width="0.2" fill="#6B7280" data-tag="layout-support:F1"/>
+<text x="34.176" y="103.447" font-size="2.3" text-anchor="middle" fill="#1F2937" font-weight="bold" data-tag="layout-label">F1</text>
+<text x="34.176" y="106.247" font-size="1.9" text-anchor="middle" fill="#1F2937" data-tag="layout-label">[G01]</text>
+<text x="34.176" y="109.047" font-size="1.9" text-anchor="middle" fill="#1F2937" data-tag="layout-label">2700×2700</text>
+<polygon points="73.565,100.447 96.435,100.447 96.435,77.576 73.565,77.576" stroke="#1F2937" stroke-width="0.35" fill="#FFF1C2" data-tag="layout-footing:F2"/>
+<polygon points="83.306,90.706 86.694,90.706 86.694,87.318 83.306,87.318" stroke="#1F2937" stroke-width="0.2" fill="#6B7280" data-tag="layout-support:F2"/>
+<text x="85" y="103.447" font-size="2.3" text-anchor="middle" fill="#1F2937" font-weight="bold" data-tag="layout-label">F2</text>
+<text x="85" y="106.247" font-size="1.9" text-anchor="middle" fill="#1F2937" data-tag="layout-label">[G01]</text>
+<text x="85" y="109.047" font-size="1.9" text-anchor="middle" fill="#1F2937" data-tag="layout-label">2700×2700</text>
+<polygon points="124.388,100.447 147.259,100.447 147.259,77.576 124.388,77.576" stroke="#1F2937" stroke-width="0.35" fill="#FFF1C2" data-tag="layout-footing:F3"/>
+<polygon points="134.129,90.706 137.518,90.706 137.518,87.318 134.129,87.318" stroke="#1F2937" stroke-width="0.2" fill="#6B7280" data-tag="layout-support:F3"/>
+<text x="135.824" y="103.447" font-size="2.3" text-anchor="middle" fill="#1F2937" font-weight="bold" data-tag="layout-label">F3</text>
+<text x="135.824" y="106.247" font-size="1.9" text-anchor="middle" fill="#1F2937" data-tag="layout-label">[G01]</text>
+<text x="135.824" y="109.047" font-size="1.9" text-anchor="middle" fill="#1F2937" data-tag="layout-label">2700×2700</text>
+<polygon points="24.012,31.412 44.341,31.412 44.341,11.082 24.012,11.082" stroke="#1F2937" stroke-width="0.35" fill="#F8C9C9" data-tag="layout-footing:F4"/>
+<polygon points="32.482,22.941 35.871,22.941 35.871,19.553 32.482,19.553" stroke="#1F2937" stroke-width="0.2" fill="#6B7280" data-tag="layout-support:F4"/>
+<text x="34.176" y="34.412" font-size="2.3" text-anchor="middle" fill="#1F2937" font-weight="bold" data-tag="layout-label">F4</text>
+<text x="34.176" y="37.212" font-size="1.9" text-anchor="middle" fill="#1F2937" data-tag="layout-label">2400×2400</text>
+<polygon points="73.988,32.259 96.012,32.259 96.012,10.235 73.988,10.235" stroke="#1F2937" stroke-width="0.35" fill="#F8C9C9" data-tag="layout-footing:F5"/>
+<polygon points="83.306,22.941 86.694,22.941 86.694,19.553 83.306,19.553" stroke="#1F2937" stroke-width="0.2" fill="#6B7280" data-tag="layout-support:F5"/>
+<text x="85" y="35.259" font-size="2.3" text-anchor="middle" fill="#1F2937" font-weight="bold" data-tag="layout-label">F5</text>
+<text x="85" y="38.059" font-size="1.9" text-anchor="middle" fill="#1F2937" data-tag="layout-label">2600×2600</text>
+<text x="6" y="118" font-size="1.9" text-anchor="start" fill="#6B7280">Scale 1:118 at 170 mm figure width; coordinates in the ETABS global system (m).</text>
+</svg>

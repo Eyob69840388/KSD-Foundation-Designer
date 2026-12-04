@@ -828,6 +828,7 @@ namespace Ksd.Presentation
             NewCommand = new RelayCommand(() => New());
             OpenCommand = new RelayCommand(() => { var p = _ui.OpenFile("Open KSD project", "KSD project (*.ksdproj)|*.ksdproj"); if (p != null) Open(p); });
             SaveCommand = new RelayCommand(() => Save());
+            SaveAsCommand = new RelayCommand(() => SaveAs());
             NavigateCommand = new RelayCommand(p => { if (p is WorkflowPage wp) CurrentPage = wp; else if (p is string s && Enum.TryParse<WorkflowPage>(s, out var x)) CurrentPage = x; });
         }
 
@@ -856,6 +857,7 @@ namespace Ksd.Presentation
         public RelayCommand NewCommand { get; }
         public RelayCommand OpenCommand { get; }
         public RelayCommand SaveCommand { get; }
+        public RelayCommand SaveAsCommand { get; }
         public RelayCommand NavigateCommand { get; }
         public string? ProjectPath => _repo?.Path;
         public WorkflowPage CurrentPage { get => _page; set => Set(ref _page, value); }
@@ -901,13 +903,33 @@ namespace Ksd.Presentation
                 var repo = ProjectRepository.Open(path, out var doc);
                 _repo?.Dispose(); _repo = repo;
                 Workspace = new ProjectWorkspace(doc, _profiles);
-                Workspace.RestoreResults();
+                Workspace.RestoreResults(repo.GetRevisionRecord);
                 Workspace.HasUnsavedChanges = false;
+                foreach (var kv in Workspace.HistoricalDifferences)
+                    _ui.Inform($"{kv.Key}: recalculation with the current engine differs from stored revision {Workspace.Document.Get(kv.Key).Design?.RevisionId}. The stored revision and its reports are unchanged; re-design and save to create a new revision.\n" + string.Join("\n", kv.Value.Take(10)));
                 Build(); Raise(nameof(ProjectPath)); Raise(nameof(RevisionHistory));
             }
             catch (Exception e) when (e is InvalidOperationException || e is System.IO.IOException || e is FormatException || e is System.Text.Json.JsonException || e is Microsoft.Data.Sqlite.SqliteException || e is KeyNotFoundException)
             { _ui.Inform("Could not open the project: " + e.Message); }
         }
+
+        /// <summary>Save As: copies the whole project (all revisions and history) to a new file and continues there; the original file is unchanged.</summary>
+        public SaveReport? SaveAs(string? path = null)
+        {
+            path ??= _ui.SaveFile("Save KSD project as", "KSD project (*.ksdproj)|*.ksdproj", (Workspace.Document.Info.Name ?? "project") + ".ksdproj");
+            if (path == null) return null;
+            if (_repo == null) return Save(path);
+            try
+            {
+                var copy = _repo.SaveAs(path);
+                _repo.Dispose(); _repo = copy;
+                return Save();
+            }
+            catch (Exception e) when (e is InvalidOperationException || e is System.IO.IOException || e is Microsoft.Data.Sqlite.SqliteException)
+            { _ui.Inform("Save As failed: " + e.Message); return null; }
+        }
+
+        public ProjectRepository? Repository => _repo;
 
         public SaveReport? Save(string? path = null)
         {

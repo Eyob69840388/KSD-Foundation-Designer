@@ -1,0 +1,650 @@
+{
+  "Schema": "ksd.report/1",
+  "Kind": "ProjectSummary",
+  "Title": "Foundation design summary",
+  "Subject": "KSD sample project",
+  "ProjectName": "KSD sample project",
+  "ProjectNumber": "KSD-S10",
+  "ReportRevision": "set-a2287611075e",
+  "Watermark": "PRELIMINARY — NOT FOR CONSTRUCTION",
+  "Banners": [
+    {
+      "Text": "TEST-ONLY CODE PROFILE used for F1, F2, F3, F4, F5: candidate parameter values for numerical verification only. Not a production calculation.",
+      "Tone": "Failure"
+    },
+    {
+      "Text": "5 foundation(s); 5 with a stored revision; 0 verified; 2 with calculated failures.",
+      "Tone": "Warning"
+    },
+    {
+      "Text": "PRELIMINARY — NOT FOR CONSTRUCTION: the project contains foundations that are not verified, not approved or not designed.",
+      "Tone": "Failure"
+    }
+  ],
+  "Identification": [
+    {
+      "Key": "Project",
+      "Value": "KSD sample project KSD-S10"
+    },
+    {
+      "Key": "Client / engineer",
+      "Value": "Sample client / Sample engineer"
+    },
+    {
+      "Key": "Current input snapshot",
+      "Value": "474f30b420cb46c2a8765a6ac8998df2, SHA-256 18b1c291a47a415d6b9a0272325184b3f1e1cbdf5ca9302775c8d07aa4fb158a"
+    },
+    {
+      "Key": "Code profile hash(es)",
+      "Value": "c4ce279aaf1926c1072a7e87161638dd22313606419c8f9c0860de13c173d1c9"
+    },
+    {
+      "Key": "Engine version(s)",
+      "Value": "ksd-engineering/0.0.1.0"
+    },
+    {
+      "Key": "Report revision (revision set)",
+      "Value": "set-a2287611075e"
+    },
+    {
+      "Key": "Calculation revisions",
+      "Value": "F1: 7984a7dc5eb444959e9833df1754a3e3, F2: d776eb55a12046e1aae5bd122a0c9ed6, F3: 13c069fe4b84428e81f029219a5636e7, F4: 415f2a895ca94872af60225523a38450, F5: 699ed317193445f6bedc8c53bb6a91af"
+    }
+  ],
+  "Sections": [
+    {
+      "Number": "1",
+      "Title": "Design basis",
+      "PageBreakBefore": false,
+      "Blocks": [
+        {
+          "block": "keyValues",
+          "Rows": [
+            {
+              "Key": "Scope",
+              "Value": "R1: F01 isolated column footings and F02 isolated wall footings"
+            },
+            {
+              "Key": "Code profile",
+              "Value": "ETH-EC-2015 vtest-b09-candidates"
+            },
+            {
+              "Key": "Reports",
+              "Value": "Each foundation has a detailed calculation report generated from the revision listed below"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Number": "2",
+      "Title": "Foundation schedule and status",
+      "PageBreakBefore": false,
+      "Blocks": [
+        {
+          "block": "table",
+          "Title": "Foundations (latest stored revision of each)",
+          "Headers": [
+            "Ref",
+            "Type",
+            "L × B × h (mm)",
+            "Bottom bars X / Y",
+            "Group",
+            "Status",
+            "Max U (unrounded)",
+            "Governing check",
+            "Revision",
+            "Currency"
+          ],
+          "Widths": [
+            0.8,
+            0.5,
+            1.5,
+            1.5,
+            0.7,
+            1.9,
+            1.9,
+            1.5,
+            1.2,
+            1.4
+          ],
+          "Rows": [
+            [
+              "F1",
+              "F01",
+              "2700 × 2700 × 550",
+              "T14@100 / T16@100",
+              "G01",
+              "PRELIMINARY - not verified, not for construction",
+              "0.9623781383892366",
+              "RC04-ONE-WAY-SHEAR",
+              "7984a7dc5eb4 (Draft)",
+              "current"
+            ],
+            [
+              "F2",
+              "F01",
+              "2700 × 2700 × 550",
+              "T14@100 / T16@100",
+              "G01",
+              "PRELIMINARY - not verified, not for construction",
+              "0.9302988671095954",
+              "RC04-ONE-WAY-SHEAR",
+              "d776eb55a120 (Draft)",
+              "current"
+            ],
+            [
+              "F3",
+              "F01",
+              "2700 × 2700 × 550",
+              "T14@100 / T16@100",
+              "G01",
+              "PRELIMINARY - not verified, not for construction",
+              "0.994457409668878",
+              "RC04-ONE-WAY-SHEAR",
+              "13c069fe4b84 (Draft)",
+              "current"
+            ],
+            [
+              "F4",
+              "F01",
+              "2400 × 2400 × 500",
+              "T16@150 / T16@150",
+              "",
+              "BLOCKED - CALCULATED FAIL",
+              "1.0305514540701899",
+              "RC12-ANCHORAGE",
+              "415f2a895ca9 (Draft)",
+              "current"
+            ],
+            [
+              "F5",
+              "F01",
+              "2600 × 2600 × 550",
+              "T16@150 / T16@150",
+              "",
+              "BLOCKED - CALCULATED FAIL",
+              "1.0838041562005805",
+              "RC11-CRACK-WIDTH",
+              "699ed3171934 (Draft)",
+              "current"
+            ]
+          ],
+          "RowTones": [
+            "Caution",
+            "Caution",
+            "Caution",
+            "Failure",
+            "Failure"
+          ],
+          "TotalsRow": false,
+          "Note": ""
+        }
+      ]
+    },
+    {
+      "Number": "3",
+      "Title": "Foundation layout",
+      "PageBreakBefore": false,
+      "Blocks": [
+        {
+          "block": "figure",
+          "Id": "layout",
+          "Caption": "Foundation layout from the stored revision records (outline, support, reference, group; colour = status).",
+          "Scene": {
+            "Width": 170,
+            "Height": 120,
+            "Shapes": [
+              {
+                "shape": "poly",
+                "Points": [
+                  22.741176470588243,
+                  100.44705882352942,
+                  45.611764705882365,
+                  100.44705882352942,
+                  45.611764705882365,
+                  77.5764705882353,
+                  22.741176470588243,
+                  77.5764705882353
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.35,
+                "Dashed": false,
+                "Fill": "#FFF1C2",
+                "Tag": "layout-footing:F1"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  32.48235294117648,
+                  90.70588235294117,
+                  35.87058823529413,
+                  90.70588235294117,
+                  35.87058823529413,
+                  87.31764705882354,
+                  32.48235294117648,
+                  87.31764705882354
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.2,
+                "Dashed": false,
+                "Fill": "#6B7280",
+                "Tag": "layout-support:F1"
+              },
+              {
+                "shape": "text",
+                "X": 34.176470588235304,
+                "Y": 103.44705882352942,
+                "Text": "F1",
+                "Size": 2.3,
+                "Anchor": "Middle",
+                "Bold": true,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "text",
+                "X": 34.176470588235304,
+                "Y": 106.24705882352941,
+                "Text": "[G01]",
+                "Size": 1.9,
+                "Anchor": "Middle",
+                "Bold": false,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "text",
+                "X": 34.176470588235304,
+                "Y": 109.04705882352941,
+                "Text": "2700×2700",
+                "Size": 1.9,
+                "Anchor": "Middle",
+                "Bold": false,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  73.56470588235295,
+                  100.44705882352942,
+                  96.43529411764706,
+                  100.44705882352942,
+                  96.43529411764706,
+                  77.5764705882353,
+                  73.56470588235295,
+                  77.5764705882353
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.35,
+                "Dashed": false,
+                "Fill": "#FFF1C2",
+                "Tag": "layout-footing:F2"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  83.30588235294118,
+                  90.70588235294117,
+                  86.69411764705885,
+                  90.70588235294117,
+                  86.69411764705885,
+                  87.31764705882354,
+                  83.30588235294118,
+                  87.31764705882354
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.2,
+                "Dashed": false,
+                "Fill": "#6B7280",
+                "Tag": "layout-support:F2"
+              },
+              {
+                "shape": "text",
+                "X": 85.00000000000001,
+                "Y": 103.44705882352942,
+                "Text": "F2",
+                "Size": 2.3,
+                "Anchor": "Middle",
+                "Bold": true,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "text",
+                "X": 85.00000000000001,
+                "Y": 106.24705882352941,
+                "Text": "[G01]",
+                "Size": 1.9,
+                "Anchor": "Middle",
+                "Bold": false,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "text",
+                "X": 85.00000000000001,
+                "Y": 109.04705882352941,
+                "Text": "2700×2700",
+                "Size": 1.9,
+                "Anchor": "Middle",
+                "Bold": false,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  124.38823529411766,
+                  100.44705882352942,
+                  147.25882352941176,
+                  100.44705882352942,
+                  147.25882352941176,
+                  77.5764705882353,
+                  124.38823529411766,
+                  77.5764705882353
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.35,
+                "Dashed": false,
+                "Fill": "#FFF1C2",
+                "Tag": "layout-footing:F3"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  134.12941176470588,
+                  90.70588235294117,
+                  137.51764705882354,
+                  90.70588235294117,
+                  137.51764705882354,
+                  87.31764705882354,
+                  134.12941176470588,
+                  87.31764705882354
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.2,
+                "Dashed": false,
+                "Fill": "#6B7280",
+                "Tag": "layout-support:F3"
+              },
+              {
+                "shape": "text",
+                "X": 135.82352941176472,
+                "Y": 103.44705882352942,
+                "Text": "F3",
+                "Size": 2.3,
+                "Anchor": "Middle",
+                "Bold": true,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "text",
+                "X": 135.82352941176472,
+                "Y": 106.24705882352941,
+                "Text": "[G01]",
+                "Size": 1.9,
+                "Anchor": "Middle",
+                "Bold": false,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "text",
+                "X": 135.82352941176472,
+                "Y": 109.04705882352941,
+                "Text": "2700×2700",
+                "Size": 1.9,
+                "Anchor": "Middle",
+                "Bold": false,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  24.011764705882364,
+                  31.411764705882355,
+                  44.341176470588245,
+                  31.411764705882355,
+                  44.341176470588245,
+                  11.082352941176481,
+                  24.011764705882364,
+                  11.082352941176481
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.35,
+                "Dashed": false,
+                "Fill": "#F8C9C9",
+                "Tag": "layout-footing:F4"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  32.48235294117648,
+                  22.941176470588246,
+                  35.87058823529413,
+                  22.941176470588246,
+                  35.87058823529413,
+                  19.552941176470597,
+                  32.48235294117648,
+                  19.552941176470597
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.2,
+                "Dashed": false,
+                "Fill": "#6B7280",
+                "Tag": "layout-support:F4"
+              },
+              {
+                "shape": "text",
+                "X": 34.176470588235304,
+                "Y": 34.411764705882355,
+                "Text": "F4",
+                "Size": 2.3,
+                "Anchor": "Middle",
+                "Bold": true,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "text",
+                "X": 34.176470588235304,
+                "Y": 37.21176470588235,
+                "Text": "2400×2400",
+                "Size": 1.9,
+                "Anchor": "Middle",
+                "Bold": false,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  73.98823529411766,
+                  32.258823529411764,
+                  96.01176470588237,
+                  32.258823529411764,
+                  96.01176470588237,
+                  10.235294117647058,
+                  73.98823529411766,
+                  10.235294117647058
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.35,
+                "Dashed": false,
+                "Fill": "#F8C9C9",
+                "Tag": "layout-footing:F5"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  83.30588235294118,
+                  22.941176470588246,
+                  86.69411764705885,
+                  22.941176470588246,
+                  86.69411764705885,
+                  19.552941176470597,
+                  83.30588235294118,
+                  19.552941176470597
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.2,
+                "Dashed": false,
+                "Fill": "#6B7280",
+                "Tag": "layout-support:F5"
+              },
+              {
+                "shape": "text",
+                "X": 85.00000000000001,
+                "Y": 35.258823529411764,
+                "Text": "F5",
+                "Size": 2.3,
+                "Anchor": "Middle",
+                "Bold": true,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "text",
+                "X": 85.00000000000001,
+                "Y": 38.05882352941176,
+                "Text": "2600×2600",
+                "Size": 1.9,
+                "Anchor": "Middle",
+                "Bold": false,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "text",
+                "X": 6,
+                "Y": 118,
+                "Text": "Scale 1:118 at 170 mm figure width; coordinates in the ETABS global system (m).",
+                "Size": 1.9,
+                "Anchor": "Start",
+                "Bold": false,
+                "Rotation": 0,
+                "Stroke": "#6B7280",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": ""
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "Number": "4",
+      "Title": "Groups",
+      "PageBreakBefore": false,
+      "Blocks": [
+        {
+          "block": "table",
+          "Title": "Stored grouping result",
+          "Headers": [
+            "Group",
+            "Members",
+            "Status",
+            "Common design",
+            "Δ concrete",
+            "Δ steel",
+            "Δ objective"
+          ],
+          "Widths": [
+            0.7,
+            2.2,
+            1.6,
+            2.2,
+            0.9,
+            0.9,
+            0.9
+          ],
+          "Rows": [
+            [
+              "G01",
+              "F1, F2, F3",
+              "Accepted",
+              "L2700-B2700-h550-X14@100-Y16@100",
+              "2.48 %",
+              "7.08 %",
+              "2.48 %"
+            ]
+          ],
+          "RowTones": [
+            "Normal"
+          ],
+          "TotalsRow": false,
+          "Note": ""
+        }
+      ]
+    }
+  ],
+  "GeneratedUtc": "2026-12-04T12:00:00Z"
+}

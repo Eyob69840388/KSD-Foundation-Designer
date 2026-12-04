@@ -1,0 +1,190 @@
+{
+  "Schema": "ksd.report/1",
+  "Kind": "QuantitySchedule",
+  "Title": "Foundation and reinforcement quantity schedule",
+  "Subject": "KSD sample project",
+  "ProjectName": "KSD sample project",
+  "ProjectNumber": "KSD-S10",
+  "ReportRevision": "set-a2287611075e",
+  "Watermark": "PRELIMINARY — NOT FOR CONSTRUCTION",
+  "Banners": [
+    {
+      "Text": "TEST-ONLY CODE PROFILE used for F1, F2, F3, F4, F5: candidate parameter values for numerical verification only. Not a production calculation.",
+      "Tone": "Failure"
+    },
+    {
+      "Text": "PRELIMINARY — NOT FOR CONSTRUCTION: quantities of unverified designs are for estimating only.",
+      "Tone": "Failure"
+    }
+  ],
+  "Identification": [
+    {
+      "Key": "Project",
+      "Value": "KSD sample project KSD-S10"
+    },
+    {
+      "Key": "Client / engineer",
+      "Value": "Sample client / Sample engineer"
+    },
+    {
+      "Key": "Current input snapshot",
+      "Value": "474f30b420cb46c2a8765a6ac8998df2, SHA-256 18b1c291a47a415d6b9a0272325184b3f1e1cbdf5ca9302775c8d07aa4fb158a"
+    },
+    {
+      "Key": "Code profile hash(es)",
+      "Value": "c4ce279aaf1926c1072a7e87161638dd22313606419c8f9c0860de13c173d1c9"
+    },
+    {
+      "Key": "Engine version(s)",
+      "Value": "ksd-engineering/0.0.1.0"
+    },
+    {
+      "Key": "Report revision (revision set)",
+      "Value": "set-a2287611075e"
+    },
+    {
+      "Key": "Calculation revisions",
+      "Value": "F1: 7984a7dc5eb444959e9833df1754a3e3, F2: d776eb55a12046e1aae5bd122a0c9ed6, F3: 13c069fe4b84428e81f029219a5636e7, F4: 415f2a895ca94872af60225523a38450, F5: 699ed317193445f6bedc8c53bb6a91af"
+    }
+  ],
+  "Sections": [
+    {
+      "Number": "1",
+      "Title": "Quantity schedule",
+      "PageBreakBefore": false,
+      "Blocks": [
+        {
+          "block": "table",
+          "Title": "Schedule by footing mark (identical type, dimensions and bars)",
+          "Headers": [
+            "Mark",
+            "Footings",
+            "No.",
+            "L × B × h (mm)",
+            "V_c each m³",
+            "V_c total m³",
+            "Bars X (each)",
+            "Bars Y (each)",
+            "Steel each kg",
+            "Steel total kg",
+            "Status"
+          ],
+          "Widths": [
+            0.6,
+            1.6,
+            0.4,
+            1.4,
+            0.9,
+            0.9,
+            1.5,
+            1.5,
+            0.9,
+            0.9,
+            1.4
+          ],
+          "Rows": [
+            [
+              "M1",
+              "F1, F2, F3",
+              "3",
+              "2700 × 2700 × 550",
+              "4.010",
+              "12.029",
+              "26 T14 @ 100 × 2580",
+              "26 T16 @ 100 × 2580",
+              "187.1",
+              "561.2",
+              "PRELIMINARY - not verified, not for construction"
+            ],
+            [
+              "M2",
+              "F4",
+              "1",
+              "2400 × 2400 × 500",
+              "2.880",
+              "2.880",
+              "16 T16 @ 150 × 2280",
+              "16 T16 @ 150 × 2280",
+              "115.2",
+              "115.2",
+              "BLOCKED - CALCULATED FAIL"
+            ],
+            [
+              "M3",
+              "F5",
+              "1",
+              "2600 × 2600 × 550",
+              "3.718",
+              "3.718",
+              "17 T16 @ 150 × 2480",
+              "17 T16 @ 150 × 2480",
+              "133.2",
+              "133.2",
+              "BLOCKED - CALCULATED FAIL"
+            ],
+            [
+              "Total",
+              "",
+              "5",
+              "",
+              "",
+              "18.627",
+              "",
+              "",
+              "",
+              "809.7",
+              ""
+            ]
+          ],
+          "RowTones": [
+            "Caution",
+            "Failure",
+            "Failure",
+            "Note"
+          ],
+          "TotalsRow": true,
+          "Note": "Straight bottom bars only (length = span − 2c, 0.00617·φ² kg/m, ALG-C36); laps, bends, starters, top bars and blinding are not included. Quantities are from the stored revision records."
+        },
+        {
+          "block": "table",
+          "Title": "Reinforcement by bar diameter",
+          "Headers": [
+            "Diameter",
+            "Total length m",
+            "Mass kg"
+          ],
+          "Widths": [
+            1,
+            1.2,
+            1.2
+          ],
+          "Rows": [
+            [
+              "T14",
+              "201.2",
+              "243.4"
+            ],
+            [
+              "T16",
+              "358.5",
+              "566.3"
+            ],
+            [
+              "Total",
+              "559.8",
+              "809.7"
+            ]
+          ],
+          "RowTones": [
+            "Normal",
+            "Normal",
+            "Note"
+          ],
+          "TotalsRow": true,
+          "Note": ""
+        }
+      ]
+    }
+  ],
+  "GeneratedUtc": "2026-12-04T12:00:00Z"
+}

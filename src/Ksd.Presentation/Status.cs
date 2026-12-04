@@ -153,14 +153,24 @@ namespace Ksd.Presentation
         }
 
         /// <summary>Overall design badge for a footing summary (formal verdict with underlying failure surfaced).</summary>
-        public static StatusBadge ForSummary(FootingDesignSummary s)
+        public static StatusBadge ForSummary(FootingDesignSummary s) => ForVerdict(s.Verdict, s.FinalPass, s.AnyUnderlyingFailure);
+
+        /// <summary>Overall badge from a verdict (used for live summaries and for stored revision records alike).</summary>
+        public static StatusBadge ForVerdict(CheckStatus verdict, bool finalPass, bool anyUnderlyingFailure)
         {
-            if (s.FinalPass) return ForCandidate(CandidateClass.VerifiedFeasible);
-            if (s.Verdict == CheckStatus.Fail) return ForCandidate(CandidateClass.Failed);
-            if (s.Verdict == CheckStatus.Blocked) return ForCandidate(CandidateClass.Blocked, s.AnyUnderlyingFailure);
-            if (s.AnyUnderlyingFailure) return new StatusBadge(DisplayStatus.Failed, "NOT VERIFIED - CALCULATED FAIL", Severity.Failure, "A calculation underneath fails.", true);
+            if (finalPass) return ForCandidate(CandidateClass.VerifiedFeasible);
+            if (verdict == CheckStatus.Fail) return ForCandidate(CandidateClass.Failed);
+            if (verdict == CheckStatus.Blocked) return ForCandidate(CandidateClass.Blocked, anyUnderlyingFailure);
+            if (anyUnderlyingFailure) return new StatusBadge(DisplayStatus.Failed, "NOT VERIFIED - CALCULATED FAIL", Severity.Failure, "A calculation underneath fails.", true);
             return ForCandidate(CandidateClass.PreliminaryScreening);
         }
+
+        /// <summary>Parses a stored status text ("PASS", "NOT VERIFIED", ...).</summary>
+        public static CheckStatus ParseStored(string? text) => (text ?? "").Replace(" ", "").ToUpperInvariant() switch
+        {
+            "PASS" => CheckStatus.Pass, "FAIL" => CheckStatus.Fail, "BLOCKED" => CheckStatus.Blocked, "NOTAPPLICABLE" => CheckStatus.NotApplicable,
+            _ => CheckStatus.NotVerified,
+        };
 
         /// <summary>Code-verification status of one profile parameter, as shown on the Project setup page.</summary>
         public static string ParameterStatus(ParameterRecord p) => p.Resolution switch

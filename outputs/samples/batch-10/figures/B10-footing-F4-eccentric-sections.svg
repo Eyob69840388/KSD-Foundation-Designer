@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170mm" height="95mm" viewBox="0 0 170 95" font-family="Arial, DejaVu Sans, sans-serif">
+<rect width="170" height="95" fill="#FFFFFF"/>
+<text x="43" y="8" font-size="2.6" text-anchor="middle" fill="#1F2937" font-weight="bold">Section X-X (along X)</text>
+<line x1="12" y1="25.859" x2="80" y2="25.859" stroke="#A16207" stroke-width="0.25" stroke-dasharray="1.5 1" fill="none" data-tag="ground"/>
+<text x="79.244" y="24.859" font-size="2" text-anchor="end" fill="#A16207">ground (D = 1.5 m)</text>
+<polygon points="15.778,63.637 76.222,63.637 76.222,51.044 15.778,51.044" stroke="#1F2937" stroke-width="0.45" fill="#E5E7EB" data-tag="footing-section"/>
+<polygon points="40.963,51.044 51.037,51.044 51.037,25.859 40.963,25.859" stroke="#1F2937" stroke-width="0.35" fill="#9CA3AF" data-tag="support-section"/>
+<line x1="17.289" y1="61.924" x2="74.711" y2="61.924" stroke="#B91C1C" stroke-width="0.403" fill="none" data-tag="bar-x"/>
+<circle cx="17.49" cy="61.521" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-y-dot"/>
+<circle cx="21.292" cy="61.521" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-y-dot"/>
+<circle cx="25.093" cy="61.521" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-y-dot"/>
+<circle cx="28.894" cy="61.521" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-y-dot"/>
+<circle cx="32.696" cy="61.521" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-y-dot"/>
+<circle cx="36.497" cy="61.521" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-y-dot"/>
+<circle cx="40.298" cy="61.521" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-y-dot"/>
+<circle cx="44.099" cy="61.521" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-y-dot"/>
+<circle cx="47.901" cy="61.521" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-y-dot"/>
+<circle cx="51.702" cy="61.521" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-y-dot"/>
+<circle cx="55.503" cy="61.521" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-y-dot"/>
+<circle cx="59.304" cy="61.521" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-y-dot"/>
+<circle cx="63.106" cy="61.521" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-y-dot"/>
+<circle cx="66.907" cy="61.521" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-y-dot"/>
+<circle cx="70.708" cy="61.521" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-y-dot"/>
+<circle cx="74.51" cy="61.521" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-y-dot"/>
+<line x1="15.778" y1="63.637" x2="15.778" y2="70.537" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-span"/>
+<line x1="76.222" y1="63.637" x2="76.222" y2="70.537" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-span"/>
+<line x1="15.778" y1="69.637" x2="76.222" y2="69.637" stroke="#1F2937" stroke-width="0.2" fill="none" data-tag="dim-span"/>
+<polygon points="76.222,69.637 74.622,70.187 74.622,69.087" fill="#1F2937"/>
+<polygon points="15.778,69.637 17.378,69.087 17.378,70.187" fill="#1F2937"/>
+<text x="46" y="74.137" font-size="2.4" text-anchor="middle" fill="#1F2937" data-tag="dim-span">L = 2400 mm</text>
+<line x1="15.778" y1="51.044" x2="10.603" y2="51.044" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-h"/>
+<line x1="15.778" y1="63.637" x2="10.603" y2="63.637" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-h"/>
+<line x1="11.278" y1="51.044" x2="11.278" y2="63.637" stroke="#1F2937" stroke-width="0.2" fill="none" data-tag="dim-h"/>
+<polygon points="11.278,63.637 10.728,62.037 11.828,62.037" fill="#1F2937"/>
+<polygon points="11.278,51.044 11.828,52.644 10.728,52.644" fill="#1F2937"/>
+<text x="8.578" y="57.341" font-size="2.4" text-anchor="middle" fill="#1F2937" transform="rotate(90 8.578 57.341)" data-tag="dim-h">h = 500</text>
+<line x1="76.222" y1="63.637" x2="71.622" y2="63.637" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-cover"/>
+<line x1="76.222" y1="62.126" x2="71.622" y2="62.126" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-cover"/>
+<line x1="72.222" y1="63.637" x2="72.222" y2="62.126" stroke="#1F2937" stroke-width="0.2" fill="none" data-tag="dim-cover"/>
+<polygon points="72.222,62.126 72.43,62.73 72.014,62.73" fill="#1F2937"/>
+<polygon points="72.222,63.637 72.014,63.033 72.43,63.033" fill="#1F2937"/>
+<text x="69.822" y="62.881" font-size="2.4" text-anchor="middle" fill="#1F2937" transform="rotate(-90 69.822 62.881)" data-tag="dim-cover">c = 60</text>
+<line x1="76.222" y1="51.044" x2="86.572" y2="51.044" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-d"/>
+<line x1="76.222" y1="61.924" x2="86.572" y2="61.924" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-d"/>
+<line x1="85.222" y1="51.044" x2="85.222" y2="61.924" stroke="#1F2937" stroke-width="0.2" fill="none" data-tag="dim-d"/>
+<polygon points="85.222,61.924 84.672,60.324 85.772,60.324" fill="#1F2937"/>
+<polygon points="85.222,51.044 85.772,52.644 84.672,52.644" fill="#1F2937"/>
+<text x="90.622" y="56.484" font-size="2.4" text-anchor="middle" fill="#1F2937" transform="rotate(90 90.622 56.484)" data-tag="dim-d">d = 432</text>
+<text x="6" y="85" font-size="2" text-anchor="start" fill="#6B7280">X bars (line) outer layer; dots: Y bars</text>
+<text x="127" y="8" font-size="2.6" text-anchor="middle" fill="#1F2937" font-weight="bold">Section Y-Y (along Y)</text>
+<line x1="96" y1="25.859" x2="164" y2="25.859" stroke="#A16207" stroke-width="0.25" stroke-dasharray="1.5 1" fill="none" data-tag="ground"/>
+<text x="163.244" y="24.859" font-size="2" text-anchor="end" fill="#A16207">ground (D = 1.5 m)</text>
+<polygon points="99.778,63.637 160.222,63.637 160.222,51.044 99.778,51.044" stroke="#1F2937" stroke-width="0.45" fill="#E5E7EB" data-tag="footing-section"/>
+<polygon points="124.963,51.044 135.037,51.044 135.037,25.859 124.963,25.859" stroke="#1F2937" stroke-width="0.35" fill="#9CA3AF" data-tag="support-section"/>
+<line x1="101.289" y1="61.521" x2="158.711" y2="61.521" stroke="#B91C1C" stroke-width="0.403" fill="none" data-tag="bar-y"/>
+<circle cx="101.49" cy="61.924" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-x-dot"/>
+<circle cx="105.292" cy="61.924" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-x-dot"/>
+<circle cx="109.093" cy="61.924" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-x-dot"/>
+<circle cx="112.894" cy="61.924" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-x-dot"/>
+<circle cx="116.696" cy="61.924" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-x-dot"/>
+<circle cx="120.497" cy="61.924" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-x-dot"/>
+<circle cx="124.298" cy="61.924" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-x-dot"/>
+<circle cx="128.099" cy="61.924" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-x-dot"/>
+<circle cx="131.901" cy="61.924" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-x-dot"/>
+<circle cx="135.702" cy="61.924" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-x-dot"/>
+<circle cx="139.503" cy="61.924" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-x-dot"/>
+<circle cx="143.304" cy="61.924" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-x-dot"/>
+<circle cx="147.106" cy="61.924" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-x-dot"/>
+<circle cx="150.907" cy="61.924" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-x-dot"/>
+<circle cx="154.708" cy="61.924" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-x-dot"/>
+<circle cx="158.51" cy="61.924" r="0.35" stroke="#B91C1C" stroke-width="0.1" fill="#B91C1C" data-tag="bar-x-dot"/>
+<line x1="99.778" y1="63.637" x2="99.778" y2="70.537" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-span"/>
+<line x1="160.222" y1="63.637" x2="160.222" y2="70.537" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-span"/>
+<line x1="99.778" y1="69.637" x2="160.222" y2="69.637" stroke="#1F2937" stroke-width="0.2" fill="none" data-tag="dim-span"/>
+<polygon points="160.222,69.637 158.622,70.187 158.622,69.087" fill="#1F2937"/>
+<polygon points="99.778,69.637 101.378,69.087 101.378,70.187" fill="#1F2937"/>
+<text x="130" y="74.137" font-size="2.4" text-anchor="middle" fill="#1F2937" data-tag="dim-span">B = 2400 mm</text>
+<line x1="99.778" y1="51.044" x2="94.603" y2="51.044" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-h"/>
+<line x1="99.778" y1="63.637" x2="94.603" y2="63.637" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-h"/>
+<line x1="95.278" y1="51.044" x2="95.278" y2="63.637" stroke="#1F2937" stroke-width="0.2" fill="none" data-tag="dim-h"/>
+<polygon points="95.278,63.637 94.728,62.037 95.828,62.037" fill="#1F2937"/>
+<polygon points="95.278,51.044 95.828,52.644 94.728,52.644" fill="#1F2937"/>
+<text x="92.578" y="57.341" font-size="2.4" text-anchor="middle" fill="#1F2937" transform="rotate(90 92.578 57.341)" data-tag="dim-h">h = 500</text>
+<line x1="160.222" y1="63.637" x2="155.622" y2="63.637" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-cover"/>
+<line x1="160.222" y1="62.126" x2="155.622" y2="62.126" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-cover"/>
+<line x1="156.222" y1="63.637" x2="156.222" y2="62.126" stroke="#1F2937" stroke-width="0.2" fill="none" data-tag="dim-cover"/>
+<polygon points="156.222,62.126 156.43,62.73 156.014,62.73" fill="#1F2937"/>
+<polygon points="156.222,63.637 156.014,63.033 156.43,63.033" fill="#1F2937"/>
+<text x="153.822" y="62.881" font-size="2.4" text-anchor="middle" fill="#1F2937" transform="rotate(-90 153.822 62.881)" data-tag="dim-cover">c = 60</text>
+<line x1="160.222" y1="51.044" x2="170.572" y2="51.044" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-d"/>
+<line x1="160.222" y1="61.521" x2="170.572" y2="61.521" stroke="#6B7280" stroke-width="0.15" fill="none" data-tag="dim-d"/>
+<line x1="169.222" y1="51.044" x2="169.222" y2="61.521" stroke="#1F2937" stroke-width="0.2" fill="none" data-tag="dim-d"/>
+<polygon points="169.222,61.521 168.672,59.921 169.772,59.921" fill="#1F2937"/>
+<polygon points="169.222,51.044 169.772,52.644 168.672,52.644" fill="#1F2937"/>
+<text x="174.622" y="56.283" font-size="2.4" text-anchor="middle" fill="#1F2937" transform="rotate(90 174.622 56.283)" data-tag="dim-d">d = 416</text>
+<text x="90" y="85" font-size="2" text-anchor="start" fill="#6B7280">Y bars (line) inner layer; dots: X bars</text>
+</svg>

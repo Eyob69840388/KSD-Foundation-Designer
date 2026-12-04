@@ -1,6 +1,6 @@
 # R1 / V0.1 Status and Task Queue (Amendment A1)
 
-**Rev E (Batch 09).** Nothing is merged.
+**Rev F (Batch 10).** Nothing is merged.
 Scope: F01 isolated column footing and F02 isolated rectangular wall footing. F03 to F06, FEM/RSA, stepped foundations, advanced optimization, licensing and drawings are R2/R3.
 
 ## Status by A1 priority
@@ -12,7 +12,7 @@ Scope: F01 isolated column footing and F02 isolated rectangular wall footing. F0
 | 3 | F01/F02 modules | **Batch 07 done:** B1 to B12 methods implemented (parameters pending verification), R1 domain restrictions explicit, F01/F02 models and design summary |
 | 4 | Basic sizing and grouping | **Batch 08 done:** deterministic F01/F02 sizing (preliminary optima until controlled verification), grouping, plan coordination (`outputs/Batch-08-Report.md`) |
 | 5 | UI | **Batch 09 code complete:** presentation layer (tested on Linux) and code-only WPF shell (compiles; Windows visual test NOT RUN, runbook `docs/dev/Batch-09/RUNBOOK-Windows-UI.md`) |
-| 6 | Reports | Batch 10 |
+| 6 | Reports | **Batch 10 code complete:** report content model from stored revisions; footing, group, project-summary and quantity reports; DOCX, PDF, JSON, SVG (`outputs/Batch-10-Report.md`). Rendering checked on Linux (PDF rasterized, DOCX via LibreOffice); Microsoft Word NOT checked |
 | 7 | Integrated verification and release | Batch 11 |
 
 ## Batch allocation
@@ -78,6 +78,15 @@ Scope: F01 isolated column footing and F02 isolated rectangular wall footing. F0
 
 **Batch 10: calculation reports.** Same PM finding 1 in reports. B3 convention display. Clause and provenance for every check.
 
+**Batch 10 status:** code complete (`outputs/Batch-10-Report.md`). PM finding 1 is shown in every report (banner, check label, summary). Batch 09 PM findings:
+
+| Finding | Status |
+|---|---|
+| Normal Save and Save As with immutable revisions | Done: `Save As…` copies the whole store (SQLite `VACUUM INTO`); the original is unchanged, an existing file is refused, work continues in the copy; approved revisions are never modified |
+| Historical results reproducible without silent replacement | Done: each revision stores an immutable engine record at save time (`ksd.revision-record`); reports read only stored data; reopening recomputes for display, compares exactly and lists differences without replacing the record |
+| Native ETABS plug-in launch mechanism | **Allocated to Batch 11** (needs ETABS). Expected mechanism per CSI documentation: a .NET Framework x64 class library with a public `cPlugin` class implementing `cPluginContract` (`Main(ref cSapModel, ref cPluginCallback)`, `Info(ref string)`), registered under Tools > Add/Show Plug-Ins, calling `Finish(0)` on exit. The current design keeps CSI types in the separate read-only extraction process; a plug-in would be a thin launcher passing the model path and starting the KSD shell. NOT VERIFIED |
+| Production-profile sizing limitations (RR-2) | **Allocated to Batch 11**: dependency preflight before the search (if every candidate must be BLOCKED by the same pending parameters, return Blocked at once naming them; aggregate `SizingResult.Evaluated` reasons). No gate is bypassed |
+
 **Batch 11: integrated disposable-model verification, corrections and release decision.**
 
 **In parallel:** controlled CES verification, which needs the documents listed in the register §C.
@@ -94,12 +103,11 @@ Scope: F01 isolated column footing and F02 isolated rectangular wall footing. F0
 
 | Item | Windows |
 |---|---|
-| Used so far in R1 (Batch 04 corrections, 05, 06, 07, 08, 09) | about 10.5 (Batch 09 used about 2.5) |
-| Batch 06 live follow-up and Batch 09 Windows UI follow-up (evaluating returned evidence, fixes) | 1 to 1.5 |
-| Batch 10 reports | 2 |
-| Batch 11 integration and release | 2 to 3 |
+| Used so far in R1 (Batch 04 corrections, 05 to 10) | about 13 (Batch 10 used about 2.5) |
+| Batch 06 live follow-up, Batch 09 Windows UI and Batch 10 Word follow-up (evaluating returned evidence, fixes) | 1 to 1.5 |
+| Batch 11 integration, plug-in launcher, RR-2 preflight, release | 2.5 to 3.5 |
 | CR-T1 table-valued parameters | 0.5 |
-| **Estimated remaining** | **about 5.5 to 7** of the 9.5 left, with about 2.5 to 4 windows of contingency |
+| **Estimated remaining** | **about 4 to 5.5** of the 7 left, with about 1.5 to 3 windows of contingency |
 
 Schedule risks:
 - operator availability for the ETABS live run;
