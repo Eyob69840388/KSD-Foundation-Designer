@@ -22,7 +22,7 @@ namespace Ksd.App.Wpf
                 e.Handled = true;
             };
             var ui = new WpfInteraction();
-            var vm = new MainViewModel(new ProductionProfileProvider(), ui, ExtractToolSource.FromEnvironment(ui));
+            var vm = new MainViewModel(new ProductionProfileProvider(Environment.GetEnvironmentVariable(ProductionProfileProvider.AllowTestProfileVariable) == "1"), ui, ExtractToolSource.FromEnvironment(ui));
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
             vm.UiContext = SynchronizationContext.Current;
             var w = new MainWindow(vm);

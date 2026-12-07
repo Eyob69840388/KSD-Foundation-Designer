@@ -70,6 +70,54 @@ namespace Ksd.P0.Tests
         }
     }
 
+    /// <summary>Batch 11A-C1 F-2/F-3: API discovery and instance choice (CSI-free logic, linked from Ksd.Infrastructure.Etabs).</summary>
+    public sealed class EtabsLocationTests
+    {
+        [Fact]
+        public void Api_dll_is_looked_up_in_env_then_running_instance_then_installed_etabs_22_folders_highest_first()
+        {
+            var c = Ksd.Infrastructure.Etabs.EtabsLocation.ApiDirectoryCandidates(@"D:\api",
+                new[] { @"E:\CSI\ETABS 22\ETABS.exe" },
+                new[] { @"C:\Program Files\Computers and Structures\ETABS 21", @"C:\Program Files\Computers and Structures\ETABS 22",
+                        @"C:\Program Files\Computers and Structures\ETABS 22.7" });
+            Assert.Equal(@"D:\api", c[0]);
+            Assert.Equal(@"E:\CSI\ETABS 22", c[1]);
+            Assert.Equal(@"C:\Program Files\Computers and Structures\ETABS 22.7", c[2]);
+            Assert.Equal(@"C:\Program Files\Computers and Structures\ETABS 22", c[3]);
+            Assert.DoesNotContain(c, d => d.EndsWith("ETABS 21"));            // other major versions are never used
+            Assert.Equal(new[] { @"E:\CSI\ETABS 22" }, Ksd.Infrastructure.Etabs.EtabsLocation.ApiDirectoryCandidates(null, new[] { @"E:\CSI\ETABS 22\ETABS.exe", @"e:\csi\etabs 22\ETABS.exe" }, null!));
+        }
+
+        [Fact]
+        public void Instance_choice_never_guesses_between_several_etabs()
+        {
+            var L = Ksd.Infrastructure.Etabs.EtabsLocation.ChooseInstance;
+            Assert.Equal(4712, L(null, new[] { (4712, "B06-F01") }).Pid);
+            var many = L(null, new[] { (1, "B06-F01"), (2, "Real project") });
+            Assert.Null(many.Pid);
+            Assert.Contains("Several ETABS instances", many.Reason);
+            Assert.Contains("--etabs-pid", many.Reason);
+            Assert.Equal(2, L(2, new[] { (1, "a"), (2, "b") }).Pid);
+            Assert.Null(L(9, new[] { (1, "a") }).Pid);                           // a PID that is not ETABS is refused
+            Assert.Contains("No running ETABS", L(null, Array.Empty<(int, string)>()).Reason);
+        }
+
+        [Fact]
+        public void Tools_install_the_resolver_before_any_csi_code_and_never_copy_the_api()
+        {
+            foreach (var t in new[] { "tools/Ksd.Etabs.Extract", "tools/Ksd.P0.Smoke" })
+            {
+                var code = File.ReadAllText(Path.Combine(Repo.Root(), t, "Program.cs"));
+                var main = code.Substring(code.IndexOf("static int Main(", StringComparison.Ordinal));
+                main = main.Substring(0, main.IndexOf("static int Run(", StringComparison.Ordinal));
+                Assert.Contains("EtabsApiResolver.Install()", main);
+                Assert.DoesNotContain("EtabsSourceReader", main);
+            }
+            foreach (var proj in new[] { "src/Ksd.Infrastructure.Etabs/Ksd.Infrastructure.Etabs.csproj", "tools/Ksd.Etabs.Plugin/Ksd.Etabs.Plugin.csproj" })
+                Assert.Contains("<Private>false</Private>", File.ReadAllText(Path.Combine(Repo.Root(), proj)));
+        }
+    }
+
     /// <summary>
     /// Batch 11A: the native plug-in is a thin launcher. ETABS loads it in-process, so it may touch only the plug-in contract and
     /// the read-only model path; it must not extract data, keep the model, or load KSD/CSI-facing assemblies beyond the linked
@@ -117,7 +165,7 @@ namespace Ksd.P0.Tests
     {
         public static readonly string[] Allowlist =
         {
-            "Helper", "GetObject", "SapModel", "GetVersion", "GetModelFilename", "GetModelIsLocked", "GetPresentUnits",
+            "Helper", "GetObject", "GetObjectProcess", "SapModel", "GetVersion", "GetModelFilename", "GetModelIsLocked", "GetPresentUnits",
             // Batch 06 (read-only reaction extraction); sub-members are pinned by SubAllowlist.
             "PointObj", "RespCombo", "Results",
         };
@@ -175,7 +223,7 @@ namespace Ksd.P0.Tests
         public void Every_csi_call_line_is_tagged_unverified_until_live_confirmation()
         {
             var lines = ApiBranch().Split('\n');
-            var untagged = lines.Where(l => Regex.IsMatch(l, @"\b(?:_model|_app|helper)\s*\.\s*(GetObject|SapModel|GetVersion|GetModelFilename|GetModelIsLocked|GetPresentUnits|PointObj|RespCombo|Results)\b|new\s+Helper\s*\("))
+            var untagged = lines.Where(l => Regex.IsMatch(l, @"\b(?:_model|_app|helper)\s*\.\s*(GetObject|GetObjectProcess|SapModel|GetVersion|GetModelFilename|GetModelIsLocked|GetPresentUnits|PointObj|RespCombo|Results)\b|new\s+Helper\s*\("))
                 .Where(l => !l.Contains("[UNVERIFIED-API]")).ToArray();
             Assert.True(untagged.Length == 0, "Untagged CSI calls: " + string.Join(" | ", untagged.Select(l => l.Trim())));
         }

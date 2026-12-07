@@ -28,6 +28,12 @@ dotnet test KSD.FoundationDesigner.sln -c Release *> D:\KSD-11A\01-tests.txt
 ```
 Then run the P0-01 attach smoke test (P0-01 runbook §3 to §5).
 
+**Batch 11A-C1 additions.**
+- `ETABSv1.dll` is never copied next to the tools. At start-up the tools find it in this order: `KSD_ETABS_API_DIR`, then the folder of each running `ETABS.exe`, then `C:\Program Files\Computers and Structures\ETABS 22*` (highest version first). Do not copy CSI DLLs anywhere.
+- Attach: the API-registered instance first (`Tools > Active instance for API` in ETABS). Failing that, the tools attach to the only running ETABS by process ID. If several ETABS windows are running, they refuse and list them: pass `--etabs-pid <PID>`.
+- The TEST-ONLY code profile (rows 7 and 11) is offered in the WPF shell only when started with `KSD_ALLOW_TEST_PROFILE=1`. Its reports are PRELIMINARY with a TEST-ONLY banner, and it never alters the production profile.
+- The evidence directory is `C:\KSD-11A` (D: is a disc drive on the acceptance PC). Corrective evidence goes in `C:\KSD-11A\C1`.
+
 | # | Expected | Result |
 |---|---|---|
 | 1.1 | Log shows `Ksd.Infrastructure.Etabs: compiling against <path>` and `Ksd.Etabs.Plugin: compiling cPlugin against <path>`; 0 errors | |

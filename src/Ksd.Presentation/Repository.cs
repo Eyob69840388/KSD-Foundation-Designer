@@ -47,26 +47,49 @@ namespace Ksd.Presentation
         public string ProjectId { get; }
         public string Path { get; }
 
-        private static KsdStore OpenStore(string path) => new KsdStore("Data Source=" + path);
+        /// <summary>
+        /// Batch 11A-C1 F-1: pooling is disabled so that disposing the repository really closes the file. With Microsoft.Data.Sqlite's
+        /// default pooling the native handle stayed open after Dispose, and Windows then refused to delete, move or re-copy the project.
+        /// </summary>
+        internal static string ConnectionString(string path) =>
+            new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString();
+
+        private static KsdStore OpenStore(string path) => new KsdStore(ConnectionString(path));
 
         public static ProjectRepository Create(string path, ProjectDocument doc)
         {
             if (System.IO.File.Exists(path)) throw new InvalidOperationException($"File already exists: {path}. Open it instead of overwriting.");
             var store = OpenStore(path);
-            var id = store.CreateProject(string.IsNullOrWhiteSpace(doc.Info.Name) ? "Project" : doc.Info.Name);
-            store.AddSnapshot(id, ProjectKind, ProjectJson.Serialize(doc));
-            return new ProjectRepository(store, id, path);
+            try
+            {
+                var id = store.CreateProject(string.IsNullOrWhiteSpace(doc.Info.Name) ? "Project" : doc.Info.Name);
+                store.AddSnapshot(id, ProjectKind, ProjectJson.Serialize(doc));
+                return new ProjectRepository(store, id, path);
+            }
+            catch
+            {
+                store.Dispose();
+                throw;
+            }
         }
 
         public static ProjectRepository Open(string path, out ProjectDocument doc)
         {
             if (!System.IO.File.Exists(path)) throw new System.IO.FileNotFoundException("Project file not found.", path);
             var store = OpenStore(path);
-            var projects = store.GetProjects();
-            if (projects.Count != 1) { store.Dispose(); throw new InvalidOperationException($"Expected one project in {path}, found {projects.Count}."); }
-            var snap = store.GetCurrentSnapshotId(projects[0].Id, ProjectKind) ?? throw new InvalidOperationException("Project has no saved input snapshot.");
-            doc = ProjectJson.Deserialize(store.GetSnapshotPayload(snap, out _));
-            return new ProjectRepository(store, projects[0].Id, path);
+            try   // F-1: a failed open must not leave the file open
+            {
+                var projects = store.GetProjects();
+                if (projects.Count != 1) throw new InvalidOperationException($"Expected one project in {path}, found {projects.Count}.");
+                var snap = store.GetCurrentSnapshotId(projects[0].Id, ProjectKind) ?? throw new InvalidOperationException("Project has no saved input snapshot.");
+                doc = ProjectJson.Deserialize(store.GetSnapshotPayload(snap, out _));
+                return new ProjectRepository(store, projects[0].Id, path);
+            }
+            catch
+            {
+                store.Dispose();
+                throw;
+            }
         }
 
         public SaveReport Save(ProjectWorkspace ws)

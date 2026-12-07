@@ -48,6 +48,7 @@ namespace ETABSv1
     public interface cHelper
     {
         cOAPI GetObject(string typeName);
+        cOAPI GetObjectProcess(string typeName, int pid);   // Batch 11A-C1 F-3 (used successfully live on ETABS 22.7 by the operator session)
     }
 
     // Batch 11A plug-in contract (assumed shapes, UNVERIFIED-API).
@@ -65,6 +66,8 @@ namespace ETABSv1
     public class Helper : cHelper
     {
         public cOAPI GetObject(string typeName) =>
+            throw new NotSupportedException("Compile-shape stub: not the CSI API.");
+        public cOAPI GetObjectProcess(string typeName, int pid) =>
             throw new NotSupportedException("Compile-shape stub: not the CSI API.");
     }
 }

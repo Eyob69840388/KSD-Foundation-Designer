@@ -28,8 +28,14 @@ namespace Ksd.Engineering.Optimization
     /// <summary>A footing to coordinate: its model at the dimensions to check, its placement and its preferences.</summary>
     public sealed class CoordinationItem
     {
-        public CoordinationItem(FootingModuleModel model, PlanPlacement? placement, SizingPreferences? preferences = null)
-        { Model = model ?? throw new ArgumentNullException(nameof(model)); Placement = placement; Preferences = preferences; }
+        public CoordinationItem(FootingModuleModel model, PlanPlacement? placement, SizingPreferences? preferences = null, bool designed = true)
+        { Model = model ?? throw new ArgumentNullException(nameof(model)); Placement = placement; Preferences = preferences; Designed = designed; }
+        /// <summary>
+        /// Batch 11A-C1 O-1: false when the footing has no design yet and <see cref="Model"/> carries its minimum possible outline (locked
+        /// dimensions, or support plus minimum projections). Such an item takes part in the overlap check only: an overlap of the minimum
+        /// outline is certain for any design, while size-dependent checks (projection, constructibility) are not meaningful yet.
+        /// </summary>
+        public bool Designed { get; }
         public FootingModuleModel Model { get; }
         public PlanPlacement? Placement { get; }
         public SizingPreferences? Preferences { get; }
@@ -46,7 +52,10 @@ namespace Ksd.Engineering.Optimization
         public static IReadOnlyList<CoordinationIssue> Check(IReadOnlyList<CoordinationItem> items, double minClearanceMm = 0)
         {
             var issues = new List<CoordinationIssue>();
-            foreach (var it in items.OrderBy(i => i.Model.FootingRef, StringComparer.Ordinal)) Single(it, issues);
+            foreach (var it in items.OrderBy(i => i.Model.FootingRef, StringComparer.Ordinal))
+                if (it.Designed) Single(it, issues);
+                else if (it.Placement == null) issues.Add(new CoordinationIssue { Kind = CoordinationIssueKind.MissingPlacement, FootingRefs = new[] { it.Model.FootingRef },
+                    Message = it.Model.FootingRef + ": no plan placement; overlap with neighbours not checked." });
             var placed = items.Where(i => i.Placement != null).OrderBy(i => i.Model.FootingRef, StringComparer.Ordinal).ToArray();
             for (int i = 0; i < placed.Length; i++)
                 for (int j = i + 1; j < placed.Length; j++)
@@ -55,9 +64,11 @@ namespace Ksd.Engineering.Optimization
                     double gap = Gap(Corners(a), Corners(b));
                     var refs = new[] { a.Model.FootingRef, b.Model.FootingRef };
                     double dz = Math.Abs(a.Placement!.FoundingLevelZ - b.Placement!.FoundingLevelZ);
+                    var minimal = new[] { a, b }.Where(x => !x.Designed).Select(x => x.Model.FootingRef).ToArray();
+                    string basis = minimal.Length == 0 ? "" : $" ({string.Join(" and ", minimal)} not designed: checked at the minimum possible outline, so the overlap applies to any design)";
                     if (gap < -1e-9)
                         issues.Add(new CoordinationIssue { Kind = CoordinationIssueKind.Overlap, FootingRefs = refs,
-                            Message = $"{refs[0]} and {refs[1]} overlap in plan by {-gap * 1000:F0} mm (founding levels differ by {dz * 1000:F0} mm). Not converted automatically: resize, relocate, or consider a combined or strap foundation (F04/F05/F06, R2)." });
+                            Message = $"{refs[0]} and {refs[1]} overlap in plan by {-gap * 1000:F0} mm{basis} (founding levels differ by {dz * 1000:F0} mm). Not converted automatically: resize, relocate, or consider a combined or strap foundation (F04/F05/F06, R2)." });
                     else if (gap * 1000 < minClearanceMm - 1e-9)
                         issues.Add(new CoordinationIssue { Kind = CoordinationIssueKind.ClearanceBelowMinimum, FootingRefs = refs,
                             Message = $"{refs[0]} and {refs[1]} clear distance {gap * 1000:F0} mm is below the minimum {minClearanceMm:F0} mm." });

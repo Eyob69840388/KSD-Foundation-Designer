@@ -55,9 +55,17 @@ namespace Ksd.Reporting.Documents
             {
                 if (_installed) return;
                 if (GlobalFontSettings.FontResolver == null) GlobalFontSettings.FontResolver = new KsdFontResolver();
+                GlobalFontSettings.DefaultFontEncoding = PdfFontEncoding.Unicode;   // O-2: MigraDoc text too
                 _installed = true;
             }
         }
+
+        /// <summary>
+        /// Batch 11A-C1 O-2: fonts drawn directly with PDFsharp (figures, watermark) default to Automatic encoding, which writes WinAnsi-only
+        /// runs as simple TrueType fonts without a ToUnicode map, so viewers could not map "²" and "§" when copying or searching text.
+        /// Unicode (Identity-H) always writes ToUnicode. MigraDoc body text is already Unicode.
+        /// </summary>
+        public static readonly XPdfFontOptions UnicodeText = new XPdfFontOptions(PdfFontEncoding.Unicode);
 
         public FontResolverInfo ResolveTypeface(string familyName, bool isBold, bool isItalic) => new FontResolverInfo(isBold ? "Ksd#B" : "Ksd#R");
         public byte[] GetFont(string faceName) => faceName == "Ksd#B" ? _bold : _regular;
@@ -142,7 +150,7 @@ namespace Ksd.Reporting.Documents
                     else g.DrawEllipse(Pen(c), c.Cx - c.R, c.Cy - c.R, 2 * c.R, 2 * c.R);
                     break;
                 case TextShape t:
-                    var font = new XFont("Ksd", t.Size, t.Bold ? XFontStyleEx.Bold : XFontStyleEx.Regular);
+                    var font = new XFont("Ksd", t.Size, t.Bold ? XFontStyleEx.Bold : XFontStyleEx.Regular, KsdFontResolver.UnicodeText);
                     var fmt = t.Anchor == Anchor.Middle ? XStringFormats.BaseLineCenter : t.Anchor == Anchor.End ? XStringFormats.BaseLineRight : XStringFormats.BaseLineLeft;
                     var state = g.Save();
                     if (Math.Abs(t.Rotation) > 1e-9) g.RotateAtTransform(t.Rotation, new XPoint(t.X, t.Y));

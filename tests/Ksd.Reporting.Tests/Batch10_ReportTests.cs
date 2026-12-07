@@ -23,7 +23,7 @@ namespace Ksd.Reporting.Tests
         public static IEnumerable<CalcBlock> Calcs(ReportDocument d) => d.AllBlocks().OfType<CalcBlock>();
         public static FigureBlock Fig(ReportDocument d, string id) => d.AllBlocks().OfType<FigureBlock>().First(f => f.Id == id);
         public static string Tmp(string ext) => Path.Combine(Path.GetTempPath(), "ksd-b10-" + Guid.NewGuid().ToString("N") + ext);
-        public static string Sha(string path) { using (var h = SHA256.Create()) using (var f = File.OpenRead(path)) return Convert.ToHexString(h.ComputeHash(f)); }
+        public static string Sha(string path) { using (var h = SHA256.Create()) using (var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))   /* F-1: the store may hold the file open (Windows) */ return Convert.ToHexString(h.ComputeHash(f)); }
         public static (double MinX, double MaxX, double MinY, double MaxY) Box(PolyShape p)
         {
             var xs = p.Points.Where((_, i) => i % 2 == 0).ToList(); var ys = p.Points.Where((_, i) => i % 2 == 1).ToList();

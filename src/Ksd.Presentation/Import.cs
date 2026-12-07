@@ -66,7 +66,26 @@ namespace Ksd.Presentation
         public DesignSituation? Proposed { get; internal set; }
         public int RowsFound { get; internal set; }
         public string Availability { get; internal set; } = "";
-        public bool Include { get => _include; set => Set(ref _include, value && Concurrent); }
+        /// <summary>
+        /// Only concurrent (linear additive) combinations can be included (R1 gate, unchanged). Batch 11A-C1 U-2: a refused tick no longer
+        /// reverts silently: <see cref="IncludeMessage"/> explains it and the property change is raised so the check box shows the real value.
+        /// </summary>
+        public bool Include
+        {
+            get => _include;
+            set
+            {
+                if (value && !Concurrent)
+                {
+                    IncludeMessage = $"{Name} cannot be included: {RawType} results are not concurrent (signs and simultaneity are lost). R1 accepts linear additive combinations only.";
+                    Raise(nameof(IncludeMessage)); Raise(nameof(Include)); return;
+                }
+                IncludeMessage = ""; Raise(nameof(IncludeMessage));
+                Set(ref _include, value);
+            }
+        }
+        public bool CanInclude => Concurrent;
+        public string IncludeMessage { get; private set; } = "";
         public DesignSituation? Situation { get => _situation; set => Set(ref _situation, value); }
         public double PermanentFactor { get => _g; set => Set(ref _g, value); }
         public double SurchargeFactor { get => _q; set => Set(ref _q, value); }

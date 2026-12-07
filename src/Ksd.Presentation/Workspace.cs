@@ -23,11 +23,46 @@ namespace Ksd.Presentation
         CodeProfile Get(string profileId);
     }
 
+    /// <summary>
+    /// Production catalogue: the controlled seed profile. Batch 11A-C1: the TEST-ONLY candidate profile is offered only when the caller
+    /// explicitly allows it (shell: environment variable KSD_ALLOW_TEST_PROFILE=1); it never replaces or alters the production profile.
+    /// </summary>
     public sealed class ProductionProfileProvider : ICodeProfileProvider
     {
+        public const string AllowTestProfileVariable = "KSD_ALLOW_TEST_PROFILE";
         private readonly CodeProfile _seed = EthEc2015.Seed();
-        public IReadOnlyList<string> Available => new[] { EthEc2015.ProfileId };
-        public CodeProfile Get(string profileId) => profileId == EthEc2015.ProfileId ? _seed : throw new KeyNotFoundException($"Code profile '{profileId}' is not available.");
+        private readonly CodeProfile? _test;
+        public ProductionProfileProvider(bool allowTestOnly = false) { if (allowTestOnly) _test = TestOnlyProfile.Build(_seed); }
+        public IReadOnlyList<string> Available => _test == null ? new[] { EthEc2015.ProfileId } : new[] { EthEc2015.ProfileId, TestOnlyProfile.ProfileId };
+        public CodeProfile Get(string profileId) =>
+            profileId == EthEc2015.ProfileId ? _seed
+            : profileId == TestOnlyProfile.ProfileId && _test != null ? _test
+            : throw new KeyNotFoundException($"Code profile '{profileId}' is not available.");
+    }
+
+    /// <summary>
+    /// Batch 11A-C1: controlled TEST-ONLY profile for numerical verification and UI acceptance (rows 7 and 11). It has its own profile ID,
+    /// so a revision or report can never be mistaken for the production profile. Unresolved production parameters receive the seed's
+    /// informational candidate value, or a fixed test value where the seed has none, and are marked PublicObserved with "TEST ONLY"
+    /// provenance: the gate therefore treats them as PROVISIONAL, every dependent check is at best NOT VERIFIED, no design can become
+    /// VERIFIED FEASIBLE, and reports carry the TEST-ONLY banner and the PRELIMINARY watermark. The production seed is not modified.
+    /// </summary>
+    public static class TestOnlyProfile
+    {
+        public const string ProfileId = EthEc2015.ProfileId + "-TEST-ONLY";
+        public const string Provenance = "TEST ONLY: candidate value for numerical verification (not verified; never for production)";
+
+        /// <summary>Test values for unresolved parameters that have no seed candidate (same values as the benchmark test profiles).</summary>
+        public static readonly IReadOnlyDictionary<string, double> FixedTestValues = new Dictionary<string, double>
+        {
+            ["P31"] = 0.45, ["P32"] = 0.7, ["P18"] = 2.0, ["P22"] = 0.3, ["P10"] = 0.5, ["P11"] = 1.5, ["P12"] = 1, ["P13"] = 40, ["P14"] = 1,
+        };
+
+        public static CodeProfile Build(CodeProfile seed) =>
+            new CodeProfile(ProfileId, "test-candidates-" + seed.Version, seed.Jurisdiction + " (TEST ONLY)",
+                seed.Parameters.Select(p => p.Value.HasValue ? p
+                    : new ParameterRecord(p.Id, p.Name, p.CandidateValues.Count > 0 ? p.CandidateValues[0] : FixedTestValues[p.Id], p.Unit, p.Standard, p.Clause,
+                        SourceType.PublicObserved, Provenance)));
     }
 
     /// <summary>Builds engine inputs from the project document. No calculation happens here.</summary>
@@ -66,6 +101,20 @@ namespace Ksd.Presentation
         /// <summary>Sizing template: any valid starting geometry (the sizer replaces it); bars from the locks or T16@150.</summary>
         public static FootingModuleModel Template(ProjectDocument doc, FoundationRecord rec, CodeProfile profile) =>
             Build(doc, rec, profile, 3000, 3000, 600, (rec.LockedBarsX ?? new BarSpec(16, 150)).ToLayer(), (rec.LockedBarsY ?? new BarSpec(16, 150)).ToLayer());
+
+        /// <summary>
+        /// Batch 11A-C1 O-1: smallest plan any design of this footing can have (mm): locked L/B where set, otherwise the support with its
+        /// offset plus the minimum projection on each side (an F02 wall may run to the footing ends along its length), and at least the
+        /// minimum plan size. Used for plan coordination and drawing of footings that are not designed yet.
+        /// </summary>
+        public static (double LMm, double BMm) MinimumOutline(ProjectDocument doc, FoundationRecord rec)
+        {
+            var z = doc.Sizing; double p = Math.Max(0, z.MinProjectionMm);
+            double alongL = rec.Type == FoundationType.F02 ? 0 : 2 * p;
+            double l = rec.LockedLMm ?? Math.Max(z.MinLMm ?? 0, 2 * Math.Abs(rec.SupportX0M) * 1000 + rec.SupportCxM * 1000 + alongL);
+            double b = rec.LockedBMm ?? Math.Max(z.MinBMm ?? 0, 2 * Math.Abs(rec.SupportY0M) * 1000 + rec.SupportCyM * 1000 + 2 * p);
+            return (l, b);
+        }
 
         public static SizingPreferences Preferences(ProjectDocument doc, FoundationRecord rec)
         {
@@ -130,6 +179,8 @@ namespace Ksd.Presentation
 
         public ProjectDocument Document { get; private set; }
         public CodeProfile Profile => _profiles.Get(Document.Settings.CodeProfileId);
+
+        /// <summary>Profiles the catalogue offers (Batch 11A-C1: includes TEST-ONLY only when explicitly allowed).</summary>
         public IReadOnlyList<string> AvailableProfiles => _profiles.Available;
         public int Version => _version;
         /// <summary>Selected foundation references, shared by the foundation list, plan and results pages.</summary>
@@ -195,8 +246,11 @@ namespace Ksd.Presentation
                 list.Add("Seismic action basis not declared (PD-4).");
             if (rec.Type == FoundationType.F02 && rec.WallLocalizedLoading == WallLocalizedLoading.NotDeclared) list.Add("F02 localized-loading declaration missing (B11).");
             var g = Document.Settings.Geotechnical;
-            if (!(g.AllowablePressureKPa > 0)) list.Add("Allowable bearing pressure not entered.");
-            if (!(g.UlsDesignBearingResistanceKPa > 0)) list.Add("ULS design bearing resistance not entered.");
+            // F-4: a value that is entered but not positive is reported as invalid, not as missing
+            if (g.AllowablePressureKPa == null) list.Add("Allowable bearing pressure not entered.");
+            else if (!(g.AllowablePressureKPa > 0)) list.Add($"Allowable bearing pressure is invalid ({g.AllowablePressureKPa} kPa): it must be greater than zero.");
+            if (g.UlsDesignBearingResistanceKPa == null) list.Add("ULS design bearing resistance not entered.");
+            else if (!(g.UlsDesignBearingResistanceKPa > 0)) list.Add($"ULS design bearing resistance is invalid ({g.UlsDesignBearingResistanceKPa} kPa): it must be greater than zero.");
             if (g.SettlementBasis == SettlementBasis.NotDeclared) list.Add("Settlement basis and values not declared (GT03).");
             try
             {
@@ -398,9 +452,18 @@ namespace Ksd.Presentation
             foreach (var rec in Document.Foundations)
             {
                 var d = rec.Design;
-                if (d == null || !(d.LMm > 0)) continue;
+                var place = new PlanPlacement(rec.X, rec.Y, rec.RotationDeg * Math.PI / 180, rec.FoundingLevelZ);
+                if (d == null || !(d.LMm > 0))
+                {
+                    // O-1: an undesigned footing is no longer skipped; its minimum outline is checked for overlap
+                    var (ml, mb) = ModelFactory.MinimumOutline(Document, rec);
+                    var t = ModelFactory.Build(Document, rec, Profile, ml, mb, rec.LockedThicknessMm ?? 600,
+                        (rec.LockedBarsX ?? new BarSpec(16, 150)).ToLayer(), (rec.LockedBarsY ?? new BarSpec(16, 150)).ToLayer());
+                    items.Add(new CoordinationItem(t, place, null, designed: false));
+                    continue;
+                }
                 var m = ModelFactory.Build(Document, rec, Profile, d.LMm, d.BMm, d.ThicknessMm, d.BarsX.ToLayer(), d.BarsY.ToLayer());
-                items.Add(new CoordinationItem(m, new PlanPlacement(rec.X, rec.Y, rec.RotationDeg * Math.PI / 180, rec.FoundingLevelZ), ModelFactory.Preferences(Document, rec)));
+                items.Add(new CoordinationItem(m, place, ModelFactory.Preferences(Document, rec)));
             }
             return PlanCoordinator.Check(items, Document.Grouping.MinClearanceMm);
         }

@@ -275,13 +275,27 @@ CREATE TRIGGER scope_only_on_draft BEFORE INSERT ON revision_scope
         {
             _registry = registry ?? CheckDefinitionRegistry.Controlled;
             _cn = new SqliteConnection(connectionString);
-            _cn.Open();
-            Exec("PRAGMA foreign_keys = ON;");
-            Exec("PRAGMA recursive_triggers = ON;");   // defence in depth: REPLACE deletions fire DELETE triggers
-            Migrate(migrations ?? Migrations);
+            try
+            {
+                _cn.Open();
+                Exec("PRAGMA foreign_keys = ON;");
+                Exec("PRAGMA recursive_triggers = ON;");   // defence in depth: REPLACE deletions fire DELETE triggers
+                Migrate(migrations ?? Migrations);
+            }
+            catch
+            {
+                Dispose();   // F-1: a failed open or migration must not leave the file open
+                throw;
+            }
         }
 
-        public void Dispose() => _cn.Dispose();
+        /// <summary>Closes the connection. F-1: a pooled connection is also cleared from the pool so the file handle is released.</summary>
+        public void Dispose()
+        {
+            var pooled = new SqliteConnectionStringBuilder(_cn.ConnectionString).Pooling;
+            if (pooled) SqliteConnection.ClearPool(_cn);
+            _cn.Dispose();
+        }
 
         public int SchemaVersion => Convert.ToInt32(Scalar("SELECT COALESCE(MAX(version), 0) FROM schema_migrations"), CultureInfo.InvariantCulture);
 

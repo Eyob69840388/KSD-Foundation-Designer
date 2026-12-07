@@ -11,6 +11,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Ksd.Abstractions\Ksd.Abstractions.csproj" />
+    <!-- Batch 11A-C1: CSI-free location logic of the net48 adapter, linked as source -->
+    <Compile Include="..\..\src\Ksd.Infrastructure.Etabs\EtabsLocation.cs" Link="Linked\EtabsLocation.cs" />
     <ProjectReference Include="..\..\src\Ksd.Application\Ksd.Application.csproj" />
     <ProjectReference Include="..\..\src\Ksd.Infrastructure.Local\Ksd.Infrastructure.Local.csproj" />
     <ProjectReference Include="..\..\src\Ksd.Infrastructure.Fake\Ksd.Infrastructure.Fake.csproj" />

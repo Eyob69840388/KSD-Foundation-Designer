@@ -42,7 +42,7 @@ namespace Ksd.Reporting.Documents
             using (var g = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append))
             {
                 double w = page.Width.Point, h = page.Height.Point;
-                var font = new XFont("Ksd", 34, XFontStyleEx.Bold);
+                var font = new XFont("Ksd", 34, XFontStyleEx.Bold, KsdFontResolver.UnicodeText);
                 var size = g.MeasureString(text, font);
                 double diag = Math.Sqrt(w * w + h * h) * 0.82, scale = Math.Min(1.6, diag / size.Width);
                 var state = g.Save();

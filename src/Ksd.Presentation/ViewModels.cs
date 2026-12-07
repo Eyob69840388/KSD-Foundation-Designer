@@ -55,12 +55,20 @@ namespace Ksd.Presentation
         public Type Type { get; }
         public IReadOnlyList<string> Choices => (Nullable.GetUnderlyingType(Type) ?? Type).IsEnum ? Enum.GetNames(Nullable.GetUnderlyingType(Type) ?? Type) : Array.Empty<string>();
         public string? Error { get => _error; private set => Set(ref _error, value); }
+
+        /// <summary>Batch 11A-C1 F-4: optional range rule for a parsed number; a non-null message rejects the value and leaves the document unchanged.</summary>
+        public Func<double, string?>? Rule { get; set; }
+
+        /// <summary>Batch 11A-C1: optional rule for a text value (e.g. the code profile must be one the catalogue offers).</summary>
+        public Func<string, string?>? TextRule { get; set; }
         public string Value
         {
             get => Format(_get(_ws.Document));
             set
             {
                 if (!TryParse(value, out var v, out var err)) { Error = err; Raise(); return; }
+                if (v is double dv && Rule?.Invoke(dv) is string bad) { Error = bad; Raise(); return; }
+                if (v is string sv && TextRule?.Invoke(sv) is string badText) { Error = badText; Raise(); return; }
                 Error = null;
                 if (Equals(Format(v), Format(_get(_ws.Document)))) return;
                 _ws.Edit(d => _set(d, v));
@@ -114,6 +122,11 @@ namespace Ksd.Presentation
 
     public static class Fields
     {
+        /// <summary>F-4: rule for physical quantities that must be strictly positive (pressures, resistances, strengths).</summary>
+        public static Func<double, string?> Positive(string what) => v => v > 0 ? null : $"{what} must be greater than zero (entered {v.ToString("R", CultureInfo.InvariantCulture)}). Value not changed.";
+
+        public static FieldRow WithRule(this FieldRow f, Func<double, string?> rule) { f.Rule = rule; return f; }
+
         public static FieldRow D(ProjectWorkspace ws, string g, string l, string u, Func<ProjectDocument, double> get, Action<ProjectDocument, double> set, string? hint = null) =>
             new FieldRow(ws, g, l, u, typeof(double), d => get(d), (d, v) => set(d, (double)v!), hint);
         public static FieldRow N(ProjectWorkspace ws, string g, string l, string u, Func<ProjectDocument, double?> get, Action<ProjectDocument, double?> set, string? hint = null) =>
@@ -154,15 +167,22 @@ namespace Ksd.Presentation
             yield return Fields_.S(ws, "Project", "Client", d => d.Info.Client, (d, v) => d.Info.Client = v ?? "");
             yield return Fields_.S(ws, "Project", "Engineer", d => d.Info.Engineer, (d, v) => d.Info.Engineer = v ?? "");
             yield return Fields_.S(ws, "Project", "Description", d => d.Info.Description, (d, v) => d.Info.Description = v ?? "");
-            yield return Fields_.D(ws, "Materials", "Concrete f_ck", "MPa", d => d.Settings.FckMPa, (d, v) => d.Settings.FckMPa = v, "R1 domain: f_ck ≤ 50 MPa");
+            yield return Fields_.D(ws, "Materials", "Concrete f_ck", "MPa", d => d.Settings.FckMPa, (d, v) => d.Settings.FckMPa = v, "R1 domain: f_ck ≤ 50 MPa")
+                .WithRule(Ksd.Presentation.Fields.Positive("Concrete f_ck"));
+            var available = ws.AvailableProfiles;
+            yield return new FieldRow(ws, "Materials", "Code profile", "", typeof(string), d => d.Settings.CodeProfileId, (d, v) => d.Settings.CodeProfileId = (string)v!,
+                "Available: " + string.Join(", ", available) + (available.Count > 1 ? ". The TEST-ONLY profile is for numerical verification only: reports stay PRELIMINARY." : ""))
+            { TextRule = t => available.Contains(t) ? null : "Unknown code profile. Available: " + string.Join(", ", available) + ". Value not changed." };
             yield return Fields_.D(ws, "Materials", "Concrete unit weight", "kN/m³", d => d.Settings.ConcreteUnitWeight, (d, v) => d.Settings.ConcreteUnitWeight = v);
             yield return Fields_.S(ws, "Materials", "Unit weight source", d => d.Settings.ConcreteUnitWeightSource, (d, v) => d.Settings.ConcreteUnitWeightSource = v ?? "");
-            yield return Fields_.S(ws, "Materials", "Code profile", d => d.Settings.CodeProfileId, (d, v) => d.Settings.CodeProfileId = v ?? EthEc2015.ProfileId, "Only the controlled seed profile is available");
-            yield return Fields_.N(ws, "Soil", "Allowable bearing pressure (SLS)", "kPa", d => d.Settings.Geotechnical.AllowablePressureKPa, (d, v) => d.Settings.Geotechnical.AllowablePressureKPa = v);
+            yield return Fields_.N(ws, "Soil", "Allowable bearing pressure (SLS)", "kPa", d => d.Settings.Geotechnical.AllowablePressureKPa, (d, v) => d.Settings.Geotechnical.AllowablePressureKPa = v)
+                .WithRule(Ksd.Presentation.Fields.Positive("Allowable bearing pressure"));
             yield return Fields_.E(ws, "Soil", "Allowable pressure basis", d => d.Settings.Geotechnical.AllowableBasis, (d, v) => d.Settings.Geotechnical.AllowableBasis = v);
             yield return Fields_.S(ws, "Soil", "Allowable pressure source", d => d.Settings.Geotechnical.AllowableSource, (d, v) => d.Settings.Geotechnical.AllowableSource = v);
-            yield return Fields_.N(ws, "Soil", "ULS design bearing resistance q_Rd", "kPa", d => d.Settings.Geotechnical.UlsDesignBearingResistanceKPa, (d, v) => d.Settings.Geotechnical.UlsDesignBearingResistanceKPa = v, "Engineer q_Rd with provenance (DR-02)");
-            yield return Fields_.N(ws, "Soil", "Interface friction tan δ_d", "-", d => d.Settings.Geotechnical.DesignInterfaceFrictionTanDelta, (d, v) => d.Settings.Geotechnical.DesignInterfaceFrictionTanDelta = v);
+            yield return Fields_.N(ws, "Soil", "ULS design bearing resistance q_Rd", "kPa", d => d.Settings.Geotechnical.UlsDesignBearingResistanceKPa, (d, v) => d.Settings.Geotechnical.UlsDesignBearingResistanceKPa = v, "Engineer q_Rd with provenance (DR-02)")
+                .WithRule(Ksd.Presentation.Fields.Positive("ULS design bearing resistance q_Rd"));
+            yield return Fields_.N(ws, "Soil", "Interface friction tan δ_d", "-", d => d.Settings.Geotechnical.DesignInterfaceFrictionTanDelta, (d, v) => d.Settings.Geotechnical.DesignInterfaceFrictionTanDelta = v)
+                .WithRule(Ksd.Presentation.Fields.Positive("Interface friction tan δ_d"));
             yield return Fields_.D(ws, "Soil", "Backfill unit weight", "kN/m³", d => d.Settings.BackfillUnitWeight, (d, v) => d.Settings.BackfillUnitWeight = v);
             yield return Fields_.N(ws, "Groundwater", "Water table depth below ground", "m", d => d.Settings.WaterTableDepthM, (d, v) => d.Settings.WaterTableDepthM = v, "Blank = below the influence zone (engineer declaration)");
             yield return Fields_.N(ws, "Groundwater", "Water unit weight", "kN/m³", d => d.Settings.WaterUnitWeight, (d, v) => d.Settings.WaterUnitWeight = v);
@@ -666,7 +686,8 @@ namespace Ksd.Presentation
             foreach (var rec in _ws.Document.Foundations.OrderBy(f => f.Ref, StringComparer.Ordinal))
             {
                 var d = rec.Design; bool designed = d != null && d.LMm > 0;
-                double l = designed ? d!.LMm / 1000 : rec.SupportCxM + 0.2, b = designed ? d!.BMm / 1000 : rec.SupportCyM + 0.2;
+                var mo = ModelFactory.MinimumOutline(_ws.Document, rec);   // O-1: the drawn outline is the one coordination checks
+                double l = designed ? d!.LMm / 1000 : mo.LMm / 1000, b = designed ? d!.BMm / 1000 : mo.BMm / 1000;
                 double a = rec.RotationDeg * Math.PI / 180;
                 var label = rec.Ref + (designed ? $"\n{d!.LMm:0}×{d.BMm:0}×{d.ThicknessMm:0}" : "\n(not designed)") + (d?.GroupId != null ? $"\n[{d.GroupId}]" : "");
                 bool sel = _ws.Selection.Contains(rec.Ref);
@@ -801,8 +822,9 @@ namespace Ksd.Presentation
         }
 
         /// <summary>Report preview (plain structured text) for the selected foundation; Batch 10 renders the formatted report from the same data.</summary>
-        public string ReportPreview()
+        public string ReportPreview(ProjectRepository? repository = null)
         {
+            Load();   // Batch 11A-C1 O-3: never render a stale check list
             var rec = _ref == null ? null : _ws.Document.Foundations.FirstOrDefault(f => f.Ref == _ref);
             var sb = new StringBuilder();
             sb.AppendLine("KSD Foundation Designer - calculation summary (PREVIEW, Batch 10 renders the report)");
@@ -816,7 +838,22 @@ namespace Ksd.Presentation
             sb.AppendLine("Check | formal | computed | U (unrounded) | governing case | location | explanation");
             foreach (var c in Checks) sb.AppendLine($"{c.CheckId} | {c.Formal} | {c.Computed} | {c.UtilizationText} | {c.GoverningCase} | {c.GoverningLocation} | {c.Reason}");
             foreach (var r in SummaryReasons) sb.AppendLine("- " + r);
+            sb.AppendLine(ExportSource(rec, repository));
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// Batch 11A-C1 O-3: exported reports read the latest SAVED revision, which can differ from the in-memory design shown above
+        /// (e.g. after a new sizing or manual re-evaluation that has not been saved). Say which revision the export will use.
+        /// </summary>
+        internal string ExportSource(FoundationRecord rec, ProjectRepository? repository)
+        {
+            if (repository == null) return "EXPORT: the project has not been saved; reports are generated from saved revisions only.";
+            var latest = repository.LatestRevisions().TryGetValue(rec.Ref, out var id) ? id : null;
+            if (latest == null) return $"EXPORT: {rec.Ref} has no saved revision and will not appear in the exported reports. Save first.";
+            if (_ws.HasUnsavedChanges || rec.Design?.RevisionId != latest)
+                return $"WARNING: this preview shows the CURRENT design; the export uses saved revision {latest}, which may differ. Save to export what is shown.";
+            return $"Export source: saved revision {latest} (matches this preview).";
         }
     }
 
@@ -890,7 +927,7 @@ namespace Ksd.Presentation
         {
             var fs = Workspace.Document.Foundations;
             int stale = fs.Count(Workspace.IsStale), designed = fs.Count(f => f.Design != null && !Workspace.IsStale(f));
-            StatusLine = $"{Workspace.Document.Info.Name} | {fs.Count} foundation(s), {designed} designed, {stale} stale | profile {Workspace.Profile.ProfileId} (controlled verification pending) | "
+            StatusLine = $"{Workspace.Document.Info.Name} | {fs.Count} foundation(s), {designed} designed, {stale} stale | profile {Workspace.Profile.ProfileId}{(Workspace.Profile.ProfileId == TestOnlyProfile.ProfileId ? " - TEST ONLY, NOT FOR PRODUCTION" : " (controlled verification pending)")} | "
                 + (Workspace.HasUnsavedChanges ? "unsaved changes" : "saved") + (ProjectPath != null ? " | " + ProjectPath : "");
         }
 

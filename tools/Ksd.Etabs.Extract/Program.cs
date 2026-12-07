@@ -18,16 +18,26 @@ namespace Ksd.Etabs.Extract
     {
         private static int Main(string[] args)
         {
+            // Batch 11A-C1 F-2: load ETABSv1.dll from the ETABS installation before any CSI type is touched (Run is a separate method)
+            EtabsApiResolver.Install();
+            return Run(args);
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static int Run(string[] args)
+        {
+            int? etabsPid = null;
             string? fixture = null, outDir = null, supports = null;
             for (int i = 0; i < args.Length - 1; i++)
             {
                 if (args[i] == "--fixture") fixture = args[i + 1];
                 if (args[i] == "--out") outDir = args[i + 1];
+                if (args[i] == "--etabs-pid" && int.TryParse(args[i + 1], out var pidArg)) etabsPid = pidArg;   // F-3: operator-selected instance
                 if (args[i] == "--supports") supports = args[i + 1];
             }
             if (fixture == null || outDir == null)
             {
-                Console.Error.WriteLine("Usage: Ksd.Etabs.Extract --fixture <absolute path of disposable analysed .EDB> --out <evidence directory> [--supports J1,J2,...]");
+                Console.Error.WriteLine("Usage: Ksd.Etabs.Extract --fixture <absolute path of disposable analysed .EDB> --out <evidence directory> [--etabs-pid <PID>] [--supports J1,J2,...]");
                 return 64;
             }
             IReadOnlyList<string>? names = supports?.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).ToArray();
@@ -45,7 +55,7 @@ namespace Ksd.Etabs.Extract
 
             ReactionExtractionResult? result = null;
             string? crash = null;
-            using (var reader = new EtabsSourceReader())
+            using (var reader = new EtabsSourceReader(etabsPid))
             {
                 try
                 {

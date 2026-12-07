@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
 using System.Runtime.InteropServices;
 using Ksd.Abstractions;
 #if KSD_ETABS_API
@@ -28,13 +30,31 @@ namespace Ksd.Infrastructure.Etabs
     {
         public const string EtabsProgId = "CSI.ETABS.API.ETABSObject"; // [UNVERIFIED-API]
 
+        private readonly int? _requestedPid;
+
+        /// <param name="processId">Batch 11A-C1 F-3: attach to this ETABS process only (operator's choice, e.g. --etabs-pid). Null: the
+        /// instance registered for the API (Tools > Active instance for API), else the single running ETABS; several are refused.</param>
+        public EtabsSourceReader(int? processId = null) { _requestedPid = processId; }
+
+        /// <summary>How the attach was made (evidence).</summary>
+        public string AttachMethod { get; private set; } = "not attached";
+
+        /// <summary>Running ETABS processes (PID, window title); BCL only, no CSI call.</summary>
+        public static IReadOnlyList<(int Pid, string Title)> RunningEtabs()
+        {
+            var list = new List<(int, string)>();
+            foreach (var p in Process.GetProcessesByName("ETABS"))
+                using (p) { string t; try { t = p.MainWindowTitle ?? ""; } catch (InvalidOperationException) { t = ""; } list.Add((p.Id, t)); }
+            return list;
+        }
+
 #if KSD_ETABS_API
         private cOAPI? _app;
         private cSapModel? _model;
 
         public string AdapterDescription =>
-            "EtabsSourceReader (ETABSv1 " + typeof(cSapModel).Assembly.GetName().Version + ", " +
-            (Environment.Is64BitProcess ? "x64" : "x86") + ", CLR " + Environment.Version + ")";
+            "EtabsSourceReader (ETABSv1 " + typeof(cSapModel).Assembly.GetName().Version + " from " + (EtabsApiResolver.ResolvedPath ?? typeof(cSapModel).Assembly.Location) + ", " +
+            (Environment.Is64BitProcess ? "x64" : "x86") + ", CLR " + Environment.Version + "; attach: " + AttachMethod + ")";
 
         public OperationResult<bool> AttachToRunningInstance()
         {
@@ -43,12 +63,31 @@ namespace Ksd.Infrastructure.Etabs
             {
                 cHelper helper = new Helper();                         // [UNVERIFIED-API]
                 helperObj = helper;
-                _app = helper.GetObject(EtabsProgId);                  // [UNVERIFIED-API] attaches; does not start ETABS
+                if (_requestedPid == null)
+                {
+                    _app = helper.GetObject(EtabsProgId);              // [UNVERIFIED-API] attaches to the registered API instance; does not start ETABS
+                    if (_app != null) AttachMethod = "GetObject (instance registered for the API)";
+                }
+                if (_app == null)
+                {
+                    // F-3: an ETABS started from its icon is not registered for GetObject; attach by process ID, never by guessing
+                    var choice = EtabsLocation.ChooseInstance(_requestedPid, RunningEtabs());
+                    if (choice.Pid is int pid)
+                    {
+                        _app = helper.GetObjectProcess(EtabsProgId, pid);   // [UNVERIFIED-API] attaches to that running process; does not start ETABS
+                        AttachMethod = $"GetObjectProcess (PID {pid}{(_requestedPid != null ? ", operator-selected" : ", only running instance")})";
+                    }
+                    else
+                    {
+                        ReleaseAll();
+                        return OperationResult<bool>.Failure(choice.Reason ?? "No ETABS instance selected.", "etabs-attach", retryable: true);
+                    }
+                }
                 if (_app == null)
                 {
                     ReleaseAll();
                     return OperationResult<bool>.Failure(
-                        "No running ETABS instance registered for API attach. Start ETABS manually and open the disposable fixture.",
+                        "ETABS did not return an API object for the selected instance. Open the disposable fixture in that ETABS and retry.",
                         "etabs-attach", retryable: true);
                 }
                 _model = _app.SapModel;                                // [UNVERIFIED-API]

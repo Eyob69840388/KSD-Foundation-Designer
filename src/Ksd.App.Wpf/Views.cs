@@ -73,7 +73,34 @@ namespace Ksd.App.Wpf
                 AlternatingRowBackground = Panel,
             };
             if (items is IEnumerable e) g.ItemsSource = e;
+            g.PreviewMouseWheel += ForwardWheelWhenAtEnd;
             return g;
+        }
+
+        /// <summary>
+        /// Batch 11A-C1 U-1: a DataGrid swallows the mouse wheel even when it cannot scroll, so a page (e.g. Project setup) inside a
+        /// ScrollViewer did not scroll. When the grid is at its scroll limit in the wheel direction, pass the wheel to the parent.
+        /// </summary>
+        private static void ForwardWheelWhenAtEnd(object sender, MouseWheelEventArgs e)
+        {
+            if (e.Handled || !(sender is DependencyObject d)) return;
+            var sv = FindChild<ScrollViewer>(d);
+            var canScroll = sv != null && sv.ScrollableHeight > 0 && (e.Delta > 0 ? sv.VerticalOffset > 0 : sv.VerticalOffset < sv.ScrollableHeight);
+            if (canScroll || !(VisualTreeHelper.GetParent(d) is UIElement parent)) return;
+            e.Handled = true;
+            parent.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = UIElement.MouseWheelEvent, Source = sender });
+        }
+
+        private static T? FindChild<T>(DependencyObject root) where T : DependencyObject
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                var c = VisualTreeHelper.GetChild(root, i);
+                if (c is T t) return t;
+                var deeper = FindChild<T>(c);
+                if (deeper != null) return deeper;
+            }
+            return null;
         }
 
         public static DataGrid Col(this DataGrid g, string header, string path, bool editable = false, string? format = null, double width = double.NaN)
@@ -83,9 +110,20 @@ namespace Ksd.App.Wpf
             return g;
         }
 
-        public static DataGrid Check(this DataGrid g, string header, string path)
+        public static DataGrid Check(this DataGrid g, string header, string path, string? enabledPath = null)
         {
-            g.Columns.Add(new DataGridCheckBoxColumn { Header = header, Binding = new Binding(path) { Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged }, IsReadOnly = false });
+            var col = new DataGridCheckBoxColumn { Header = header, Binding = new Binding(path) { Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged }, IsReadOnly = false };
+            if (enabledPath != null)
+            {
+                // Batch 11A-C1 U-2: rows that the gate refuses show a disabled check box instead of a tick that reverts.
+                var style = new Style(typeof(CheckBox));
+                style.Setters.Add(new Setter(UIElement.IsEnabledProperty, new Binding(enabledPath)));
+                col.ElementStyle = style;
+                var edit = new Style(typeof(CheckBox));
+                edit.Setters.Add(new Setter(UIElement.IsEnabledProperty, new Binding(enabledPath)));
+                col.EditingElementStyle = edit;
+            }
+            g.Columns.Add(col);
             return g;
         }
 
@@ -163,7 +201,7 @@ namespace Ksd.App.Wpf
             _pages[WorkflowPage.Report] = () => Pages.Report(_vm);
 
             var dock = new DockPanel();
-            var bar = Ui.Row(Ui.Button("New", _vm.NewCommand), Ui.Button("Open…", _vm.OpenCommand), Ui.Button("Save", _vm.SaveCommand), Ui.Button("Save As…", _vm.SaveAsCommand),
+            var bar = Ui.Row(Ui.Button("New", _vm.NewCommand), Ui.Button("Open…", _vm.OpenCommand), Ui.Button("Save", _vm.SaveCommand), Ui.Button("Save As…", _vm.SaveAsCommand), Ui.Button("Refresh (F5)", click: ShowPage),
                 Ui.Text("   Import → Design → Group → Review → Report", 12, true, Ui.Accent));
             bar.Margin = new Thickness(8, 4, 8, 4);
             DockPanel.SetDock(bar, Dock.Top); dock.Children.Add(bar);
@@ -183,6 +221,8 @@ namespace Ksd.App.Wpf
                 if (e.PropertyName == nameof(MainViewModel.CurrentPage)) ShowPage();
                 else if (e.PropertyName == nameof(MainViewModel.Workspace)) ShowPage();   // new/open: rebuild the page for the new workspace
             };
+            // Batch 11A-C1 U-3: pages are built from the view models when shown; F5 / Refresh rebuilds the current page after an action.
+            KeyDown += (_, e) => { if (e.Key == Key.F5) { ShowPage(); e.Handled = true; } };
             Closing += (_, e) => { if (_vm.Workspace.HasUnsavedChanges && MessageBox.Show("Discard unsaved changes?", Title, MessageBoxButton.YesNo) != MessageBoxResult.Yes) e.Cancel = true; };
             ShowPage();
         }
@@ -234,11 +274,11 @@ namespace Ksd.App.Wpf
             root.Children.Add(Ui.Box("R1 restriction", rsa));
 
             var combos = Ui.Grid(s.Combinations, readOnly: false, maxHeight: 260)
-                .Check("Include", nameof(CombinationRow.Include)).Col("Combination", nameof(CombinationRow.Name)).Col("ETABS type", nameof(CombinationRow.RawType))
+                .Check("Include", nameof(CombinationRow.Include), nameof(CombinationRow.CanInclude)).Col("Combination", nameof(CombinationRow.Name)).Col("ETABS type", nameof(CombinationRow.RawType))
                 .Col("Result availability", nameof(CombinationRow.Availability)).Combo("Situation", nameof(CombinationRow.Situation), Enum.GetValues(typeof(DesignSituation)))
-                .Col("γ_G", nameof(CombinationRow.PermanentFactor), editable: true).Col("γ_Q surcharge", nameof(CombinationRow.SurchargeFactor), editable: true)
-                .Col("γ uplift", nameof(CombinationRow.UpliftFactor), editable: true).Col("Confirmed by (engineer)", nameof(CombinationRow.ConfirmedBy), editable: true)
-                .Col("R1 status", nameof(CombinationRow.R1Status), width: 330);
+                .Col("γ_G", nameof(CombinationRow.PermanentFactor), editable: true, format: "0.###").Col("γ_Q surcharge", nameof(CombinationRow.SurchargeFactor), editable: true, format: "0.###")
+                .Col("γ uplift", nameof(CombinationRow.UpliftFactor), editable: true, format: "0.###").Col("Confirmed by (engineer)", nameof(CombinationRow.ConfirmedBy), editable: true)
+                .Col("R1 status", nameof(CombinationRow.R1Status), width: 330).Col("Note", nameof(CombinationRow.IncludeMessage), width: 360);
             root.Children.Add(Ui.Box("Combinations (situation proposals are advisory; each included row needs engineer confirmation)", combos));
 
             var supports = Ui.Grid(s.Supports, readOnly: false, maxHeight: 240).Check("Select", nameof(SupportRow.Selected)).Col("Support", nameof(SupportRow.Name))
@@ -250,7 +290,7 @@ namespace Ksd.App.Wpf
                     Ui.Text("Support joint to founding plane (m, engineer):"), dist))));
             var defs = Ui.Grid(s.Definitions, readOnly: false, maxHeight: 240).Col("Footing", nameof(FootingDefinitionRow.Ref), editable: true).Col("Type", nameof(FootingDefinitionRow.Type))
                 .Col("Support(s)", "Supports.Count").Col("Centre X", nameof(FootingDefinitionRow.CentreX), format: "0.###").Col("Centre Y", nameof(FootingDefinitionRow.CentreY), format: "0.###")
-                .Col("Support cx (m)", nameof(FootingDefinitionRow.SupportCxM), editable: true).Col("Support cy (m)", nameof(FootingDefinitionRow.SupportCyM), editable: true)
+                .Col("Support cx (m)", nameof(FootingDefinitionRow.SupportCxM), editable: true, format: "0.###").Col("Support cy (m)", nameof(FootingDefinitionRow.SupportCyM), editable: true, format: "0.###")
                 .Col("Wall group confirmed by", nameof(FootingDefinitionRow.ConfirmedBy), editable: true).Col("Note", nameof(FootingDefinitionRow.Note), width: 300);
             root.Children.Add(Ui.Box("Footing definitions", defs));
 
@@ -262,7 +302,7 @@ namespace Ksd.App.Wpf
             i.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ImportViewModel.Outcome) && i.Outcome != null) { imported.ItemsSource = i.Outcome.Imported; excluded.ItemsSource = i.Outcome.Excluded; blocked.ItemsSource = i.Outcome.Blocked; } };
             root.Children.Add(Ui.Box("Imported", imported)); root.Children.Add(Ui.Box("Excluded", excluded)); root.Children.Add(Ui.Box("Blocked", blocked));
             root.Children.Add(Ui.Box("Snapshot provenance", Ui.Grid(i.Provenance, maxHeight: 160).Col("Origin", "Origin").Col("Program", "Program").Col("Version", "ProgramVersion")
-                .Col("Model", "ModelPath", width: 260).Col("Units", "PresentUnits").Col("Snapshot SHA-256", "SnapshotSha256", width: 200).Col("Captured", "CapturedUtc").Col("Imported", "ImportedUtc")));
+                .Col("Model", "ModelPath", width: 260).Col("Units", "PresentUnits").Col("Snapshot SHA-256", "SnapshotSha256", width: 200).Col("Captured (UTC)", "CapturedUtc", format: "yyyy-MM-dd HH:mm:ss").Col("Imported (UTC)", "ImportedUtc", format: "yyyy-MM-dd HH:mm:ss")));
             return Ui.Scroll(root);
         }
 
@@ -462,10 +502,10 @@ namespace Ksd.App.Wpf
         public static UIElement Report(MainViewModel vm)
         {
             var box = new TextBox { IsReadOnly = true, FontFamily = new FontFamily("Consolas"), FontSize = 12, TextWrapping = TextWrapping.NoWrap,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, Text = vm.Results.ReportPreview() };
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, Text = vm.Results.ReportPreview(vm.Repository) };
             var dock = new DockPanel { Margin = new Thickness(12, 6, 12, 6) };
             var head = Ui.Stack(Ui.Heading("Report preview"),
-                Ui.Row(Ui.Button("Refresh", click: () => box.Text = vm.Results.ReportPreview()),
+                Ui.Row(Ui.Button("Refresh", click: () => box.Text = vm.Results.ReportPreview(vm.Repository)),
                     Ui.Button("Export calculation reports (DOCX, PDF)…", click: () => ExportReports(vm)),
                     Ui.Text("Reports are generated from the SAVED revisions only (stored traces, snapshots and profiles); save first.", 11, false, Ui.Muted)));
             DockPanel.SetDock(head, Dock.Top); dock.Children.Add(head); dock.Children.Add(box);

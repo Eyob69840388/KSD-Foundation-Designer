@@ -13,7 +13,7 @@ namespace Ksd.Presentation.Tests
     /// <summary>Batch 10 PM findings: normal Save / Save As with immutable revisions; historical results reproducible without silent replacement.</summary>
     public sealed class B10_PersistenceTests
     {
-        private static string Sha(string p) { using (var h = SHA256.Create()) using (var f = File.OpenRead(p)) return Convert.ToHexString(h.ComputeHash(f)); }
+        private static string Sha(string p) { using (var h = SHA256.Create()) using (var f = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))   /* F-1: the store may hold the file open (Windows) */ return Convert.ToHexString(h.ComputeHash(f)); }
 
         [Fact]
         public async Task Save_as_continues_in_the_copy_and_leaves_the_original_file_unchanged()
