@@ -1,0 +1,15 @@
+﻿2026-12-07T19:07:18.4606434+03:00 3.1 GUI Base Reactions table, B06-F01, read by operator (pasted verbatim):
+TABLE:  Base Reactions
+Output Case	Case Type	FX	FY	FZ	MX	MY	MZ	X	Y	Z
+		kN	kN	kN	kN-m	kN-m	kN-m	m	m	m
+ULS1	Combination	-75	0	2100	0	-225	0	0	0	0
+Expected (B06 s4): FX -75, FZ +2100, MY -225 -> MATCH
+2026-12-07T19:10:24.2519003+03:00 3.1 GUI Base Reactions table, B06-F02, read by operator (pasted verbatim):
+TABLE:  Base Reactions
+Output Case	Case Type	Step Type	FX	FY	FZ	MX	MY	MZ	X	Y	Z
+			kN	kN	kN	kN-m	kN-m	kN-m	m	m	m
+ULS1	Combination		-90	0	1215	0	-2092.5	0	0	0	0
+SLS1	Combination		-60	0	900	0	-1530	0	0	0	0
+ENV1	Combination	Max	-60	0	1215	0	-1530	0	0	0	0
+ENV1	Combination	Min	-90	0	900	0	-2092.5	0	0	0	0
+Expected (B06 s4): ULS1 FX -90, FZ +1215 -> MATCH (MY about global origin, equals API value)

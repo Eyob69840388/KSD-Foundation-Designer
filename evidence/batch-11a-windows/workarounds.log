@@ -1,0 +1,5 @@
+﻿2026-12-04T18:24:41.7440993+03:00	WORKAROUND F-2: copied C:\Program Files\Computers and Structures\ETABS 22\ETABSv1.dll (SHA256 7CFBC7F317FFE7E88A930A04DE4E8B2A5D8534E5B0E0411DB0AB95A8D694AB6D) into C:\KSD-11A-work\repo\src\Ksd.Infrastructure.Etabs\bin\Release\net48
+2026-12-04T18:24:41.7923126+03:00	WORKAROUND F-2: copied C:\Program Files\Computers and Structures\ETABS 22\ETABSv1.dll (SHA256 7CFBC7F317FFE7E88A930A04DE4E8B2A5D8534E5B0E0411DB0AB95A8D694AB6D) into C:\KSD-11A-work\repo\tools\Ksd.Etabs.Extract\bin\Release\net48
+2026-12-04T18:24:41.7953121+03:00	WORKAROUND F-2: copied C:\Program Files\Computers and Structures\ETABS 22\ETABSv1.dll (SHA256 7CFBC7F317FFE7E88A930A04DE4E8B2A5D8534E5B0E0411DB0AB95A8D694AB6D) into C:\KSD-11A-work\repo\tools\Ksd.P0.Smoke\bin\Release\net48
+2026-12-07T20:13:50.4930972+03:00	Set user env KSD_SHELL=C:\KSD-11A-work\repo\src\Ksd.App.Wpf\bin\Release\net48\KsdFoundationDesigner.exe (item 5, user-authorised)
+2026-12-07T20:20:51.9162475+03:00	Cleared user env KSD_SHELL (item 5.4 negative); no shell.txt existed
