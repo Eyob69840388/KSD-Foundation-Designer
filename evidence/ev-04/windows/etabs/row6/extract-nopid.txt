@@ -1,0 +1,15 @@
+Batch 06 extraction verdict: BLOCKED
+Reading joint reactions failed: FAIL[etabs-reactions] Results.JointReact(1) returned non-zero (results unavailable or nothing selected for output). (rc=1, retryable=False)
+  Declared fixture identity: C:\KSD-11A\EV04\etabs-disposable\B06-F01-EV04.EDB [win32-file-id vol=<redacted-volume-serial> idx=000A0000000175E4]
+  ETABS processes before: 1 [31760|2026-12-08T17:22:55.7444135Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE]
+  Fixture SHA-256 before: 67daa44f934441b3529016baa45f1bacde2014b25b19747e81aac8a82cb4e59d
+  Adapter after attach: EtabsSourceReader (ETABSv1 1.0.0.0 from C:\Program Files\Computers and Structures\ETABS 22\ETABSv1.dll, x64, CLR 4.0.30319.42000; attach: GetObject (instance registered for the API))
+  Attached model identity: C:\KSD-11A\EV04\etabs-disposable\B06-F01-EV04.EDB [win32-file-id vol=<redacted-volume-serial> idx=000A0000000175E4]
+  Supports read: 1 joints, 1 restrained.
+  Combinations read: 3.
+  BLOCKED: Reading joint reactions failed: FAIL[etabs-reactions] Results.JointReact(1) returned non-zero (results unavailable or nothing selected for output). (rc=1, retryable=False)
+  Detached (references released; ETABS and the model left open).
+  Fixture SHA-256 after:  67daa44f934441b3529016baa45f1bacde2014b25b19747e81aac8a82cb4e59d
+  ETABS processes after: 1 [31760|2026-12-08T17:22:55.7444135Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE]
+Evidence: C:\KSD-11A\EV04\row6\B06-protection-20261208T172359Z.json
+EXIT=2

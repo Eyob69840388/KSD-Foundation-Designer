@@ -1,0 +1,47 @@
+git HEAD: 2c03389d1572d51eedb2382c141a2c6bf08db30d
+ETABSv1.dll version: 2.10.0.0  SHA256: 7CFBC7F317FFE7E88A930A04DE4E8B2A5D8534E5B0E0411DB0AB95A8D694AB6D
+===== dotnet build KSD.FoundationDesigner.sln -c Release -p:EtabsApiDll=<ETABS 22>\ETABSv1.dll
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Ksd.Etabs.Plugin: compiling cPlugin against C:\Program Files\Computers and Structures\ETABS 22\ETABSv1.dll.
+  Ksd.Etabs.Plugin -> C:\KSD-11A-work\repo\tools\Ksd.Etabs.Plugin\bin\Release\net48\KsdEtabsPlugin.dll
+  Ksd.Abstractions -> C:\KSD-11A-work\repo\src\Ksd.Abstractions\bin\Release\netstandard2.0\Ksd.Abstractions.dll
+  Ksd.Domain -> C:\KSD-11A-work\repo\src\Ksd.Domain\bin\Release\netstandard2.0\Ksd.Domain.dll
+  Ksd.Infrastructure.Etabs: compiling against C:\Program Files\Computers and Structures\ETABS 22\ETABSv1.dll.
+  Ksd.Application -> C:\KSD-11A-work\repo\src\Ksd.Application\bin\Release\netstandard2.0\Ksd.Application.dll
+  Ksd.Infrastructure.Local -> C:\KSD-11A-work\repo\src\Ksd.Infrastructure.Local\bin\Release\netstandard2.0\Ksd.Infrastructure.Local.dll
+  Ksd.Infrastructure.Etabs -> C:\KSD-11A-work\repo\src\Ksd.Infrastructure.Etabs\bin\Release\net48\Ksd.Infrastructure.Etabs.dll
+  Ksd.Infrastructure.Fake -> C:\KSD-11A-work\repo\src\Ksd.Infrastructure.Fake\bin\Release\netstandard2.0\Ksd.Infrastructure.Fake.dll
+  Ksd.P0.Smoke -> C:\KSD-11A-work\repo\tools\Ksd.P0.Smoke\bin\Release\net48\Ksd.P0.Smoke.exe
+  Ksd.Etabs.Extract -> C:\KSD-11A-work\repo\tools\Ksd.Etabs.Extract\bin\Release\net48\Ksd.Etabs.Extract.exe
+  Ksd.Engineering -> C:\KSD-11A-work\repo\src\Ksd.Engineering\bin\Release\netstandard2.0\Ksd.Engineering.dll
+  Ksd.Persistence -> C:\KSD-11A-work\repo\src\Ksd.Persistence\bin\Release\netstandard2.0\Ksd.Persistence.dll
+  Ksd.Integration -> C:\KSD-11A-work\repo\src\Ksd.Integration\bin\Release\netstandard2.0\Ksd.Integration.dll
+  Ksd.Presentation -> C:\KSD-11A-work\repo\src\Ksd.Presentation\bin\Release\netstandard2.0\Ksd.Presentation.dll
+  Ksd.Reporting -> C:\KSD-11A-work\repo\src\Ksd.Reporting\bin\Release\netstandard2.0\Ksd.Reporting.dll
+  Ksd.Persistence.Tests -> C:\KSD-11A-work\repo\tests\Ksd.Persistence.Tests\bin\Release\net8.0\Ksd.Persistence.Tests.dll
+  Ksd.P0.Tests -> C:\KSD-11A-work\repo\tests\Ksd.P0.Tests\bin\Release\net8.0\Ksd.P0.Tests.dll
+  Ksd.Presentation.Tests -> C:\KSD-11A-work\repo\tests\Ksd.Presentation.Tests\bin\Release\net8.0\Ksd.Presentation.Tests.dll
+  Ksd.Core.Tests -> C:\KSD-11A-work\repo\tests\Ksd.Core.Tests\bin\Release\net8.0\Ksd.Core.Tests.dll
+  Ksd.Reporting.Documents -> C:\KSD-11A-work\repo\src\Ksd.Reporting.Documents\bin\Release\netstandard2.0\Ksd.Reporting.Documents.dll
+  Ksd.App.Wpf -> C:\KSD-11A-work\repo\src\Ksd.App.Wpf\bin\Release\net48\KsdFoundationDesigner.exe
+  Ksd.Reporting.Tests -> C:\KSD-11A-work\repo\tests\Ksd.Reporting.Tests\bin\Release\net8.0\Ksd.Reporting.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:14.11
+exit=0
+===== dotnet build Ksd.Etabs.Plugin.csproj -c Release -p:EtabsApiDll=<ETABS 22>\ETABSv1.dll
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Ksd.Etabs.Plugin: compiling cPlugin against C:\Program Files\Computers and Structures\ETABS 22\ETABSv1.dll.
+  Ksd.Etabs.Plugin -> C:\KSD-11A-work\repo\tools\Ksd.Etabs.Plugin\bin\Release\net48\KsdEtabsPlugin.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.73
+exit=0

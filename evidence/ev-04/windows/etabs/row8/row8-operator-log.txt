@@ -1,0 +1,8 @@
+Row 8 operator actions on DISPOSABLE copy C:\KSD-11A\EV04\etabs-disposable\B06-F01-EV04.EDB (ETABS PID 31760, only instance):
+1. Analyze > Run Analysis -> ETABS: "No Load Cases set to run." (cases Dead/Live/Modal already Status=Finished; model locked with results).
+2. Analyze > Set Load Cases To Run > Run Now -> ETABS rewrote the .EDB (hash 67DAA44F... -> AA11735F...; disposable copy only). .Y result files not rewritten.
+3. Extractor --etabs-pid 31760 (attempt1): attach OK (GetObjectProcess, identity verified), JointReact rc=1.
+4. Display > Show Tables > Select Combos > Select All (ENV1, SLS1, ULS1) > OK  [3 of 3 selected] (attempt2 run while dialog still modal: rc=1).
+5. Ticked Joint Output, Choose Tables OK -> ETABS Joint Reactions table shows ULS1 FX -75 FZ 2100, SLS1 FX -50 FZ 1500, ENV1 max/min (results available, selected for display).
+6. Extractor --etabs-pid 31760 (attempt3): attach OK, JointReact rc=1 (FAIL).
+Conclusion: results exist and are selected in the ETABS UI, but Results.JointReact returns rc=1. The API output selection (Results.Setup.SetComboSelectedForOutput) appears independent of the Show Tables selection; the adapter deliberately never changes the output selection (EtabsSourceReader.ReadReactions calls JointReact directly). No code changed (acceptance run). Row 8 = FAIL against its PASS rule; PM decision needed on how the operator can set the API output selection (or whether KSD may set it on a disposable copy).

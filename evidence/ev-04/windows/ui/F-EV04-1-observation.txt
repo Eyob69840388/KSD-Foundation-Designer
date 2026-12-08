@@ -1,0 +1,9 @@
+F-EV04-1 (observation, production app without KSD_ALLOW_TEST_PROFILE), 2026-12-08:
+1. Started KsdFoundationDesigner.exe (Release, 2c03389) with KSD_ALLOW_TEST_PROFILE removed from the process environment.
+2. Code profile note: "Available: ETH-EC-2015" (TEST-ONLY not offered).
+3. Open... EV04-MethodB-F01-production-copy.ksdproj (saved with ETH-EC-2015-TEST-ONLY) -> refused: "Could not open the project: Code profile 'ETH-EC-2015-TEST-ONLY' is not available." (safe).
+4. In the same instance: Import B06 snapshot, propose F01, edit combinations: OK. Project setup edits (q_a, source, tan delta): every committed edit then raises
+   "KSD Foundation Designer - unexpected error: Code profile 'ETH-EC-2015-TEST-ONLY' is not available."
+   Status bar stayed "New project | 0 foundation(s) ... saved" although F-1 was imported (state inconsistent after refused Open).
+   No result was computed or shown as PASS. Fails safe; UI robustness defect only. Engineering code not modified (acceptance run).
+5. Workaround for the gate check: restart the production app and enter the project fresh.

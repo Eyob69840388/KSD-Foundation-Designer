@@ -1,0 +1,129 @@
+  Button : New
+    Text : New
+  Button : Open…
+    Text : Open…
+  Button : Save
+    Text : Save
+  Button : Save As…
+    Text : Save As…
+  Button : Refresh (F5)
+    Text : Refresh (F5)
+  Text :    Import → Design → Group → Review → Report
+  Text : EV04 row 8.8 F01 | 1 foundation(s), 1 designed, 0 stale | profile ETH-EC-2015-TEST-ONLY - TEST ONLY, NOT FOR PRODUCTION | unsaved changes | C:\KSD-11A\EV04\project\EV04-R88-F01.ksdproj
+    ListItem : Project setup
+      Text : Project setup
+    ListItem : 1 Import
+      Text : 1 Import
+    ListItem : Foundations
+      Text : Foundations
+    ListItem : Design settings
+      Text : Design settings
+    ListItem : 2 Design
+      Text : 2 Design
+    ListItem : 3 Group
+      Text : 3 Group
+    ListItem : Plan
+      Text : Plan
+    ListItem : 4 Review
+      Text : 4 Review
+    ListItem : 5 Report
+      Text : 5 Report
+    Text : Engineering results
+    Text : Foundation
+    Button : Go to report preview
+      Text : Go to report preview
+    Text : BLOCKED - CALCULATED FAIL - Blocked, and at least one calculation underneath fails.
+      ListItem : RC04-ONE-WAY-SHEAR: calculated FAIL (max computed U = 1.0202541182879974) under formal NotVerified
+        Text : RC04-ONE-WAY-SHEAR: calculated FAIL (max computed U = 1.0202541182879974) under formal NotVerified
+      ListItem : RC11-CRACK-WIDTH: calculated FAIL (max computed U = 1.3389865601923157) under formal NotVerified
+        Text : RC11-CRACK-WIDTH: calculated FAIL (max computed U = 1.3389865601923157) under formal NotVerified
+      ListItem : RC12-ANCHORAGE: calculated FAIL (max computed U = 1.0616845794690479) under formal NotVerified
+        Text : RC12-ANCHORAGE: calculated FAIL (max computed U = 1.0616845794690479) under formal NotVerified
+      ListItem : Candidate set F01-CANDIDATE is not approved (CCS-0.1 (SRS-26 check families; owner-approved candidate basis B11; not activated pending controlled verification)).
+        Text : Candidate set F01-CANDIDATE is not approved (CCS-0.1 (SRS-26 check families; owner-approved candidate basis B11; not activated pending controlled verification)).
+      ListItem : BLOCKED: RC06-PUNCHING-FOOTING, RC07-PUNCHING-FACE.
+        Text : BLOCKED: RC06-PUNCHING-FOOTING, RC07-PUNCHING-FACE.
+      ListItem : NOT VERIFIED: GT01-BEARING-SLS, GT01-BEARING-ULS, GT02-SLIDING, GT01-BEARING-SEISMIC, AC01-EQU-OVERTURNING, AC01-UPL-UPLIFT, RC03-FLEXURE, RC04-ONE-WAY-SHEAR, RC12-ANCHORAGE, RC10-LOCAL-BEARING, RC11-CRACK-WIDTH, RC02-COVER, RC13-REINF-LIMITS, RC12-SPACING, GT03-SETTLEMENT, RC09-INTERFACE-SHEAR.
+        Text : NOT VERIFIED: GT01-BEARING-SLS, GT01-BEARING-ULS, GT02-SLIDING, GT01-BEARING-SEISMIC, AC01-EQU-OVERTURNING, AC01-UPL-UPLIFT, RC03-FLEXURE, RC04-ONE-WAY-SHEAR, RC12-ANCHORAGE, RC10-LOCAL-BEARING, RC11-CRACK-WIDTH, RC02-COVER, RC13-REINF-LIMITS, RC12-SPACING, GT03-SETTLEMENT, RC09-INTERFACE-SHEAR.
+      ListItem : Underlying calculated failure(s): RC04-ONE-WAY-SHEAR, RC11-CRACK-WIDTH, RC12-ANCHORAGE.
+        Text : Underlying calculated failure(s): RC04-ONE-WAY-SHEAR, RC11-CRACK-WIDTH, RC12-ANCHORAGE.
+      Text : Governing check summary (formal status, computed status underneath, unrounded utilization)
+          HeaderItem : Check
+            Text : Check
+          HeaderItem : Status
+            Text : Status
+          HeaderItem : Formal
+            Text : Formal
+          HeaderItem : Computed
+            Text : Computed
+          HeaderItem : U (unrounded)
+            Text : U (unrounded)
+          HeaderItem : Governing combination
+            Text : Governing combination
+          HeaderItem : Location
+            Text : Location
+          HeaderItem : Reason
+            Text : Reason
+          HeaderItem : What to do
+            Text : What to do
+        ROW | AC01-EQU-OVERTURNING | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | NotVerified | Item: Ksd.Presentation.CheckRow, Column Display Index: 4 | (none) | n/a | Missing mandatory input(s): an EQU combination for this check | Enter the missing engineer input (with provenance where requested) in Project setup or Design settings > Advanced, then re-run.
+        ROW | AC01-UPL-UPLIFT | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | NotVerified | Item: Ksd.Presentation.CheckRow, Column Display Index: 4 | (none) | n/a | Missing mandatory input(s): an EQU combination for this check | Enter the missing engineer input (with provenance where requested) in Project setup or Design settings > Advanced, then re-run.
+        ROW | GT01-BEARING-SEISMIC | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | NotVerified | Item: Ksd.Presentation.CheckRow, Column Display Index: 4 | (none) | n/a | Missing mandatory input(s): a seismic combination for this check | Enter the missing engineer input (with provenance where requested) in Project setup or Design settings > Advanced, then re-run.
+        ROW | GT01-BEARING-SLS | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | NotVerified | 0.95031466666666686 | SLS1 | SLS: maximum base pressure | Screening only: U = 0.95031466666666686 ≤ 1.0 is not a final PASS. | Screening basis only: not a final PASS.
+        ROW | GT01-BEARING-ULS | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Pass | 0.74158190977307381 | ULS1 | ULS: effective area | Provisional/unconfirmed parameters: P12 (computed PASS is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+        ROW | GT02-SLIDING | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Pass | 0.075739802150671054 | ULS1 | ULS: base interface | Provisional/unconfirmed parameters: P12 (computed PASS is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+        ROW | GT03-SETTLEMENT | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | NotVerified | Item: Ksd.Presentation.CheckRow, Column Display Index: 4 | SLS1 | foundation (engineer-declared settlement) | Missing mandatory input(s): settlement basis (engineer-declared estimate or calculated externally), settlement estimate with provenance (geotechnical engineer; KSD does not compute settlement in R1), allowable settlement with source | Enter the missing engineer input (with provenance where requested) in Project setup or Design settings > Advanced, then re-run.
+        ROW | RC02-COVER | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Pass | 0.66666666666666663 | (layout) | bottom face | Provisional/unconfirmed parameters: P17, P29, P30 (computed PASS is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+        ROW | RC03-FLEXURE | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | NotVerified | 0.77616555704671386 | ULS1 | X+ column face at x = 0.2 m, bottom steel | Screening only: U = 0.77616555704671386 ≤ 1.0 is not a final PASS. | Screening basis only: not a final PASS.
+        ROW | RC04-ONE-WAY-SHEAR | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Fail | 1.0202541182879974 | ULS1 | X+ section at x = 0.732 m (d from column face) | Provisional/unconfirmed parameters: P03, P07, P08 (computed FAIL is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+        ROW | RC06-PUNCHING-FOOTING | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | Blocked | Blocked | Item: Ksd.Presentation.CheckRow, Column Display Index: 4 | ULS1 | n/a | Eccentric loading (non-zero first moments at the base): eccentric punching (Eq. 6.51) is outside this concentric screening. | Condition outside the R1 calculation scope. KSD will not certify it: change the geometry (e.g. larger plan so perimeters stay inside, concentric support) or verify this check independently outside KSD.
+        ROW | RC07-PUNCHING-FACE | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | Blocked | Blocked | Item: Ksd.Presentation.CheckRow, Column Display Index: 4 | ULS1 | n/a | Eccentric loading (non-zero first moments at the base): eccentric punching (Eq. 6.51) is outside this concentric screening. | Condition outside the R1 calculation scope. KSD will not certify it: change the geometry (e.g. larger plan so perimeters stay inside, concentric support) or verify this check independently outside KSD.
+        ROW | RC09-INTERFACE-SHEAR | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Pass | 0.10444518716577542 | ULS1 | support–footing interface | Provisional/unconfirmed parameters: P01, P03, P31, P32, P41, P42 (computed PASS is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+        ROW | RC10-LOCAL-BEARING | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | NotVerified | 0.772058823529412 | ULS1 | column/footing interface | Screening only: U = 0.772058823529412 ≤ 1.0 is not a final PASS; open: RC10 controlled definition and verification of P01/P03 (provisional). | Screening basis only: not a final PASS.
+        ROW | RC11-CRACK-WIDTH | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Fail | 1.3389865601923157 | SLS1 | X+ column face at x = 0.2 m, bottom steel (SLS) | Provisional/unconfirmed parameters: P20, P21, P35, P36, P37, P38 (computed FAIL is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+        ROW | RC12-ANCHORAGE | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Fail | 1.0616845794690479 | ULS1 | bottom bars spanning X, + side (§9.8.2.2) | Provisional/unconfirmed parameters: P02, P03, P04, P33, P34 (computed FAIL is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+        ROW | RC12-SPACING | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Pass | 0.5 | (layout) | bottom bars spanning X | Provisional/unconfirmed parameters: P23, P24, P25, P26, P27 (computed PASS is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+      Text : All combinations / locations for the selected check
+          HeaderItem : Combination
+            Text : Combination
+          HeaderItem : Location
+            Text : Location
+          HeaderItem : Status
+            Text : Status
+          HeaderItem : U (unrounded)
+            Text : U (unrounded)
+          HeaderItem : Governing
+            Text : Governing
+          HeaderItem : Reason
+            Text : Reason
+        ROW | ULS1 | X+ section at x = 0.732 m (d from column face) | Fail | 1.0202541182879974 | True | U = 1.0202541182879974 > 1.0.
+        ROW | ULS1 | X− section at x = -0.732 m (d from column face) | Pass | 0.692107997944288 | False | U = 0.692107997944288 ≤ 1.0.
+        ROW | ULS1 | Y+ section at y = 0.716 m (d from column face) | Pass | 0.893272414762273 | False | U = 0.893272414762273 ≤ 1.0.
+        ROW | ULS1 | Y− section at y = -0.716 m (d from column face) | Pass | 0.8932724147622727 | False | U = 0.8932724147622727 ≤ 1.0.
+      Text : Calculation trace (selected row)
+          HeaderItem : Symbol
+            Text : Symbol
+          HeaderItem : Value
+            Text : Value
+          HeaderItem : Unit
+            Text : Unit
+          HeaderItem : Expression
+            Text : Expression
+          HeaderItem : Source
+            Text : Source
+        ROW | d | 532 | mm | effective depth, bars spanning X | input (actual bar layout)
+        ROW | x_cr | 0.732 | m | face 0.2 + d | FD-03 ETD-05
+        ROW | b_w | 3000 | mm | full foundation width | FD-03 ETD-07
+        ROW | V_Ed | 639.55476480000027 | kN | ∫ (p_eff + u − w_down) dA beyond section | FD-03 ETD-05/E06 §2
+        ROW | method_B | 0 | - | Method B not applicable: RC12 §9.8.2.2 anchorage for the same bars and combination (X+) is not a computed PASS; Method A (full yield) used as the conservative fallback | EV-04C-I01
+        ROW | l_bd | 682.01193520886625 | mm | straight, good bond, α = 1, σ_sd = f_yd = 434.78260869565219 MPa, f_bd = 2.55 MPa; l_b,min = max(0.3 l_b,rqd, 10φ, 100) | CES 149 §8.4.4
+        ROW | l_avail | 708 | mm | |edge − x_cr| − end cover (60 mm) | EV-03 §4
+        ROW | A_sl,eligible | 0 | mm²/m | Method A: bars extend 708 mm < l_bd + d = 1214.0119352088664 mm: not counted, A_sl = 0 (v_min branch) | CES 149 §6.2.2(1) Figure 6.3
+        ROW | gamma_c | 1.5 | - | code profile P03 | CES 149 Table 2.1N
+        ROW | C_Rd,c | 0.12 | - | 0.18/γc (P07) | CES 149 §6.2.2(1) Note
+        ROW | k1 | 0.15 | - | P08; σcp = 0 so k1·σcp = 0 | CES 149 §6.2.2(1) Note
+        ROW | k | 1.6131393394849658 | - | min(1 + √(200/532), 2) | CES 149 Eq. 6.2
+        ROW | rho_l | 0 | - | min(0/(1000·532), 0.02) with eligible A_sl | CES 149 §6.2.2(1)
+        ROW | v_Rd,c,1 | 0 | MPa | C_Rd,c·k·(100·ρl·fck)^(1/3) | CES 149 Eq. 6.2a
+        ROW | v_min | 0.3927683600185079 | MPa | 0.035·k^1.5·√fck | CES 149 Eq. 6.3N
+        ROW | V_Rd,c | 626.85830258953854 | kN | max(v_Rd,c,1, v_min)·b_w·d | CES 149 Eq. 6.2a/b

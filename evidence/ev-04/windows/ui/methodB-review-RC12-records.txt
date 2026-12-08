@@ -1,0 +1,104 @@
+  Button : New
+    Text : New
+  Button : Open…
+    Text : Open…
+  Button : Save
+    Text : Save
+  Button : Save As…
+    Text : Save As…
+  Button : Refresh (F5)
+    Text : Refresh (F5)
+  Text :    Import → Design → Group → Review → Report
+  Text : EV04 Method B F01 | 1 foundation(s), 1 designed, 0 stale | profile ETH-EC-2015-TEST-ONLY - TEST ONLY, NOT FOR PRODUCTION | unsaved changes | C:\KSD-11A\EV04\project\EV04-MethodB-F01.ksdproj
+    ListItem : Project setup
+      Text : Project setup
+    ListItem : 1 Import
+      Text : 1 Import
+    ListItem : Foundations
+      Text : Foundations
+    ListItem : Design settings
+      Text : Design settings
+    ListItem : 2 Design
+      Text : 2 Design
+    ListItem : 3 Group
+      Text : 3 Group
+    ListItem : Plan
+      Text : Plan
+    ListItem : 4 Review
+      Text : 4 Review
+    ListItem : 5 Report
+      Text : 5 Report
+    Text : Engineering results
+    Text : Foundation
+    Button : Go to report preview
+      Text : Go to report preview
+    Text : PRELIMINARY - not verified, not for construction - No calculated failure, but checks remain NOT VERIFIED (unverified code parameters, screening basis or open inputs).
+      ListItem : Candidate set F01-CANDIDATE is not approved (CCS-0.1 (SRS-26 check families; owner-approved candidate basis B11; not activated pending controlled verification)).
+        Text : Candidate set F01-CANDIDATE is not approved (CCS-0.1 (SRS-26 check families; owner-approved candidate basis B11; not activated pending controlled verification)).
+      ListItem : NOT VERIFIED: GT01-BEARING-SLS, GT01-BEARING-ULS, GT02-SLIDING, GT01-BEARING-SEISMIC, AC01-EQU-OVERTURNING, AC01-UPL-UPLIFT, RC03-FLEXURE, RC04-ONE-WAY-SHEAR, RC06-PUNCHING-FOOTING, RC07-PUNCHING-FACE, RC12-ANCHORAGE, RC10-LOCAL-BEARING, RC11-CRACK-WIDTH, RC02-COVER, RC13-REINF-LIMITS, RC12-SPACING, GT03-SETTLEMENT, RC09-INTERFACE-SHEAR.
+        Text : NOT VERIFIED: GT01-BEARING-SLS, GT01-BEARING-ULS, GT02-SLIDING, GT01-BEARING-SEISMIC, AC01-EQU-OVERTURNING, AC01-UPL-UPLIFT, RC03-FLEXURE, RC04-ONE-WAY-SHEAR, RC06-PUNCHING-FOOTING, RC07-PUNCHING-FACE, RC12-ANCHORAGE, RC10-LOCAL-BEARING, RC11-CRACK-WIDTH, RC02-COVER, RC13-REINF-LIMITS, RC12-SPACING, GT03-SETTLEMENT, RC09-INTERFACE-SHEAR.
+      Text : Governing check summary (formal status, computed status underneath, unrounded utilization)
+          HeaderItem : Check
+            Text : Check
+          HeaderItem : Status
+            Text : Status
+          HeaderItem : Formal
+            Text : Formal
+          HeaderItem : Computed
+            Text : Computed
+          HeaderItem : U (unrounded)
+            Text : U (unrounded)
+          HeaderItem : Governing combination
+            Text : Governing combination
+          HeaderItem : Location
+            Text : Location
+          HeaderItem : Reason
+            Text : Reason
+          HeaderItem : What to do
+            Text : What to do
+        ROW | GT01-BEARING-SEISMIC | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | NotVerified | Item: Ksd.Presentation.CheckRow, Column Display Index: 4 | (none) | n/a | Missing mandatory input(s): a seismic combination for this check | Enter the missing engineer input (with provenance where requested) in Project setup or Design settings > Advanced, then re-run.
+        ROW | GT01-BEARING-SLS | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | NotVerified | 0.78578666666666686 | SLS1 | SLS: maximum base pressure | Screening only: U = 0.78578666666666686 ≤ 1.0 is not a final PASS. | Screening basis only: not a final PASS.
+        ROW | GT01-BEARING-ULS | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Pass | 0.68384083333333368 | ULS1 | ULS: effective area | Provisional/unconfirmed parameters: P12 (computed PASS is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+        ROW | GT02-SLIDING | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Pass | 0 | ULS1 | ULS: base interface | Provisional/unconfirmed parameters: P12 (computed PASS is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+        ROW | GT03-SETTLEMENT | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | NotVerified | Item: Ksd.Presentation.CheckRow, Column Display Index: 4 | SLS1 | foundation (engineer-declared settlement) | Missing mandatory input(s): settlement basis (engineer-declared estimate or calculated externally), settlement estimate with provenance (geotechnical engineer; KSD does not compute settlement in R1), allowable settlement with source | Enter the missing engineer input (with provenance where requested) in Project setup or Design settings > Advanced, then re-run.
+        ROW | RC02-COVER | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Pass | 0.66666666666666663 | (layout) | bottom face | Provisional/unconfirmed parameters: P17, P29, P30 (computed PASS is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+        ROW | RC03-FLEXURE | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | NotVerified | 0.50614964225849612 | ULS1 | Y+ column face at y = 0.3 m, bottom steel | Screening only: U = 0.50614964225849612 ≤ 1.0 is not a final PASS. | Screening basis only: not a final PASS.
+        ROW | RC04-ONE-WAY-SHEAR | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Pass | 0.89380058488098479 | ULS1 | Y+ section at y = 0.716 m (d from column face) | Provisional/unconfirmed parameters: P03, P07, P08 (computed PASS is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+        ROW | RC06-PUNCHING-FOOTING | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Pass | 0.80018494265822382 | ULS1 | control perimeter a = 0.50774581593769064 m from loaded face | Provisional/unconfirmed parameters: P03, P09a, P09b (computed PASS is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+        ROW | RC07-PUNCHING-FACE | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Pass | 0.45982157871725043 | ULS1 | loaded face (u0) | Provisional/unconfirmed parameters: P01, P03, P10, P41, P42 (computed PASS is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+        ROW | RC09-INTERFACE-SHEAR | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Pass | 0 | ULS1 | support–footing interface | Provisional/unconfirmed parameters: P01, P03, P31, P32, P41, P42 (computed PASS is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+        ROW | RC10-LOCAL-BEARING | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | NotVerified | 0.34313725490196095 | ULS1 | column/footing interface | Screening only: U = 0.34313725490196095 ≤ 1.0 is not a final PASS; open: RC10 controlled definition and verification of P01/P03 (provisional). | Screening basis only: not a final PASS.
+        ROW | RC11-CRACK-WIDTH | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Pass | 0.71636484235918874 | SLS1 | Y+ column face at y = 0.3 m, bottom steel (SLS) | Provisional/unconfirmed parameters: P20, P21, P35, P36, P37, P38 (computed PASS is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+        ROW | RC12-ANCHORAGE | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | NotVerified | Item: Ksd.Presentation.CheckRow, Column Display Index: 4 | (layout) | column starter bars | Missing mandatory input(s): column starter bar diameter and straight embedment (B6) | Enter the missing engineer input (with provenance where requested) in Project setup or Design settings > Advanced, then re-run.
+        ROW | RC12-SPACING | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Pass | 0.5 | (layout) | bottom bars spanning X | Provisional/unconfirmed parameters: P23, P24, P25, P26, P27 (computed PASS is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+        ROW | RC13-REINF-LIMITS | Item: Ksd.Presentation.CheckRow, Column Display Index: 1 | NotVerified | Pass | 0.33477210142771691 | (layout) | bottom bars spanning X (A_s,min) | Provisional/unconfirmed parameters: P19, P39, P40 (computed PASS is screening only). | Provisional (uncontrolled-source) parameters: the result is screening only until controlled verification.
+      Text : All combinations / locations for the selected check
+          HeaderItem : Combination
+            Text : Combination
+          HeaderItem : Location
+            Text : Location
+          HeaderItem : Status
+            Text : Status
+          HeaderItem : U (unrounded)
+            Text : U (unrounded)
+          HeaderItem : Governing
+            Text : Governing
+          HeaderItem : Reason
+            Text : Reason
+        ROW | ULS1 | bottom bars spanning X, − side (§9.8.2.2) | Pass | 0.84210526315789469 | False | U = 0.84210526315789469 ≤ 1.0.
+        ROW | ULS1 | bottom bars spanning X, + side (§9.8.2.2) | Pass | 0.84210526315789469 | False | U = 0.84210526315789469 ≤ 1.0.
+        ROW | ULS1 | bottom bars spanning Y, − side (§9.8.2.2) | Pass | 0.84210526315789469 | False | U = 0.84210526315789469 ≤ 1.0.
+        ROW | ULS1 | bottom bars spanning Y, + side (§9.8.2.2) | Pass | 0.84210526315789469 | False | U = 0.84210526315789469 ≤ 1.0.
+        ROW | (layout) | column starter bars | NotVerified | Item: Ksd.Presentation.DetailRow, Column Display Index: 3 | True | Missing mandatory input(s): column starter bar diameter and straight embedment (B6)
+        ROW | (layout) | laps in footing bars | NotApplicable | Item: Ksd.Presentation.DetailRow, Column Display Index: 3 | False | No laps in the footing bars (engineer declaration).
+      Text : Calculation trace (selected row)
+          HeaderItem : Symbol
+            Text : Symbol
+          HeaderItem : Value
+            Text : Value
+          HeaderItem : Unit
+            Text : Unit
+          HeaderItem : Expression
+            Text : Expression
+          HeaderItem : Source
+            Text : Source

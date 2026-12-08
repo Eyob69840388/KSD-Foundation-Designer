@@ -1,0 +1,7 @@
+
+   Id MainWindowTitle                        StartTime           
+   -- ---------------                        ---------           
+31760 ETABS Ultimate 22.7.0 - B06-F01-EV04   12/8/2026 8:22:55 PM
+
+
+
