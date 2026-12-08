@@ -85,6 +85,17 @@ namespace Ksd.Engineering.Pipeline
         /// EV-02B: copy of the load input with the stem footprint set to the support footprint clipped to the footing plan, when the
         /// input has no explicit stem. The caller's input is never modified. A support with no overlap with the plan displaces nothing.
         /// </summary>
+        /// <summary>EV-04C-I01: RC12 computed PASS per bottom-bar direction and side ("X+", "X−", "Y+", "Y−").</summary>
+        internal static Dictionary<string, bool> Rc12PassMap(IEnumerable<CalculationRecord> rc12)
+        {
+            var m = new Dictionary<string, bool>();
+            foreach (var r in rc12)
+                foreach (var (dir, sg) in new[] { ("X", "+"), ("X", "−"), ("Y", "+"), ("Y", "−") })
+                    if (r.Location.StartsWith($"bottom bars spanning {dir}, {sg} side", StringComparison.Ordinal))
+                        m[dir + sg] = r.Result.Status == CheckStatus.Pass;
+            return m;
+        }
+
         internal static FoundationLoadInput WithSupportStem(FoundationLoadInput i, ColumnFootprint support)
         {
             if (i.Stem != null || support == null) return i;
@@ -151,8 +162,14 @@ namespace Ksd.Engineering.Pipeline
                 else
                 {
                     Run(records, Flexure.CheckId, l.LoadCaseId, () => WallEnds(input.Type, Flexure.Evaluate(l, col, actual, fck, p).Flexure.Details));
-                    Run(records, OneWayShear.CheckId, l.LoadCaseId, () => OneWayShear.Evaluate(l, col, actual.ToSlabReinforcement(), fck, p,
-                        Detailing.ShearAnchorage(actual, fck, det, p)).Sections);
+                    // EV-04C-I01: RC12 §9.8.2.2 for the same bars and combination is computed first (it never reads RC04); its computed
+                    // PASS per direction/side is a mandatory Method B condition. Its records are reported once, in their usual place below.
+                    var rc12 = new List<CalculationRecord>();
+                    Run(rc12, Detailing.AnchorageCheckId, l.LoadCaseId, () => Detailing.FootingAnchorage(l, col, actual, fck, det, p, input.Type).Details);
+                    var shearAnch = Detailing.ShearAnchorage(actual, fck, det, p);
+                    shearAnch.Rc12Pass = Rc12PassMap(rc12);
+                    if (situations[i] != DesignSituation.ULS) shearAnch.MethodBRestriction = $"{situations[i]} combination: Method B validated for persistent/transient ULS only";
+                    Run(records, OneWayShear.CheckId, l.LoadCaseId, () => OneWayShear.Evaluate(l, col, actual.ToSlabReinforcement(), fck, p, shearAnch).Sections);
                     if (punching!.Evaluate)
                         Run(records, ConcentricPunching.CheckId, l.LoadCaseId, () =>
                         {
@@ -166,7 +183,7 @@ namespace Ksd.Engineering.Pipeline
                                 : punching.NotVerifiedReason != null
                                 ? new CalculationRecord(CheckResult.Evaluate(id, null, null, CheckBasis.Screening, missingInputs: new[] { punching.NotVerifiedReason }), l.LoadCaseId, "control perimeter", punching.Trace)
                                 : new CalculationRecord(CheckResult.Evaluate(id, null, null, blockedReason: punching.BlockedReason), l.LoadCaseId, "control perimeter", punching.Trace));
-                    Run(records, Detailing.AnchorageCheckId, l.LoadCaseId, () => Detailing.FootingAnchorage(l, col, actual, fck, det, p, input.Type).Details);
+                    records.AddRange(rc12);
                 }
                 Run(records, Detailing.LocalBearingCheckId, l.LoadCaseId, () => new[] { Detailing.LocalBearing(l, col, fck, p) });
             }

@@ -99,6 +99,13 @@ namespace Ksd.Engineering.Concrete
         public double? LapPercentageLapped { get; set; }
         /// <summary>Hooked or bent bar ends: treated as straight (α1 = 1), conservative (B6).</summary>
         public bool BarEndsHooked { get; set; }
+        /// <summary>
+        /// EV-04C-I01: RC04 tension-steel eligibility method. ActualStress = Method B (controlled candidate, falls back to Method A
+        /// wherever it is not validated); FullYield = Method A only (conservative reference).
+        /// </summary>
+        public Concrete.ShearEligibilityMethod ShearEligibility { get; set; } = Concrete.ShearEligibilityMethod.ActualStress;
+        /// <summary>EV-04C-I01: engineer declaration that the bottom bars are in poor bond (η1 = 0.7) for RC04 eligibility and RC12. Default good bond.</summary>
+        public bool BottomBarsPoorBond { get; set; }
     }
 
     /// <summary>
@@ -394,18 +401,31 @@ namespace Ksd.Engineering.Concrete
         /// </summary>
         public static Concrete.ShearSteelAnchorage ShearAnchorage(ReinforcementLayout lay, Stress fck, DetailingInput input, CodeProfile profile)
         {
+            input ??= new DetailingInput();
             double cEnd = lay.Bottom.Cover.Millimetre;
-            string? why = BondOf(profile, fck, input ?? new DetailingInput(), out var b);
+            string? why = BondOf(profile, fck, input, out var b);
+            bool good = !input.BottomBarsPoorBond;
+            double fbd = b.Fbd(good);
             double? L(double phi)
             {
                 if (why != null || !(phi > 0) || phi > 32) return null;
-                double lb = phi / 4 * b.Fyd / b.FbdGood;
+                double lb = phi / 4 * b.Fyd / fbd;
                 return Math.Max(lb, Math.Max(Math.Max(0.3 * lb, 10 * phi), 100));
             }
             double px = lay.Bottom.BarsX.DiameterMm, py = lay.Bottom.BarsY.DiameterMm;
+            string bond = good ? "good bond" : "poor bond declared (η1 = 0.7)";
             string basis = why ?? ((px > 32 || py > 32) ? "bar diameter above 32 mm (η2 < 1) outside the R1 eligibility rule"
-                : $"straight, good bond, α = 1, σ_sd = f_yd = {b.Fyd:R} MPa, f_bd = {b.FbdGood:R} MPa; l_b,min = max(0.3 l_b,rqd, 10φ, 100)");
-            return new Concrete.ShearSteelAnchorage(L(px), L(py), cEnd, basis);
+                : $"straight, {bond}, α = 1, σ_sd = f_yd = {b.Fyd:R} MPa, f_bd = {fbd:R} MPa; l_b,min = max(0.3 l_b,rqd, 10φ, 100)");
+            var r = new Concrete.ShearSteelAnchorage(L(px), L(py), cEnd, basis) { Method = input.ShearEligibility, PhiXMm = px, PhiYMm = py };
+            if (why == null)
+            {
+                r.FbdGoodMPa = fbd; r.FydMPa = b.Fyd;
+                if (Params.TryGet(profile, new[] { "P01", "P03" }, out var p, out _)) r.FcdMPa = p["P01"] * fck.Megapascal / p["P03"];
+                bool ecIn = input.EffectiveConcreteModulusGPa > 0;
+                r.ConcreteModulusGPa = ecIn ? input.EffectiveConcreteModulusGPa : 22 * Math.Pow((fck.Megapascal + 8) / 10, 0.3);
+                r.ConcreteModulusSource = ecIn ? "engineer E_c,eff" : "E_cm = 22((f_ck+8)/10)^0.3, CES 149 Table 3.1";
+            }
+            return r;
         }
 
         internal static List<TraceEntry> BondTrace(Bond b, double phi, bool good) => new List<TraceEntry>
@@ -457,7 +477,9 @@ namespace Ksd.Engineering.Concrete
                 {
                     string loc = $"bottom bars spanning {dir}, {(side > 0 ? "+" : "−")} side (§9.8.2.2)";
                     double faceC = c0 + side * cw / 2, projM = side > 0 ? half - faceC : faceC + half, proj = projM * 1000;
-                    var t = BondTrace(b, phi, true);
+                    bool goodB = !input.BottomBarsPoorBond;
+                    double fbdB = b.Fbd(goodB);
+                    var t = BondTrace(b, phi, goodB);
                     t.Add(new TraceEntry("projection", proj, "mm", "support face to foundation edge", "geometry"));
                     if (!(proj > cEnd))
                     {
@@ -486,11 +508,11 @@ namespace Ksd.Engineering.Concrete
                     t.Add(new TraceEntry("A_s", As, "mm²", "actual bars across the width", "ALG-C30"));
                     t.Add(new TraceEntry("l_avail", avail, "mm", "x − end cover (straight bar)", "B6"));
                     // full-yield screen retained (B6), informational
-                    double lbFy = phi / 4 * b.Fyd / b.FbdGood, lbdFy = Math.Max(lbFy, Math.Max(Math.Max(0.3 * lbFy, 10 * phi), 100));
+                    double lbFy = phi / 4 * b.Fyd / fbdB, lbdFy = Math.Max(lbFy, Math.Max(Math.Max(0.3 * lbFy, 10 * phi), 100));
                     t.Add(new TraceEntry("U_screen,full-yield", lbdFy / (proj - cEnd), "-", "l_bd(f_yd)/(projection − c): screen only, not the design basis", "ALG-C26; B6"));
                     if (sigma > b.Fyd) { list.Add(new CalculationRecord(CheckResult.Evaluate(AnchorageCheckId, sigma, b.Fyd), lc, loc, t)); continue; }
                     if (!(avail > 0)) { list.Add(Blocked(AnchorageCheckId, lc, loc, "Section x lies within the end cover.", t)); continue; }
-                    double lbd = Lbd(phi, sigma, b.FbdGood, t, "F_s/A_s ≤ f_yd", input.BarEndsHooked);
+                    double lbd = Lbd(phi, sigma, fbdB, t, "F_s/A_s ≤ f_yd", input.BarEndsHooked);
                     list.Add(Rec(AnchorageCheckId, lc, loc, t, lbd, avail, new List<string>()));
                 }
             }

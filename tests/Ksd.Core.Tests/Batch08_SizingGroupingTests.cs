@@ -56,6 +56,9 @@ namespace Ksd.Core.Tests
             new ReinforcementLayout(Length.Millimetres(h), new FaceReinforcement(Length.Millimetres(60), x, y, LayerDirection.X));
 
         /// <summary>F01 template: SLS N_s, ULS combinations (id, N), γ_G = 1.35 on ULS; gross allowable q_a; test profile.</summary>
+        /// <summary>EV-04C-I01: pins RC04 eligibility to Method A (full yield), the EV-04 conservative reference.</summary>
+        public static F01ColumnFootingModel FullYield(F01ColumnFootingModel m) { m.Detailing!.ShearEligibility = ShearEligibilityMethod.FullYield; return m; }
+
         public static F01ColumnFootingModel F01(string id, double c, double nSls, params (string Id, double N)[] uls) => F01(id, c, 30, 250, nSls, uls);
 
         public static F01ColumnFootingModel F01(string id, double c, double fck, double qa, double nSls, params (string Id, double N)[] uls) => new F01ColumnFootingModel
@@ -143,26 +146,39 @@ namespace Ksd.Core.Tests
         [Fact]
         public void Thickness_governed_by_punching()
         {
-            var m = B8.F01("P1", 0.4, 40, 400, 1500, ("ULS", 2100));
             var p = new SizingPreferences { Mode = PlanMode.Square, LockedLMm = 3400, LockedBMm = 3400, LockedBarsX = T16_100, LockedBarsY = T16_100, MaxThicknessMm = 1200 };
-            var r = FootingSizer.Size(m, p);
-            Assert.Equal(500, r.Best!.ThicknessMm);
-            Assert.Equal(ConcentricPunching.CheckId, r.Best.GoverningCheck);
-            // EV-04 C: at h = 450 one-way shear (eligible steel rule) also fails; punching still governs the selected 500 mm
-            Assert.Equal(new[] { OneWayShear.CheckId, ConcentricPunching.CheckId }, B8.FailedChecks(B8.At(m, p, 3400, 3400, 450, T16_100, T16_100)));
+            foreach (var m in new[] { B8.F01("P1", 0.4, 40, 400, 1500, ("ULS", 2100)), B8.FullYield(B8.F01("P1", 0.4, 40, 400, 1500, ("ULS", 2100))) })
+            {
+                var r = FootingSizer.Size(m, p);
+                Assert.Equal(500, r.Best!.ThicknessMm);
+                Assert.Equal(ConcentricPunching.CheckId, r.Best.GoverningCheck);
+            }
+            // Method A (EV-04 C): at h = 450 one-way shear (eligible steel rule) also fails; punching still governs the selected 500 mm.
+            var a = B8.FullYield(B8.F01("P1", 0.4, 40, 400, 1500, ("ULS", 2100)));
+            Assert.Equal(new[] { OneWayShear.CheckId, ConcentricPunching.CheckId }, B8.FailedChecks(B8.At(a, p, 3400, 3400, 450, T16_100, T16_100)));
+            // EV-04C-I01 Method B (default): the bars qualify at their actual stress (B1, B2, RC12 PASS), so only punching fails at 450.
+            var b = B8.F01("P1", 0.4, 40, 400, 1500, ("ULS", 2100));
+            Assert.Equal(new[] { ConcentricPunching.CheckId }, B8.FailedChecks(B8.At(b, p, 3400, 3400, 450, T16_100, T16_100)));
         }
 
         [Fact]
         public void Thickness_governed_by_one_way_shear()
         {
-            var m = B8.F01("S1", 0.6, 1500, ("ULS", 2100));
             var p = new SizingPreferences { Mode = PlanMode.Square, LockedLMm = 3000, LockedBMm = 3000, LockedBarsX = T16_100, LockedBarsY = T16_100, MaxThicknessMm = 1200 };
-            var r = FootingSizer.Size(m, p);
-            // EV-04 C: bars extending less than l_bd + d beyond the d-section are not counted (CES 149 Figure 6.3), so the v_min branch
-            // governs and h rises from 500 (historical, all provided steel counted) to 550 mm.
-            Assert.Equal(550, r.Best!.ThicknessMm);
-            Assert.Equal(OneWayShear.CheckId, r.Best.GoverningCheck);
-            Assert.Equal(new[] { OneWayShear.CheckId }, B8.FailedChecks(B8.At(m, p, 3000, 3000, 500, T16_100, T16_100)));
+            // Method A (EV-04 C): bars extending less than l_bd(f_yd) + d beyond the d-section are not counted (CES 149 Figure 6.3), so the
+            // v_min branch governs and h rises from 500 (historical, all provided steel counted) to 550 mm.
+            var a = B8.FullYield(B8.F01("S1", 0.6, 1500, ("ULS", 2100)));
+            var ra = FootingSizer.Size(a, p);
+            Assert.Equal(550, ra.Best!.ThicknessMm);
+            Assert.Equal(OneWayShear.CheckId, ra.Best.GoverningCheck);
+            Assert.Equal(new[] { OneWayShear.CheckId }, B8.FailedChecks(B8.At(a, p, 3000, 3000, 500, T16_100, T16_100)));
+            // EV-04C-I01 Method B (default): at h = 500 the bars meet B1/B2 at their actual stress and RC12 passes, so 500 mm is adequate
+            // (EV-04C-R01 fixture F01-S550: h_req A 550 / B 500); one-way shear still governs and h = 450 fails it.
+            var b = B8.F01("S1", 0.6, 1500, ("ULS", 2100));
+            var rb = FootingSizer.Size(b, p);
+            Assert.Equal(500, rb.Best!.ThicknessMm);
+            Assert.Equal(OneWayShear.CheckId, rb.Best.GoverningCheck);
+            Assert.Contains(OneWayShear.CheckId, B8.FailedChecks(B8.At(b, p, 3000, 3000, 450, T16_100, T16_100)));
         }
 
         [Fact]
@@ -259,7 +275,10 @@ namespace Ksd.Core.Tests
             var warm = FootingSizer.Size(m, new SizingPreferences { MaxEvaluations = 500 });
             Assert.Equal(SizingOutcome.PreliminaryOptimum, warm.Outcome);
             Assert.False(warm.OptimalityEstablished);
-            Assert.Equal("L2700-B2700-h550-X14@100-Y14@100", warm.Best!.Id);   // EV-04 C eligible-steel rule (was h500 X16/Y16)
+            // EV-04C-I01 Method B (default) restores h500 X16/Y16; Method A (EV-04 C) gives h550 X14/Y14
+            Assert.Equal("L2700-B2700-h500-X16@100-Y16@100", warm.Best!.Id);
+            var warmA = FootingSizer.Size(B8.FullYield(B8.F01("F1", 0.5, 1500, ("ULS", 2100))), new SizingPreferences { MaxEvaluations = 500 });
+            Assert.Equal("L2700-B2700-h550-X14@100-Y14@100", warmA.Best!.Id);
             Assert.Contains(warm.Messages, x => x.Contains("optimality not established"));
         }
 

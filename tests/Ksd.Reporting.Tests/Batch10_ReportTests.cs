@@ -267,7 +267,8 @@ namespace Ksd.Reporting.Tests
             var t = Samples.Test;
             var fig = R.Fig(Samples.Builder(t).ProjectSummary(), "layout").Scene;
             var boxes = new[] { "F1", "F2", "F3" }.Select(f => R.Box(fig.Shapes.OfType<PolyShape>().Single(s => s.Tag == "layout-footing:" + f))).ToList();
-            double k = (boxes[0].MaxX - boxes[0].MinX) / 2.7;
+            // EV-04C-I01: the scale is taken from F1's stored plan length (the sized plan depends on the RC04 eligibility method)
+            double k = (boxes[0].MaxX - boxes[0].MinX) / (t.Repo.GetRevisionRecord(t.Rev("F1"))!.LMm / 1000);
             Assert.Equal(6.0, ((boxes[1].MinX + boxes[1].MaxX) - (boxes[0].MinX + boxes[0].MaxX)) / 2 / k, 6);
             Assert.Equal(12.0, ((boxes[2].MinX + boxes[2].MaxX) - (boxes[0].MinX + boxes[0].MaxX)) / 2 / k, 6);
         }

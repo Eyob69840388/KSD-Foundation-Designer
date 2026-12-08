@@ -53,6 +53,34 @@ namespace Ksd.Engineering.Concrete
         public double EndCoverMm { get; }
         /// <summary>How l_bd was obtained, or why it is unavailable.</summary>
         public string Basis { get; }
+
+        // ---------------- EV-04C-I01: Method B (actual stress) candidate data. Null/false members make Method B unavailable (fallback A).
+        /// <summary>Requested eligibility method. Method B falls back to Method A wherever it is not validated.</summary>
+        public ShearEligibilityMethod Method { get; set; } = ShearEligibilityMethod.FullYield;
+        public double? FbdGoodMPa { get; set; }
+        public double? FydMPa { get; set; }
+        public double? FcdMPa { get; set; }
+        public double PhiXMm { get; set; }
+        public double PhiYMm { get; set; }
+        /// <summary>Concrete modulus for the cracked elastic lever arm (GPa): engineer value, else E_cm = 22((f_ck+8)/10)^0.3.</summary>
+        public double? ConcreteModulusGPa { get; set; }
+        public string ConcreteModulusSource { get; set; } = "";
+        /// <summary>
+        /// RC12 §9.8.2.2 footing anchorage result for the same reinforcement and combination, keyed "X+", "X−", "Y+", "Y−": true only for a
+        /// computed PASS. Computed independently before RC04 (RC12 never reads RC04), so there is no circular dependency.
+        /// </summary>
+        public IReadOnlyDictionary<string, bool>? Rc12Pass { get; set; }
+        /// <summary>Configuration-level reason why Method B is not validated (e.g. seismic combination); null when not restricted.</summary>
+        public string? MethodBRestriction { get; set; }
+    }
+
+    /// <summary>EV-04C-I01: RC04 tension-steel eligibility method (CES 149 §6.2.2(1), Figure 6.3).</summary>
+    public enum ShearEligibilityMethod
+    {
+        /// <summary>Method A: σ_sd = f_yd (conservative reference and fallback).</summary>
+        FullYield,
+        /// <summary>Method B (controlled candidate): actual design stress from the shifted moment envelope (a_l = d) plus in-plane tension; B1 and B2 mandatory.</summary>
+        ActualStress,
     }
 
     internal static class Params
@@ -176,31 +204,47 @@ namespace Ksd.Engineering.Concrete
                     new TraceEntry("V_Ed", V, "kN", beyond ? "section beyond the foundation edge: no demand" : "∫ (p_eff + u − w_down) dA beyond section", "FD-03 ETD-05/E06 §2"),
                 };
                 if (beyond) trace.Add(new TraceEntry("section_inside", 0, "-", "critical section lies at or beyond the foundation edge: no shear plane, result not a PASS", "validation"));
-                // EV-04 C: eligible tension steel (Figure 6.3). Bars must extend l_bd + d beyond the section; otherwise A_sl = 0 (v_min branch).
+                // EV-04 C / EV-04C-I01: eligible tension steel (Figure 6.3). Method A: bars extend l_bd(f_yd) + d. Method B (candidate):
+                // B1 l_avail ≥ l_bd(σ_A) + d and B2 l_avail ≥ l_bd(σ_face), σ from the shifted moment envelope; otherwise A_sl = 0 (v_min branch).
                 double? lbd = anchorage == null ? null : (dir == "X" ? anchorage.LbdXMm : anchorage.LbdYMm);
+                var openItems = new List<string>();
                 string? eligibilityOpen = null;
                 double AsEligible = As;
                 if (!beyond)
                 {
                     double availMm = Math.Abs(edge - xs) * 1000 - (anchorage?.EndCoverMm ?? 0);
-                    if (lbd.HasValue)
+                    string key = dir + (side > 0 ? "+" : "−");
+                    var mb = anchorage != null && anchorage.Method == ShearEligibilityMethod.ActualStress
+                        ? MethodB(loads, dir, side, face, xs, edge, bw, d * 1000, As * bw, availMm, anchorage, key, trace) : null;
+                    if (mb != null && mb.Applicable)
                     {
+                        if (mb.ExcessiveStress != null) { AsEligible = 0; openItems.Add(mb.ExcessiveStress); }
+                        else if (!mb.Eligible) AsEligible = 0;
+                        trace.Add(new TraceEntry("A_sl,eligible", AsEligible, "mm²/m", "Method B: " + mb.Decision, "CES 149 §6.2.2(1) Figure 6.3; §8.4.3"));
+                    }
+                    else if (lbd.HasValue)
+                    {
+                        if (mb != null) trace.Add(new TraceEntry("method_B", 0, "-", "Method B not applicable: " + mb.Reason + "; Method A (full yield) used as the conservative fallback", "EV-04C-I01"));
                         double need = lbd.Value + d * 1000;
                         bool eligible = availMm >= need - 1e-9;
+                        if (mb != null && mb.Reversal) eligible = false;
                         if (!eligible) AsEligible = 0;
                         trace.Add(new TraceEntry("l_bd", lbd.Value, "mm", anchorage!.Basis, "CES 149 §8.4.4"));
                         trace.Add(new TraceEntry("l_avail", availMm, "mm", $"|edge − x_cr| − end cover ({anchorage.EndCoverMm:R} mm)", "EV-03 §4"));
-                        trace.Add(new TraceEntry("A_sl,eligible", AsEligible, "mm²/m", eligible
-                            ? $"bars extend ≥ l_bd + d = {need:R} mm beyond the section: counted"
-                            : $"bars extend {availMm:R} mm < l_bd + d = {need:R} mm: not counted, A_sl = 0 (v_min branch)", "CES 149 §6.2.2(1) Figure 6.3"));
+                        trace.Add(new TraceEntry("A_sl,eligible", AsEligible, "mm²/m", mb != null && mb.Reversal
+                            ? "moment reversal: the bottom bars are not the tension steel at this section, A_sl = 0"
+                            : eligible
+                            ? $"Method A: bars extend ≥ l_bd + d = {need:R} mm beyond the section: counted"
+                            : $"Method A: bars extend {availMm:R} mm < l_bd + d = {need:R} mm: not counted, A_sl = 0 (v_min branch)", "CES 149 §6.2.2(1) Figure 6.3"));
                     }
                     else
                     {
+                        if (mb != null) trace.Add(new TraceEntry("method_B", 0, "-", "Method B not applicable: " + mb.Reason, "EV-04C-I01"));
                         eligibilityOpen = "eligible tension steel beyond the section (l_bd + d, CES 149 Figure 6.3): " + (anchorage?.Basis is string b && b.Length > 0 ? b : "anchorage length not supplied");
                         trace.Add(new TraceEntry("A_sl,eligible", As, "mm²/m", "NOT VERIFIED: " + eligibilityOpen + "; provided A_s used for the computed value only", "EV-03 §4"));
                     }
+                    if (eligibilityOpen != null) openItems.Add(eligibilityOpen);
                 }
-                if (V < 0) trace.Add(new TraceEntry("V_Ed_sign", -1, "-", "net downward load beyond section (shear reversal); magnitude used", "FD-03 ETD-05"));
                 CheckResult cr;
                 if (blockedReason != null)
                     cr = CheckResult.Evaluate(CheckId, Math.Abs(V), null, blockedReason: blockedReason);
@@ -228,8 +272,15 @@ namespace Ksd.Engineering.Concrete
                     });
                     // A section beyond the edge has no shear plane inside the foundation: zero demand is reported but the
                     // result is screening-only (NOT VERIFIED) so a non-existent section can never yield PASS.
-                    cr = eligibilityOpen != null
-                        ? CheckResult.ScreeningWithOpenItems(CheckId, Math.Abs(V), VRd, new[] { eligibilityOpen })   // computed FAIL preserved
+                    if (!beyond && AsEligible != As)
+                    {
+                        // Method C (diagnostic only, never used for a result): all provided steel counted
+                        double rhoC = Math.Min(As / (1000 * dmm), 0.02);
+                        double vC = Math.Max(crdc * k * Math.Pow(100 * rhoC * fckv, 1.0 / 3.0), vmin) * bmm * dmm / 1000;
+                        trace.Add(new TraceEntry("V_Rd,c,C(diag)", vC, "kN", "DIAGNOSTIC ONLY (Method C, all provided steel counted); not used", "EV-04C-R01"));
+                    }
+                    cr = openItems.Count > 0
+                        ? CheckResult.ScreeningWithOpenItems(CheckId, Math.Abs(V), VRd, openItems)   // computed FAIL preserved
                         : CheckResult.Evaluate(CheckId, Math.Abs(V), VRd, basis: beyond ? CheckBasis.Screening : CheckBasis.Final);
                     if (cr.Utilization.HasValue) trace.Add(new TraceEntry("U", cr.Utilization.Value.Value, "-", "|V_Ed|/V_Rd,c (unrounded)", "D1"));
                 }
@@ -238,6 +289,95 @@ namespace Ksd.Engineering.Concrete
             res.Sections = list;
             res.Governing = Govern(list);
             return res;
+        }
+
+        private sealed class MethodBResult
+        {
+            public bool Applicable, Eligible, Reversal;
+            public string Reason = "", Decision = "";
+            public string? ExcessiveStress;
+        }
+
+        /// <summary>
+        /// EV-04C-I01 Method B for one RC04 section (CES 149 §6.2.1(7), §6.2.2(1)/(5), §8.4.3–4, §9.2.1.3(2), all verified by the PM).
+        /// Shifted moment envelope with a_l = d (no shear reinforcement): at A + d the tension is M(A)/z (B1), at A it is M(face)/z (B2).
+        /// In-plane tension from the horizontal base action is added conservatively (friction beyond the cut, uniform over the plan, always
+        /// taken as tension). Lever arm z = min(z from the rectangular stress block at M, cracked elastic z) — section equilibrium, not 0.9d.
+        /// σ is never capped: σ &gt; f_yd withholds eligibility with an open item. RC12 §9.8.2.2 must PASS for the same bars and combination.
+        /// </summary>
+        private static MethodBResult MethodB(LoadAccountingResult loads, string dir, int side, double face, double xs, double edge, double bw,
+            double dmm, double AsTotal, double availMm, ShearSteelAnchorage a, string key, List<TraceEntry> t)
+        {
+            var r = new MethodBResult();
+            string? why = a.MethodBRestriction;
+            if (why == null && (a.FbdGoodMPa == null || a.FydMPa == null || a.FcdMPa == null || a.ConcreteModulusGPa == null)) why = "bond, f_yd, f_cd or concrete modulus unavailable";
+            double phi = dir == "X" ? a.PhiXMm : a.PhiYMm;
+            if (why == null && !(phi > 0 && phi <= 32)) why = "bar diameter outside 0 < φ ≤ 32 mm";
+            if (why == null && loads.Contact?.Status != global::Ksd.Engineering.Contact.ContactStatus.FullContact) why = "partial contact: Method B validated for full contact only";
+            if (why == null && !(AsTotal > 0)) why = "no bottom steel";
+            double L = loads.L.Metre, B = loads.B.Metre;
+            double Mabout(double cut)
+            {
+                double x0 = Math.Min(cut, edge), x1 = Math.Max(cut, edge);
+                return dir == "X" ? side * loads.StructuralUpwardMoment(x0, x1, -B / 2, B / 2, true, cut)
+                                  : side * loads.StructuralUpwardMoment(-L / 2, L / 2, x0, x1, false, cut);
+            }
+            double MA = Mabout(xs), MF = Mabout(face);
+            if (MA <= 0 || MF <= 0)
+            {
+                r.Reversal = true; r.Reason = $"moment reversal (M_A = {MA:R}, M_face = {MF:R} kN·m): the bottom bars are not in tension";
+                t.Add(new TraceEntry("M_A", MA, "kN·m", "moment beyond the section about the section (+ sagging)", "EV-04C-I01"));
+                return r;
+            }
+            if (why != null) { r.Reason = why; return r; }
+            bool rc12 = a.Rc12Pass != null && a.Rc12Pass.TryGetValue(key, out var ok) && ok;
+            if (!rc12) { r.Reason = $"RC12 §9.8.2.2 anchorage for the same bars and combination ({key}) is not a computed PASS"; return r; }
+            double fcd = a.FcdMPa!.Value, fyd = a.FydMPa!.Value, fbd = a.FbdGoodMPa!.Value, bmm = bw * 1000;
+            double H = Math.Abs(dir == "X" ? loads.EffectiveResultant.F.KN.X : loads.EffectiveResultant.F.KN.Y), span = dir == "X" ? L : B;
+            double T(double cut) => H * Math.Abs(edge - cut) / span;   // friction beyond the cut, uniform over the plan, taken as tension
+            double alphaE = 200.0 / a.ConcreteModulusGPa!.Value, rhoS = AsTotal / (bmm * dmm);
+            double xi = -alphaE * rhoS + Math.Sqrt(Math.Pow(alphaE * rhoS, 2) + 2 * alphaE * rhoS), zEl = dmm * (1 - xi / 3);
+            double? Z(double M)
+            {
+                double disc = dmm * dmm - 2 * M * 1e6 / (fcd * bmm);
+                if (!(disc > 0)) return null;
+                double lx = dmm - Math.Sqrt(disc);
+                return Math.Min(dmm - lx / 2, zEl);
+            }
+            double? zA = Z(MA), zF = Z(MF);
+            t.Add(new TraceEntry("M_A", MA, "kN·m", "moment of the net upward pressure beyond the section, about the section (full width)", "CES 149 §6.2.2(5)"));
+            t.Add(new TraceEntry("M_face", MF, "kN·m", "shifted envelope at the section: M(A − a_l), a_l = d (support face)", "CES 149 §6.2.2(5); §9.2.1.3(2)"));
+            t.Add(new TraceEntry("z_el", zEl, "mm", $"cracked elastic lever arm d(1 − ξ/3), α_e = 200/{a.ConcreteModulusGPa:R} ({a.ConcreteModulusSource})", "section equilibrium"));
+            t.Add(new TraceEntry("z_0.9d", 0.9 * dmm, "mm", "0.9d (comparison only; not assumed conservative)", "EV-04C-I01"));
+            if (zA == null || zF == null)
+            {
+                r.Applicable = true; r.ExcessiveStress = "flexural compression capacity exceeded at the section (no stress-block equilibrium): eligibility withheld";
+                r.Decision = r.ExcessiveStress; return r;
+            }
+            double sA = (MA * 1e6 / zA.Value + T(xs) * 1000) / AsTotal, sF = (MF * 1e6 / zF.Value + T(face) * 1000) / AsTotal;
+            t.Add(new TraceEntry("z_A", zA.Value, "mm", "min(stress-block z at M_A, z_el)", "section equilibrium"));
+            t.Add(new TraceEntry("z_face", zF.Value, "mm", "min(stress-block z at M_face, z_el)", "section equilibrium"));
+            t.Add(new TraceEntry("N_t,A", T(xs), "kN", "in-plane tension from base friction beyond the section (conservative)", "CES 149 §6.2.1(7)"));
+            t.Add(new TraceEntry("sigma_A", sA, "MPa", "(M_A/z_A + N_t,A)/A_s (not capped)", "CES 149 §8.4.3"));
+            t.Add(new TraceEntry("sigma_face", sF, "MPa", "(M_face/z_face + N_t,face)/A_s (not capped)", "CES 149 §8.4.3"));
+            r.Applicable = true;
+            if (sA > fyd + 1e-9 || sF > fyd + 1e-9)
+            {
+                r.ExcessiveStress = $"steel stress exceeds f_yd (σ_face = {sF:R} MPa > {fyd:R} MPa): flexural resistance inadequate, eligibility withheld (no cap)";
+                r.Decision = r.ExcessiveStress; return r;
+            }
+            double Lb(double sig) { double lb = phi / 4 * sig / fbd; return Math.Max(lb, Math.Max(Math.Max(0.3 * lb, 10 * phi), 100)); }
+            double l1 = Lb(sA), l2 = Lb(sF);
+            bool b1 = availMm >= l1 + dmm - 1e-9, b2 = availMm >= l2 - 1e-9;
+            t.Add(new TraceEntry("l_avail", availMm, "mm", "straight length beyond the section − end cover", "EV-03 §4"));
+            t.Add(new TraceEntry("l_bd,B1", l1, "mm", "max(l_b,rqd(σ_A), 0.3 l_b,rqd, 10φ, 100); good bond, α = 1", "CES 149 §8.4.3–4"));
+            t.Add(new TraceEntry("l_bd,B2", l2, "mm", "max(l_b,rqd(σ_face), 0.3 l_b,rqd, 10φ, 100); good bond, α = 1", "CES 149 §8.4.3–4"));
+            t.Add(new TraceEntry("B1", b1 ? 1 : 0, "-", $"l_avail ≥ l_bd,B1 + d = {l1 + dmm:R} mm", "CES 149 Figure 6.3"));
+            t.Add(new TraceEntry("B2", b2 ? 1 : 0, "-", $"l_avail ≥ l_bd,B2 = {l2:R} mm", "CES 149 §6.2.2(5)"));
+            t.Add(new TraceEntry("RC12", 1, "-", $"§9.8.2.2 anchorage {key}: computed PASS for the same bars and combination", "CES 149 §9.8.2.2"));
+            r.Eligible = b1 && b2;
+            r.Decision = r.Eligible ? "B1 and B2 satisfied: counted" : $"{(b1 ? "" : "B1 ")}{(b2 ? "" : "B2 ")}not satisfied: A_sl = 0 (v_min branch)";
+            return r;
         }
 
         internal static CalculationRecord Govern(IReadOnlyList<CalculationRecord> list) =>
