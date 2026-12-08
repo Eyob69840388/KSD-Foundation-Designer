@@ -23,6 +23,9 @@
 | Row 8.8 (EV-02) | **Correction tested; sign-off PENDING** | Regenerated: GT01-SLS U 0.9503147, GT01-ULS U 0.7415819, RC04 U 1.0202541 (calculated FAIL preserved). Package §4 addendum |
 | Design-impact flag | **FOR ENGINEER/PM REVIEW** | RC04 full-yield l_bd: bending steel is rarely eligible in ordinary pads → v_min branch, thicker sizing (report §6) |
 
+| EV-04C-R01 RC04 eligibility investigation | **RESEARCH COMPLETE, for PM/PO decision** | `docs/eng/EV-04/EV-04C-R01-RC04-Eligibility-Investigation.md`; 15 fixtures, Methods A/B/C. B (actual stress, a_l = d envelope) recovers the historical thickness in 5/15 cases and never exceeds C. Not implemented; A remains production |
+| Windows real-API acceptance runbook | **PREPARED; execution deferred until the RC04 decision** | `docs/dev/EV-04/WINDOWS-REAL-API-ACCEPTANCE-RUNBOOK.md` |
+
 **Remaining release gates:**
 1. CES national choices and amendments;
 2. CES 160-5;
