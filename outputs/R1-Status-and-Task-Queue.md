@@ -1,17 +1,50 @@
 # R1 / V0.1 Status and Task Queue (Amendment A1)
 
-**Rev G (Batch 11A).** Nothing is merged into main. Batches 01 to 10, ENG-01 and ENG-02 are integrated on `dev/batch-11a-integration`. R1 is **not** released.
+**Rev H (Batch 11A-C1, PM conditional acceptance of 461f684).** Nothing is merged into main. Batches 01 to 10, ENG-01 and ENG-02 are integrated on `dev/batch-11a-integration`; the Batch 11A-C1 corrections are on `dev/batch-11a-c1` @ 461f684 (Windows evidence f11cd59). R1 is **not** released. Batch 11B is not started.
 
-## Evidence status matrix (Batch 11A)
+## Evidence status matrix (Batch 11A-C1)
 
 | Evidence stream | Status | Basis |
 |---|---|---|
-| Automated regression | **PASS** | 451 tests, 0 failed; Release build 0 warnings (`evidence/batch-11a/`) |
-| Real ETABS API compile | **BLOCKED** | No CSI `ETABSv1.dll` in the development environment. Adapter, extraction tool and plug-in compile only against the compile-shape stub |
-| Windows visual (WPF, Word) | **NOT RUN** | `docs/dev/Batch-11A/OPERATOR-ACCEPTANCE-Windows.md` items 4, 6, 7 |
-| ETABS live (extraction, reactions, plug-in) | **NOT RUN** | Same procedure, items 1, 2, 3, 5, 8 |
-| Controlled CES verification | **BLOCKED** | Controlled documents not supplied (C02-01). All P-values and table rows pending |
-| Engineering release | **NOT READY** | Needs all of the above
+| Automated regression | **PASS** | 491/491 on Windows with the real API (f11cd59) and on Linux (461f684); 0 warnings (`evidence/batch-11a-c1/`) |
+| Real ETABS API compile | **PASS** | ETABS Ultimate 22.7.0 `ETABSv1.dll`: adapter, tools and plug-in compile, 0 errors (`evidence/batch-11a-c1/windows/logs/01-build.txt`) |
+| Windows visual (WPF, Word) | **PASS** (C1 scope) | Batch 11A items 4, 6, 7 plus C1 PM4–PM7 and U-items (`evidence/batch-11a-windows/`, `evidence/batch-11a-c1/windows/`) |
+| ETABS live (attach, extraction, reactions, plug-in) | **PARTIAL** | Batch 11A: extraction, reactions (3.1/3.2) and plug-in PASS. C1: explicit-PID attach and multiple-instance refusal PASS; single-instance attach and "Active instance for API" NOT RUN; the PID reaction extraction was BLOCKED (see the gate register) |
+| Engineering verification 3.3 / 8.8 | **PENDING SIGN-OFF** | `docs/dev/Batch-11A-C1/ENGINEER-VERIFICATION-3.3-and-8.8.md` (values confirmed against the original evidence) |
+| Controlled CES verification | **BLOCKED** | Unresolved CES parameters (all P-values and table rows pending). Remains an R1 engineering blocker |
+| Eccentric punching (RC06 with moments) | **BLOCKED** | Applicability not established in R1; BLOCKED by design. Remains an R1 engineering blocker |
+| Engineering release | **NOT READY** | Needs the CES verification, the eccentric punching resolution, the 3.3/8.8 sign-off and the remaining PM3 rows |
+
+## Batch 11A-C1 gate register (PM conditional acceptance, 461f684)
+
+| Gate | Status | Basis / note |
+|---|---|---|
+| PM1 Real-API build + full regression | **PASS** | 488/488 baseline, 491/491 after the PM9 fixes |
+| PM2 DLL discovery outside the ETABS folder | **PASS** | Resolved from the ETABS 22 install; no CSI DLL copied or redistributed |
+| PM3 Attach | **PARTIAL** | Explicit-PID attach with identity verification and multiple-instance refusal: PASS. Single-instance attach and "Active instance for API": **NOT RUN** (the user's own models were open) |
+| PM4 Engine rejection of q ≤ 0 / non-finite | **PASS** | Engine-level tests + UI |
+| PM5 Overlap after move/resize | **PASS** | No stale coordination issues |
+| PM6 TEST-ONLY rows 7 and 11 | **PASS** | PRELIMINARY only; watermark + banner; offered only with `KSD_ALLOW_TEST_PROFILE=1` |
+| PM7 Preview/export consistency | **PASS** | Revision, dimensions and U identical before and after a new save |
+| PM8 Original snapshot recovery | **COMPLETE; sign-off PENDING** | SHA-256 recorded (`evidence/batch-11a-c1/windows/item8-B06-originals/`); values match the package §1.1 |
+| PM9 Defects within C1 scope | **PASS** | D1 (`--etabs-pid` with several instances), D2 (attach evidence), D3 (U-2 note), all with tests |
+| PID reaction extraction (C1) | **BLOCKED (recorded as such)** | `Results.JointReact` returned rc=1 because no output was selected for the session; KSD does not change the output selection. This was **not** a successful reaction extraction. The reactions evidence remains the Batch 11A extraction (items 2.1, 3.1, 3.2) |
+| F-C1-1 ETABS save prompt at close | **Accepted observation, not a confirmed KSD defect** | The prompt appeared after an API-read-only session; answered No; the .EDB hash is unchanged. The same prompt appeared in the Batch 11A open/close control run. The read-only and file-hash safeguards are preserved unchanged |
+| Engineering verification 3.3 and 8.8 | **PENDING formal sign-off** | Engineer package; approval not given |
+| Unresolved CES parameters | **R1 engineering blocker** | Not activated; TEST-ONLY candidates are confined to the test profile |
+| Eccentric punching applicability | **R1 engineering blocker** | RC06 with moments stays BLOCKED |
+
+**Deferred minor UI findings** (recorded only; not part of this corrective batch):
+- U-5: no UI re-export of an older revision;
+- automatic page refresh after actions (Refresh/F5 provided);
+- the code-profile status block updates only after F5;
+- "Recommend groups" adds no grouping-history entry;
+- a foundation-list Sel tick needs two clicks;
+- the Validation column truncates messages;
+- the identity reports `versionNumber: 0` next to "22.7.0" (E-6).
+
+No new implementation is authorized. Batch 11B is not started.
+
 Scope: F01 isolated column footing and F02 isolated rectangular wall footing. F03 to F06, FEM/RSA, stepped foundations, advanced optimization, licensing and drawings are R2/R3.
 
 ## Status by A1 priority
