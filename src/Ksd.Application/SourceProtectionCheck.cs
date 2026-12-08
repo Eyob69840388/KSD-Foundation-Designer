@@ -60,6 +60,9 @@ namespace Ksd.Application
 
         public SourceProtectionReport Run(string declaredFixturePath) => Run(declaredFixturePath, null);
 
+        /// <summary>EV-04C-I02: a session step reason starting with this marker is a demonstrated FAIL (e.g. output selection not restored), not a BLOCKED.</summary>
+        public const string FailMarker = "[FAIL] ";
+
         /// <summary>
         /// Same protected session with an additional read-only step (Batch 06 reaction extraction) executed after the
         /// identity and lock gates and before the second identify, so any side effect of the read shows up in the
@@ -70,6 +73,7 @@ namespace Ksd.Application
             var r = new SourceProtectionReport(declaredFixturePath, _reader.AdapterDescription);
             var log = new List<string>();
             string? blocked = null;                       // first blocking reason (primary)
+            string? stepFailure = null;                   // EV-04C-I02: demonstrated failure reported by the session step
             void Block(string reason) { if (blocked == null) blocked = reason; log.Add("BLOCKED: " + reason); }
 
             // ---------------- Phase A: pre-conditions (no API call) ----------------
@@ -177,7 +181,8 @@ namespace Ksd.Application
                     if (blocked == null && duringSession != null)
                     {
                         var why = duringSession(_reader, log);
-                        if (why != null) Block(why);
+                        if (why != null && why.StartsWith(FailMarker, StringComparison.Ordinal)) { stepFailure = why.Substring(FailMarker.Length); log.Add("FAIL: " + stepFailure); }
+                        else if (why != null) Block(why);
                     }
 
                     if (blocked == null)
@@ -215,6 +220,7 @@ namespace Ksd.Application
 
             // ---------------- Evaluation ----------------
             var failures = new List<string>();
+            if (stepFailure != null) failures.Add(stepFailure);
 
             if (r.FingerprintBefore != null && r.FingerprintAfter != null && !r.FingerprintBefore.ContentEquals(r.FingerprintAfter))
                 failures.Add("Fixture file content changed (SHA-256 or length differs).");

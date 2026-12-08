@@ -33,9 +33,14 @@ namespace Ksd.P0.Tests
             "ApplicationStart", "ApplicationExit", "InitializeNewModel", "SetModelIsLocked",
             "RunAnalysis", "SetRunCaseFlag", "DeleteResults", "SetPresentUnits",
             "NewBlank", "NewGridOnly", "NewSteelDeck", "OpenFile", "Save", "SetActiveDOF",
-            "SetCaseSelectedForOutput", "DeselectAllCasesAndCombosForOutput",
-            "SetComboSelectedForOutput", "SetLoadCombo", "Unlock",
+            "DeselectAllCasesAndCombosForOutput", "SetLoadCombo", "Unlock",
+            // EV-04C-I02: SetCaseSelectedForOutput / SetComboSelectedForOutput are allowed ONLY at the gated transaction site
+            // (EtabsSourceReader.OutputSelection.cs); OutputSelectionAuditTests pins them there and forbids them everywhere else.
+            "SetCaseSelectedForOutput", "SetComboSelectedForOutput",
         };
+
+        /// <summary>EV-04C-I02: the single controlled output-selection site, audited separately (OutputSelectionAuditTests).</summary>
+        private const string ControlledSite = "EtabsSourceReader.OutputSelection.cs";
 
         [Fact]
         public void Etabs_facing_code_contains_no_mutating_api_calls()
@@ -49,6 +54,7 @@ namespace Ksd.P0.Tests
             var violations = (from f in files
                               let code = StripComments(File.ReadAllText(f))
                               from name in Forbidden
+                              where !(Path.GetFileName(f) == ControlledSite && (name == "SetCaseSelectedForOutput" || name == "SetComboSelectedForOutput"))
                               where Regex.IsMatch(code, @"\.\s*" + Regex.Escape(name) + @"\s*\(")
                               select $"{Path.GetFileName(f)}: .{name}(").ToArray();
             Assert.True(violations.Length == 0, "Forbidden ETABS API calls found: " + string.Join("; ", violations));

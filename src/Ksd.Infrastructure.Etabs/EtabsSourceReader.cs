@@ -26,7 +26,7 @@ namespace Ksd.Infrastructure.Etabs
     /// available). P0-01 live execution must confirm each one against the installed
     /// "CSI API ETABS v1" documentation and record the result in the evidence file.
     /// </summary>
-    public sealed class EtabsSourceReader : IReactionReader
+    public sealed partial class EtabsSourceReader : IReactionReader
     {
         public const string EtabsProgId = "CSI.ETABS.API.ETABSObject"; // [UNVERIFIED-API]
 

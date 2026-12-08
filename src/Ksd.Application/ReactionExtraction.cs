@@ -34,6 +34,7 @@ namespace Ksd.Application
     public sealed class ReactionExtraction
     {
         private readonly IReactionReader _reader;
+        private readonly IFileFingerprinter _fingerprinter;
         private readonly SourceProtectionCheck _check;
         private readonly string _origin;
 
@@ -42,12 +43,20 @@ namespace Ksd.Application
             IFileIdentityResolver identity, string origin, int? selectedProcessId = null)
         {
             _reader = reader ?? throw new ArgumentNullException(nameof(reader));
+            _fingerprinter = fingerprinter ?? throw new ArgumentNullException(nameof(fingerprinter));
             _check = new SourceProtectionCheck(reader, fingerprinter, processes, identity, selectedProcessId);
             _origin = string.IsNullOrWhiteSpace(origin) ? "unknown" : origin;
         }
 
         /// <param name="supportNames">Supports to read; null reads every restrained joint.</param>
-        public ReactionExtractionResult Run(string declaredFixturePath, IReadOnlyList<string>? supportNames = null)
+        public ReactionExtractionResult Run(string declaredFixturePath, IReadOnlyList<string>? supportNames = null) => Run(declaredFixturePath, supportNames, null);
+
+        /// <summary>Last output-selection transaction (evidence); null when none was requested.</summary>
+        public OutputSelectionTransactionResult? OutputSelection { get; private set; }
+
+        /// <param name="controlled">EV-04C-I02: TEST-ONLY controlled output-selection request on the registered disposable model; null keeps
+        /// the strictly read-only behaviour (the output selection is never touched).</param>
+        public ReactionExtractionResult Run(string declaredFixturePath, IReadOnlyList<string>? supportNames, ControlledOutputRequest? controlled)
         {
             IReadOnlyList<SourceSupport>? supports = null;
             IReadOnlyList<SourceCombination>? combos = null;
@@ -72,10 +81,29 @@ namespace Ksd.Application
                 if (!c.IsSuccess) return "Reading combinations failed: " + c;
                 combos = c.Value;
                 log.Add($"Combinations read: {combos!.Count}.");
-                var r = _reader.ReadReactions(names);
-                if (!r.IsSuccess) return "Reading joint reactions failed: " + r;
-                rows = r.Value;
-                log.Add($"Reaction rows read: {rows!.Count} (output selection not changed by KSD).");
+                if (controlled == null)
+                {
+                    var r = _reader.ReadReactions(names);
+                    if (!r.IsSuccess) return "Reading joint reactions failed: " + r;
+                    rows = r.Value;
+                    log.Add($"Reaction rows read: {rows!.Count} (output selection not changed by KSD).");
+                    return null;
+                }
+                // EV-04C-I02 controlled transaction: registered disposable identity and saved-file hash first, then grant, then transact
+                if (!(_reader is IOutputSelectionCapable capable)) return "The reader does not support the controlled output-selection transaction.";
+                var fp = _fingerprinter.Fingerprint(id!.ModelPath ?? "");
+                if (!fp.IsSuccess) return "Saved-file fingerprint for the authorization check failed: " + fp + "; output selection not changed.";
+                if (!controlled.Authorization.Matches(id.ModelPath, fp.Value!.Sha256, out var mismatch)) return "Output-selection transaction refused: " + mismatch + " Output selection not changed.";
+                var port = capable.GrantOutputSelection(controlled.Authorization, out var refusal);
+                if (port == null) return "Output-selection transaction refused: " + refusal + " Output selection not changed.";
+                log.Add("Controlled output-selection transaction: " + controlled.Authorization + ".");
+                var tx = OutputSelectionTransaction.Run(port, controlled.Cases, controlled.Combinations, () => _reader.ReadReactions(names));
+                OutputSelection = tx;
+                foreach (var line in tx.Log) log.Add("  [output selection] " + line);
+                if (tx.RestorationFailed) return SourceProtectionCheck.FailMarker + tx.Failure;
+                if (!tx.Accepted) return "Controlled output-selection extraction failed: " + tx.Failure;
+                rows = tx.Rows;
+                log.Add($"Reaction rows read: {rows!.Count} (controlled output-selection transaction; original selection restored and verified).");
                 return null;
             });
 
@@ -87,6 +115,20 @@ namespace Ksd.Application
             };
             return new ReactionExtractionResult(report, snap, ReactionSnapshotJson.Serialize(snap));
         }
+    }
+
+    /// <summary>EV-04C-I02: what the controlled transaction may select for output (exactly these items, nothing else).</summary>
+    public sealed class ControlledOutputRequest
+    {
+        public ControlledOutputRequest(OutputSelectionAuthorization authorization, IReadOnlyCollection<string>? cases, IReadOnlyCollection<string>? combinations)
+        {
+            Authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
+            Cases = cases ?? Array.Empty<string>(); Combinations = combinations ?? Array.Empty<string>();
+        }
+
+        public OutputSelectionAuthorization Authorization { get; }
+        public IReadOnlyCollection<string> Cases { get; }
+        public IReadOnlyCollection<string> Combinations { get; }
     }
 
     /// <summary>Deterministic JSON of a reaction snapshot (invariant culture, round-trip doubles) and its SHA-256.</summary>

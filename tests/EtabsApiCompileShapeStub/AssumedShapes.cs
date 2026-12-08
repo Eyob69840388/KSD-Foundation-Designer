@@ -15,6 +15,27 @@ namespace ETABSv1
         cPointObj PointObj { get; }
         cCombo RespCombo { get; }
         cAnalysisResults Results { get; }
+        cLoadCases LoadCases { get; }   // EV-04C-I02
+        cAnalyze Analyze { get; }       // EV-04C-I02 (GetCaseStatus only, read-only)
+    }
+
+    // EV-04C-I02 controlled output-selection transaction (assumed shapes, UNVERIFIED-API)
+    public interface cAnalysisResultsSetup
+    {
+        int GetCaseSelectedForOutput(string Name, ref bool Selected);
+        int GetComboSelectedForOutput(string Name, ref bool Selected);
+        int SetCaseSelectedForOutput(string Name, bool Selected = true);
+        int SetComboSelectedForOutput(string Name, bool Selected = true);
+    }
+
+    public interface cLoadCases
+    {
+        int GetNameList(ref int NumberNames, ref string[] MyName);
+    }
+
+    public interface cAnalyze
+    {
+        int GetCaseStatus(ref int NumberItems, ref string[] CaseName, ref int[] Status);
     }
 
     public enum eItemTypeElm { ObjectElm = 0, Element = 1, GroupElm = 2, SelectionElm = 3 }
@@ -38,6 +59,7 @@ namespace ETABSv1
         int JointReact(string Name, eItemTypeElm ItemTypeElm, ref int NumberResults, ref string[] Obj, ref string[] Elm,
             ref string[] LoadCase, ref string[] StepType, ref double[] StepNum,
             ref double[] F1, ref double[] F2, ref double[] F3, ref double[] M1, ref double[] M2, ref double[] M3);
+        cAnalysisResultsSetup Setup { get; }   // EV-04C-I02
     }
 
     public interface cOAPI

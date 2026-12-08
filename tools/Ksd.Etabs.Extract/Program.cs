@@ -27,18 +27,36 @@ namespace Ksd.Etabs.Extract
         private static int Run(string[] args)
         {
             int? etabsPid = null;
-            string? fixture = null, outDir = null, supports = null;
+            string? fixture = null, outDir = null, supports = null, selCombos = null, selCases = null, regSha = null;
             for (int i = 0; i < args.Length - 1; i++)
             {
                 if (args[i] == "--fixture") fixture = args[i + 1];
                 if (args[i] == "--out") outDir = args[i + 1];
                 if (args[i] == "--etabs-pid" && int.TryParse(args[i + 1], out var pidArg)) etabsPid = pidArg;   // F-3: operator-selected instance
                 if (args[i] == "--supports") supports = args[i + 1];
+                if (args[i] == "--select-combos") selCombos = args[i + 1];        // EV-04C-I02 TEST-ONLY controlled transaction
+                if (args[i] == "--select-cases") selCases = args[i + 1];
+                if (args[i] == "--registered-sha256") regSha = args[i + 1];
             }
             if (fixture == null || outDir == null)
             {
                 Console.Error.WriteLine("Usage: Ksd.Etabs.Extract --fixture <absolute path of disposable analysed .EDB> --out <evidence directory> [--etabs-pid <PID>] [--supports J1,J2,...]");
+                Console.Error.WriteLine("       TEST-ONLY controlled output selection (disposable model; KSD_ALLOW_OUTPUT_SELECTION_TRANSACTION=1):");
+                Console.Error.WriteLine("       [--select-combos C1,C2] [--select-cases L1,L2] --registered-sha256 <SHA-256 of the registered disposable .EDB>");
                 return 64;
+            }
+            string[] Split(string? v) => v?.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToArray() ?? new string[0];
+            ControlledOutputRequest? controlled = null;
+            if (selCombos != null || selCases != null)
+            {
+                var auth = OutputSelectionAuthorization.Create(Environment.GetEnvironmentVariable(OutputSelectionAuthorization.EnvironmentVariable), fixture, regSha, out var refusal);
+                if (auth == null)
+                {
+                    Console.WriteLine("Batch 06 extraction verdict: BLOCKED");
+                    Console.WriteLine(refusal + " Nothing was attached or changed.");
+                    return 2;
+                }
+                controlled = new ControlledOutputRequest(auth, Split(selCases), Split(selCombos));
             }
             IReadOnlyList<string>? names = supports?.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).ToArray();
 
@@ -54,17 +72,25 @@ namespace Ksd.Etabs.Extract
             };
 
             ReactionExtractionResult? result = null;
+            ReactionExtraction? extraction = null;
             string? crash = null;
             using (var reader = new EtabsSourceReader(etabsPid))
             {
                 try
                 {
-                    result = new ReactionExtraction(reader, new Sha256FileFingerprinter(), new SystemProcessObserver("ETABS"),
-                        new FileIdentityResolver(), "live", etabsPid).Run(fixture, names);
+                    extraction = new ReactionExtraction(reader, new Sha256FileFingerprinter(), new SystemProcessObserver("ETABS"),
+                        new FileIdentityResolver(), "live", etabsPid);
+                    result = extraction.Run(fixture, names, controlled);
                 }
                 catch (Exception ex) { crash = $"{ex.GetType().Name}: {ex.Message}"; }
             }
             env["utcEnd"] = DateTime.UtcNow.ToString("o");
+            if (controlled != null)
+            {
+                var tx = extraction?.OutputSelection;
+                env["outputSelectionTransaction"] = tx == null ? "not run (refused before the transaction)" :
+                    $"captured={tx.Captured}; changed={tx.Changed}; restoreVerified={tx.RestoreVerified}; restorationFailed={tx.RestorationFailed}; baselineRc={tx.BaselineReadReturnCode?.ToString() ?? "n/a"}; accepted={tx.Accepted}";
+            }
             if (crash != null) env["unhandledException"] = crash;
 
             string stamp = DateTime.UtcNow.ToString("yyyyMMddTHHmmssZ");
