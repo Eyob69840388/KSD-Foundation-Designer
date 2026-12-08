@@ -1,0 +1,29 @@
+# KSD Foundation Designer | EV-02 Rev00
+**Independent engineering verification and approved load-accounting correction**  
+Date: 2026-12-08 | Owner: Product Owner | Status: approved decisions; implementation pending
+
+## 1. Control and scope
+Baseline dev/batch-11a-c1, register Rev H (7ac00cc); 491 Windows tests reported passing. F01 isolated column and F02 isolated rectangular wall only. FD-01–05 Rev04 and MDP A1 remain controlling except explicit approved corrections. This document records decisions, not production release. EV-01/3.3 approved for tested benchmarks; EV-02A–D approved. Preserve original evidence and immutable revisions.
+
+## 2. EV-01: reaction transfer (row 3.3)
+Use concurrent six-component global ETABS joint reactions, converted to kN and m. For each support i, F_i = −R_i; M_i = −M_reaction,i. At founding centroid O, F = ΣF_i; M_O = Σ[M_i + (r_i−r_O) × F_i]. Rotate force and moment vectors consistently into footing axes after transfer. Positive z upward; N=−Fz, Qx=My, Qy=−Mx for pressure first moments. Never independently combine component maxima, duplicate joints, or use an envelope as a concurrent vector. Require verified source identity, axes, units, support membership, result availability and lock; original model read-only.
+
+| Benchmark | FX reaction kN | FZ reaction kN | MY reaction about support centre kNm | Applied FX | Applied FZ | Offset m | Founding MY kNm |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| F01 | −75 | 2100 | −225 | 75 | −2100 | 0.6 | 225+45=270 |
+| F02 | −90 | 1215 | −270 | 90 | −1215 | 0.6 | 270+54=324 |
+
+F02 requires summation of joint moments and lever arms about wall centre before vertical transfer. Approval covers these benchmarks, not all possible axes, torsion or RSA. Recovered evidence is reported in evidence/batch-11a-c1/windows/item8-B06-originals; source snapshot hashes retained there. PID attachment success is not extraction success (JointReact rc=1 on later attempt).
+
+## 3. EV-02A/C/D: row 8.8 benchmark
+Historical TEST-ONLY fixture: L=B=3 m, h=.6 m, column .4×.4 m, founding depth 1.5 m, C30/37 S500, cover 60 mm, Ø16@150 both ways, gross allowable 250 kPa, design resistance 400 kPa. These are recorded historical inputs, not recommended project defaults. Original reported SLS N=1780.8 kN, ULS N=2479.08 kN, SLS qmin=157.867 and qmax=237.867 kPa, GT01 SLS U=.95147, ULS U=.74255, RC04 d=532 mm, VEd=640.451 kN, VRdc=626.858 kN, U=1.02168. Preserve calculated FAIL even when formal status NOT VERIFIED. Fixed candidate used because eccentric punching blocks automatic feasible design. Values are historical trace comparisons, not new independent execution. Check original engine trace for governing direction/layer: d=532 mm corresponds to outer Ø16 layer; inner layer d=516 mm. Do not substitute the outer depth indiscriminately. Reproduce original results before correction, then regenerate with corrected loads. Historical pressure and resistance must not be used as post-correction targets.
+
+## 4. EV-02B: actual backfill
+For horizontal grade and uniform pad, backfill height H=max(0,Df−h). Vsoil=∫_A ∫_z I_soil(x,y,z) dz dA; exclude union of all concrete volumes (column, wall, pedestal, steps) and voids within the soil region, clipped to actual footing/backfill extent. For prismatic support wholly within pad and constant section, Vsoil=(LB−Asupport)H. For overlapping objects use union, not sum; for changing sections integrate by elevation slices. Unsupported geometry/grade must block or require explicit engineer-supplied volumes; stepped geometry is not an R1 expansion. Compute concrete volume separately. Record centroids and moments of nonuniform weights, not just total force. Include only concrete weight absent from imported reactions. Require explicit source selfweight flags and provenance; unknown duplication status prevents verified result.
+
+Dry example: H=.9 m; original V=8.1 m³, W=145.8 kN at 18 kN/m³; corrected V=(9−.16)×.9=7.956 m³, W=143.208 kN; difference 2.592 kN. If action factor 1.35 applies, difference 3.4992 kN. Do not assume that factor for every combination. Uniform concrete pad V=5.4 m³; at 25 kN/m³ W=135 kN. For each combination apply declared compatible action factors once to added characteristic weights; imported design reactions already factored. Maintain separate ledger for soil, concrete, surcharge, water and imported actions.
+
+Groundwater: split soil/concrete volumes at declared water level; use dry/moist and saturated unit weights as appropriate. In effective formulation use submerged soil weight γ'=γsat−γw and consistent buoyancy for submerged concrete, or total weights and explicit water pressures on all wetted surfaces. Never subtract buoyancy twice. For hydrostatic level z_w, u(z)=γw max(0,z_w−z); net effective pressure increment q'_net=q'_contact−σ'v0; total equivalent q_net=(q'+u)−(σ'v0+u0). Compare only matching conventions. Nonhydrostatic or uncertain groundwater requires external verification. Surcharge not automatically counted as stabilizing resistance. Report force and moment ledger, water level, unit weights, source and factor for each component.
+
+## 5. Acceptance
+EV02-T01 historical reproduction with original profile; T02 dry corrected example above; T03 wall/pedestal clipped footprint and overlap union; T04 groundwater above/below/intersecting soil and concrete with total/effective equivalence; T05 nonuniform centroid moments; T06 missing provenance and duplicate selfweight rejection; T07 no negative soil volumes, invalid dimensions rejected; T08 all combinations and favorable/unfavorable factors; T09 new revision/report reflects correction without changing historical revisions. Independent calculations and FD04 tolerances required. Formal production compliance remains pending. No additional owner approval needed for these approved decisions; new assumptions outside them require review.
