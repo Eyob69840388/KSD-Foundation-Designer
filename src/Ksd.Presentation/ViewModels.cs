@@ -939,22 +939,41 @@ namespace Ksd.Presentation
             Build(); CurrentPage = WorkflowPage.ProjectSetup;
         }
 
+        /// <summary>
+        /// EV-04C-I02 (F-EV04-1): validate-then-commit. The file is opened, its code profile checked against the catalogue and the
+        /// workspace fully built and restored in locals; only then is the current project replaced. A rejected project (e.g. a TEST-ONLY
+        /// project in the production app) leaves the current project, repository, profile, revisions, dirty state, status line and
+        /// view models exactly as they were, so the user can keep editing, create a new project or open another without restarting.
+        /// </summary>
         public void Open(string path)
         {
             if (Workspace.HasUnsavedChanges && !_ui.Confirm("Discard unsaved changes?")) return;
+            ProjectRepository? candidate = null;
             try
             {
-                var repo = ProjectRepository.Open(path, out var doc);
-                _repo?.Dispose(); _repo = repo;
-                Workspace = new ProjectWorkspace(doc, _profiles);
-                Workspace.RestoreResults(repo.GetRevisionRecord);
-                Workspace.HasUnsavedChanges = false;
-                foreach (var kv in Workspace.HistoricalDifferences)
-                    _ui.Inform($"{kv.Key}: recalculation with the current engine differs from stored revision {Workspace.Document.Get(kv.Key).Design?.RevisionId}. The stored revision and its reports are unchanged; re-design and save to create a new revision.\n" + string.Join("\n", kv.Value.Take(10)));
+                candidate = ProjectRepository.Open(path, out var doc);
+                var profileId = doc.Settings.CodeProfileId;
+                if (!_profiles.Available.Contains(profileId))
+                    throw new KeyNotFoundException($"Code profile '{profileId}' is not available.");   // compatibility first, before any state change
+                var ws = new ProjectWorkspace(doc, _profiles) { UiContext = _uiCtx };
+                _ = ws.Profile;                                                                     // resolves, or throws before commit
+                ws.RestoreResults(candidate.GetRevisionRecord);
+                ws.HasUnsavedChanges = false;
+                var historical = ws.HistoricalDifferences;
+
+                // ---- commit (no failure path below) ----
+                _repo?.Dispose(); _repo = candidate; candidate = null;
+                Workspace = ws;
                 Build(); Raise(nameof(ProjectPath)); Raise(nameof(RevisionHistory));
+                foreach (var kv in historical)
+                    _ui.Inform($"{kv.Key}: recalculation with the current engine differs from stored revision {Workspace.Document.Get(kv.Key).Design?.RevisionId}. The stored revision and its reports are unchanged; re-design and save to create a new revision.\n" + string.Join("\n", kv.Value.Take(10)));
             }
-            catch (Exception e) when (e is InvalidOperationException || e is System.IO.IOException || e is FormatException || e is System.Text.Json.JsonException || e is Microsoft.Data.Sqlite.SqliteException || e is KeyNotFoundException)
-            { _ui.Inform("Could not open the project: " + e.Message); }
+            catch (Exception e) when (e is InvalidOperationException || e is System.IO.IOException || e is FormatException || e is System.Text.Json.JsonException || e is Microsoft.Data.Sqlite.SqliteException || e is KeyNotFoundException || e is ArgumentException)
+            { _ui.Inform("Could not open the project: " + e.Message + " The current project is unchanged."); }
+            finally
+            {
+                candidate?.Dispose();                                                               // a rejected file is never left open
+            }
         }
 
         /// <summary>Save As: copies the whole project (all revisions and history) to a new file and continues there; the original file is unchanged.</summary>

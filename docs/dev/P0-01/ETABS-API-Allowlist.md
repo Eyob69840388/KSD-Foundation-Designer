@@ -41,3 +41,27 @@ The current gate cannot prove that the in-memory model is unchanged (PM review #
 Each needs new allowlist entries and live confirmation that the read itself changes no display or selection state. It must be accepted by the PM before implementation. Until then, the narrowed claim in runbook §0 applies.
 
 **Batch 06:** KSD never calls `Results.Setup` (output selection) or `DatabaseTables`. `EtabsApiAllowlistAuditTests.Reaction_reads_use_only_allowlisted_sub_members_and_never_touch_output_setup` enforces this.
+
+## EV-04C-I02 addendum: controlled output-selection transaction (TEST-ONLY, PM-authorized)
+
+The default read path is unchanged. `EtabsSourceReader.cs` still never touches `Results.Setup`, and the Batch 06 audit still enforces this.
+
+One gated site, `EtabsSourceReader.OutputSelection.cs`, may use the members below. It is audited by `OutputSelectionAuditTests`.
+
+| Member | Kind | Purpose |
+|---|---|---|
+| `LoadCases.GetNameList` | read | capture: all load cases |
+| `RespCombo.GetNameList` | read | capture: all combinations |
+| `Results.Setup.GetCaseSelectedForOutput` / `GetComboSelectedForOutput` | read | capture and verify the original selection |
+| `Results.Setup.SetCaseSelectedForOutput` / `SetComboSelectedForOutput` | **controlled** | select only the required items; restore each item individually |
+| `Analyze.GetCaseStatus` | read | diagnostics when a results read fails with the selection verified |
+
+**Gate.** All of the following are required:
+- `KSD_ALLOW_OUTPUT_SELECTION_TRANSACTION=1`;
+- a registered absolute disposable `.EDB` path and its SHA-256, both of which must match the attached model and the saved file;
+- the lock gate and before/after file hash of the protected session;
+- the transaction must be invoked explicitly by `Ksd.Etabs.Extract` (`--select-combos/--select-cases --registered-sha256`).
+
+**Never used:** `DeselectAllCasesAndCombosForOutput`, `Save`, `SetModelIsLocked`, `RunAnalysis` and `Unlock`. The WPF app, the plug-in and the smoke tool cannot request the transaction (audited).
+
+**Status:** every member is [UNVERIFIED-API] until the Windows rerun of EV-04C-I02 row 8.

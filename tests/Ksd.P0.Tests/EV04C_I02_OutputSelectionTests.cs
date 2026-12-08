@@ -120,6 +120,19 @@ namespace Ksd.P0.Tests
         }
 
         [Fact]
+        public void Injected_failure_after_selection_restores_the_original_selection()
+        {
+            var port = Port(deadOn: true, envOn: true);
+            var req = Req("SLS1", "ULS1"); req.InjectFailureAfterSelection = true;
+            var x = Run(Reader(port), req, out var ex);
+            Assert.Equal(Verdict.Blocked, x.Verdict);
+            Assert.Null(x.Snapshot);
+            Assert.True(ex.OutputSelection!.Changed && ex.OutputSelection.RestoreVerified && !ex.OutputSelection.RestorationFailed);
+            Assert.Contains("injected failure", ex.OutputSelection.Failure);
+            Assert.True(port.Cases["Dead"]); Assert.True(port.Combos["ENV1"]); Assert.False(port.Combos["SLS1"]); Assert.False(port.Combos["ULS1"]);
+        }
+
+        [Fact]
         public void Capture_failure_aborts_without_any_change()
         {
             foreach (var p in new[] { new Action<FakeOutputPort>(q => q.FailNamesFor = OutputItemKind.LoadCase), q => q.FailGetFor = "SLS1" })

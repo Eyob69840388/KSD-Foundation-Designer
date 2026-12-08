@@ -27,6 +27,7 @@ namespace Ksd.Etabs.Extract
         private static int Run(string[] args)
         {
             int? etabsPid = null;
+            bool injectFailure = args.Contains("--inject-failure-after-select");   // TEST-ONLY restoration check
             string? fixture = null, outDir = null, supports = null, selCombos = null, selCases = null, regSha = null;
             for (int i = 0; i < args.Length - 1; i++)
             {
@@ -42,7 +43,7 @@ namespace Ksd.Etabs.Extract
             {
                 Console.Error.WriteLine("Usage: Ksd.Etabs.Extract --fixture <absolute path of disposable analysed .EDB> --out <evidence directory> [--etabs-pid <PID>] [--supports J1,J2,...]");
                 Console.Error.WriteLine("       TEST-ONLY controlled output selection (disposable model; KSD_ALLOW_OUTPUT_SELECTION_TRANSACTION=1):");
-                Console.Error.WriteLine("       [--select-combos C1,C2] [--select-cases L1,L2] --registered-sha256 <SHA-256 of the registered disposable .EDB>");
+                Console.Error.WriteLine("       [--select-combos C1,C2] [--select-cases L1,L2] --registered-sha256 <SHA-256 of the registered disposable .EDB> [--inject-failure-after-select]");
                 return 64;
             }
             string[] Split(string? v) => v?.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToArray() ?? new string[0];
@@ -56,7 +57,7 @@ namespace Ksd.Etabs.Extract
                     Console.WriteLine(refusal + " Nothing was attached or changed.");
                     return 2;
                 }
-                controlled = new ControlledOutputRequest(auth, Split(selCases), Split(selCombos));
+                controlled = new ControlledOutputRequest(auth, Split(selCases), Split(selCombos)) { InjectFailureAfterSelection = injectFailure };
             }
             IReadOnlyList<string>? names = supports?.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).ToArray();
 

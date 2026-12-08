@@ -25,6 +25,8 @@
 
 | EV-04C-R01 RC04 eligibility investigation | **RESEARCH COMPLETE, for PM/PO decision** | `docs/eng/EV-04/EV-04C-R01-RC04-Eligibility-Investigation.md`; 15 fixtures, Methods A/B/C. B (actual stress, a_l = d envelope) recovers the historical thickness in 5/15 cases and never exceeds C. Not implemented; A remains production |
 | EV-04C-I01 RC04 Method B controlled candidate | **IMPLEMENTED, for PM review** | branch `dev/ev-04c-i01-rc04-method-b`; `docs/eng/EV-04/EV-04C-I01-RC04-Method-B-Implementation.md`. B1+B2 mandatory, shifted envelope plus axial tension, equilibrium lever arm, no stress cap, RC12 PASS for the same bars required, Method A fallback, C diagnostic. 539 tests (512 baseline + 27). Inactive in production (RC12 needs P33/P34) |
+| EV-04C-I01 Windows real-API acceptance | **ROWS 3–7, 10 PASS; ROW 8 FAIL; ROW 9 NOT RUN** | evidence `ded1072` (`evidence/ev-04/windows/`); F-EV04-1 (project-open state) and F-EV04-2 (JointReact rc 1) raised |
+| EV-04C-I02 Windows acceptance corrections | **IMPLEMENTED, for PM review; Windows rerun pending** | branch `dev/ev-04c-i02-windows-corrections`. F-EV04-2: TEST-ONLY controlled output-selection transaction (capture, select, read, restore and verify in finally; restoration failure = FAIL with no snapshot). F-EV04-1: validate-then-commit project open. 559 tests (539 + 20). Prompt: `docs/dev/EV-04/WINDOWS-TEST-PROMPT-EV-04C-I02.md` |
 | Windows real-API acceptance runbook | **PREPARED; execution deferred until the RC04 decision** | `docs/dev/EV-04/WINDOWS-REAL-API-ACCEPTANCE-RUNBOOK.md` |
 
 **Remaining release gates:**

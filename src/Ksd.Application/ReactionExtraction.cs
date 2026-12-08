@@ -97,7 +97,12 @@ namespace Ksd.Application
                 var port = capable.GrantOutputSelection(controlled.Authorization, out var refusal);
                 if (port == null) return "Output-selection transaction refused: " + refusal + " Output selection not changed.";
                 log.Add("Controlled output-selection transaction: " + controlled.Authorization + ".");
-                var tx = OutputSelectionTransaction.Run(port, controlled.Cases, controlled.Combinations, () => _reader.ReadReactions(names));
+                int reads = 0;
+                OperationResult<IReadOnlyList<SourceReactionRow>> Read() =>
+                    controlled.InjectFailureAfterSelection && ++reads > 1                       // read 1 = baseline; read 2 = after selection
+                        ? OperationResult<IReadOnlyList<SourceReactionRow>>.Failure("TEST-ONLY injected failure after selection (restoration check).", "injected")
+                        : _reader.ReadReactions(names);
+                var tx = OutputSelectionTransaction.Run(port, controlled.Cases, controlled.Combinations, Read);
                 OutputSelection = tx;
                 foreach (var line in tx.Log) log.Add("  [output selection] " + line);
                 if (tx.RestorationFailed) return SourceProtectionCheck.FailMarker + tx.Failure;
@@ -129,6 +134,8 @@ namespace Ksd.Application
         public OutputSelectionAuthorization Authorization { get; }
         public IReadOnlyCollection<string> Cases { get; }
         public IReadOnlyCollection<string> Combinations { get; }
+        /// <summary>TEST-ONLY: fail the read after the selection was changed, to prove the finally-block restoration on the live program.</summary>
+        public bool InjectFailureAfterSelection { get; set; }
     }
 
     /// <summary>Deterministic JSON of a reaction snapshot (invariant culture, round-trip doubles) and its SHA-256.</summary>
