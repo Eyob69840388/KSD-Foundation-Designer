@@ -13,7 +13,7 @@ You are working on the user's Windows PC in `C:\KSD-11A-work\repo`. This is a co
 1. `git fetch origin dev/batch-11a-c1` and `git checkout dev/batch-11a-c1`. Record the commit.
 2. Delete any untracked copies of `ETABSv1.dll` / `CSiAPIv1.dll` in the repo and tool output folders (they were copied during Batch 11A). List what you deleted.
 3. Build against the real DLL: `dotnet build KSD.FoundationDesigner.sln -c Release -p:EtabsApiDll="<ETABS 22 folder>\ETABSv1.dll"`, and the same for `tools\Ksd.Etabs.Plugin`. Save the log to `C1\01-build.txt`. Expect 0 errors and the "compiling against" lines.
-4. Run the full regression: `dotnet test KSD.FoundationDesigner.sln -c Release`. Save it to `C1\02-tests.txt`. Expect **473 tests** (Core 289, Persistence 31, P0 66, Presentation 59, Reporting 28), all passing. The 7 Windows file-lock failures (F-1) must now pass. Report any failure verbatim.
+4. Run the full regression: `dotnet test KSD.FoundationDesigner.sln -c Release`. Save it to `C1\02-tests.txt`. Expect **488 tests** (Core 299, Persistence 31, P0 67, Presentation 62, Reporting 29), all passing. The 7 Windows file-lock failures (F-1) must now pass. Report any failure verbatim.
 5. **F-2 (DLL discovery).**
    - Check that no ETABSv1.dll sits next to `Ksd.Etabs.Extract.exe` or `Ksd.P0.Smoke.exe`.
    - Copy the tool output folder to `C:\KSD-11A\C1\toolrun\` (outside the ETABS folder) and run the smoke tool from there against a GUI-opened disposable fixture.

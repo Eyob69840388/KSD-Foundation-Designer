@@ -74,6 +74,16 @@ namespace Ksd.P0.Tests
     public sealed class EtabsLocationTests
     {
         [Fact]
+        public void Pid_attach_identity_requires_the_window_to_name_the_reported_model()
+        {
+            Assert.True(Ksd.Infrastructure.Etabs.EtabsLocation.WindowShowsModel("ETABS Ultimate 22.7.0 - B06-F01", @"C:\KSD-B06\fixture\B06-F01.EDB"));
+            Assert.False(Ksd.Infrastructure.Etabs.EtabsLocation.WindowShowsModel("ETABS Ultimate 22.7.0 - Real-Project", @"C:\KSD-B06\fixture\B06-F01.EDB"));
+            Assert.Null(Ksd.Infrastructure.Etabs.EtabsLocation.WindowShowsModel("", @"C:\x\B06-F01.EDB"));
+            Assert.Null(Ksd.Infrastructure.Etabs.EtabsLocation.WindowShowsModel("ETABS", null));
+            Assert.Equal(4242, Ksd.Infrastructure.Etabs.EtabsLocation.ChooseInstance(4242, new[] { (4242, "a"), (5151, "b") }).Pid);   // explicit PID wins over "several running"
+        }
+
+        [Fact]
         public void Api_dll_is_looked_up_in_env_then_running_instance_then_installed_etabs_22_folders_highest_first()
         {
             var c = Ksd.Infrastructure.Etabs.EtabsLocation.ApiDirectoryCandidates(@"D:\api",

@@ -7,6 +7,7 @@ using Ksd.Domain.CodeProfiles;
 using Ksd.Presentation;
 using Ksd.Presentation.Model;
 using Ksd.Reporting.Documents;
+using System.Linq;
 using Xunit;
 
 namespace Ksd.Reporting.Tests
@@ -55,6 +56,61 @@ namespace Ksd.Reporting.Tests
                 Assert.All(fonts, f => Assert.True(f.Elements.ContainsKey("/ToUnicode"), "font without ToUnicode: " + f.Elements.GetName("/BaseFont")));
             }
             finally { try { File.Delete(pdf); } catch (IOException) { } }
+        }
+    }
+}
+
+namespace Ksd.Reporting.Tests
+{
+    /// <summary>
+    /// Batch 11A-C1 PM item 7: the content of the exported report is proven equal to the preview (same revision, design and per-check
+    /// formal/computed status and unrounded utilization), not merely accompanied by a warning. When the preview is ahead of the saved
+    /// revision, the export provably uses the saved revision.
+    /// </summary>
+    public sealed class B11AC1_PreviewExportConsistencyTests
+    {
+        private static string N(string s) => new string(s.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();   // "NotVerified" ≡ "NOT VERIFIED"
+
+        [Fact]
+        public void Exported_report_content_equals_the_preview_when_saved_and_uses_the_saved_revision_otherwise()
+        {
+            var ws = T.Ws(T.F01("F1", 1500));
+            ws.Evaluate("F1", 2600, 2600, 500, new BarSpec(16, 150), new BarSpec(16, 150));
+            var path = T.TempFile();
+            var repo = ProjectRepository.Create(path, ws.Document);
+            try
+            {
+                repo.Save(ws);
+                var results = new ResultsViewModel(ws) { Reference = "F1" };
+                var preview = results.ReportPreview(repo);
+                var rev = ws.Document.Get("F1").Design!.RevisionId!;
+                Assert.Equal(rev, repo.LatestRevisions()["F1"]);
+                var report = new ReportBuilder(repo).Footing(rev);
+                var calcs = R.Calcs(report).GroupBy(c => c.CheckId).ToDictionary(g => g.Key, g => g.First());
+                Assert.NotEmpty(results.Checks);
+                foreach (var c in results.Checks)
+                {
+                    Assert.True(calcs.ContainsKey(c.CheckId), "report lacks " + c.CheckId);
+                    Assert.Equal(N(c.Formal), N(calcs[c.CheckId].Formal));
+                    Assert.Equal(N(c.Computed), N(calcs[c.CheckId].Computed));
+                    Assert.Equal(c.UtilizationText, calcs[c.CheckId].Utilization);
+                }
+                Assert.Contains("L = 2600 mm", preview);
+                Assert.Contains("2600", report.ToJson());
+                Assert.Contains($"revision {rev}", preview);
+                Assert.Contains("(matches this preview)", preview);
+
+                // preview ahead of the saved revision: the export must still be the saved revision, and the difference is real
+                ws.Evaluate("F1", 3000, 3000, 600, new BarSpec(16, 150), new BarSpec(16, 150));
+                var ahead = new ResultsViewModel(ws) { Reference = "F1" };
+                Assert.Contains("WARNING", ahead.ReportPreview(repo));
+                Assert.Equal(rev, repo.LatestRevisions()["F1"]);
+                var again = new ReportBuilder(repo).Footing(repo.LatestRevisions()["F1"]);
+                Assert.Equal(report.ContentHash(), again.ContentHash());
+                var differs = ahead.Checks.Any(c => calcs.TryGetValue(c.CheckId, out var k) && k.Utilization != c.UtilizationText);
+                Assert.True(differs);
+            }
+            finally { repo.Dispose(); try { File.Delete(path); } catch (IOException) { } }
         }
     }
 }

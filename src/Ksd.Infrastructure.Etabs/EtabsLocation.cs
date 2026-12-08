@@ -64,6 +64,19 @@ namespace Ksd.Infrastructure.Etabs
                 + "--etabs-pid <PID>, or set Tools > Active instance for API in the intended ETABS.");
         }
 
+        /// <summary>
+        /// Batch 11A-C1 PM item 3: source identity after an attach by PID. ETABS shows the model file name in its window title, so the
+        /// selected process must name the model that the API object reports. Null when it cannot be decided (no title or no file name):
+        /// the caller then relies on the fixture path/hash identity checks that every extraction already performs.
+        /// </summary>
+        public static bool? WindowShowsModel(string? windowTitle, string? modelPath)
+        {
+            if (string.IsNullOrWhiteSpace(windowTitle) || string.IsNullOrWhiteSpace(modelPath)) return null;
+            var leaf = Leaf(modelPath!.TrimEnd('\\', '/'));
+            var stem = leaf.LastIndexOf('.') > 0 ? leaf.Substring(0, leaf.LastIndexOf('.')) : leaf;
+            return stem.Length > 0 && windowTitle!.IndexOf(stem, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         private static string Describe(IReadOnlyList<(int Pid, string Title)> r) =>
             r.Count == 0 ? "none" : string.Join("; ", r.Select(x => $"PID {x.Pid} \"{x.Title}\""));
     }

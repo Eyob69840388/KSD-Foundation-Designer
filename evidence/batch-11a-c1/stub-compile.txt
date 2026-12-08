@@ -1,12 +1,12 @@
-== src/Ksd.Infrastructure.Etabs
+== src/Ksd.Infrastructure.Etabs (stub)
     0 Error(s)
     0 Warning(s)
-== tools/Ksd.Etabs.Extract
+== tools/Ksd.Etabs.Extract (stub)
     0 Error(s)
     0 Warning(s)
-== tools/Ksd.P0.Smoke
+== tools/Ksd.P0.Smoke (stub)
     0 Error(s)
     0 Warning(s)
-== tools/Ksd.Etabs.Plugin
+== tools/Ksd.Etabs.Plugin (stub)
     0 Error(s)
     0 Warning(s)

@@ -49,6 +49,7 @@ namespace Ksd.Infrastructure.Etabs
         }
 
 #if KSD_ETABS_API
+        private int? _attachedPid;
         private cOAPI? _app;
         private cSapModel? _model;
 
@@ -75,6 +76,7 @@ namespace Ksd.Infrastructure.Etabs
                     if (choice.Pid is int pid)
                     {
                         _app = helper.GetObjectProcess(EtabsProgId, pid);   // [UNVERIFIED-API] attaches to that running process; does not start ETABS
+                        _attachedPid = pid;
                         AttachMethod = $"GetObjectProcess (PID {pid}{(_requestedPid != null ? ", operator-selected" : ", only running instance")})";
                     }
                     else
@@ -95,6 +97,18 @@ namespace Ksd.Infrastructure.Etabs
                 {
                     ReleaseAll();                                      // finding 3: no partial references retained
                     return OperationResult<bool>.Failure("Attached, but SapModel is null.", "etabs-attach");
+                }
+                if (_attachedPid is int apid)
+                {
+                    // PM item 3: verify that the API object belongs to the selected process (its window names the same model)
+                    var title = RunningEtabs().FirstOrDefault(r => r.Pid == apid).Title;
+                    var file = _model.GetModelFilename(true);         // [UNVERIFIED-API] IncludePath=true (allowlist row 5)
+                    if (EtabsLocation.WindowShowsModel(title, file) == false)
+                    {
+                        ReleaseAll();
+                        return OperationResult<bool>.Failure($"Source identity mismatch: ETABS PID {apid} shows \"{title}\" but the attached API object reports model \"{file}\". Nothing was read.", "etabs-attach");
+                    }
+                    AttachMethod += EtabsLocation.WindowShowsModel(title, file) == true ? "; identity verified (window title names the model)" : "; identity by window title not decidable (fixture path/hash checks apply)";
                 }
                 return OperationResult<bool>.Success(true);
             }

@@ -33,3 +33,13 @@ Branch `dev/batch-11a-c1`, from 107ac7a. Not merged. Scope as authorized: no int
 2. Engineer sign-off for 3.3 and 8.8.
 3. CES verification of unresolved production parameters (unchanged; outside C1).
 4. Deferred: U-5 UI, automatic page refresh (U-3).
+
+## Addendum: PM native-acceptance requirements (code-level part, cloud)
+| PM item | Result here | Evidence |
+|---|---|---|
+| 3 PID precedence + source identity | With an explicit PID, GetObject is skipped (precedence). After an attach by PID, the selected process's window title must name the model reported by the API, otherwise the attach is refused ("Source identity mismatch") and nothing is read. Undecidable cases fall back to the existing fixture path/hash checks. | P0 test `Pid_attach_identity_...`; live check on Windows PENDING |
+| 4 Engine-level rejection | The engine already BLOCKS q_a, q_Rd and tan δ ≤ 0 or non-finite. New tests cover −100, −0.001, 0, NaN and +∞ for all three, plus a workspace path that bypasses the UI (GT01 BLOCKED, never an optimum). | `B11AC1_EngineInputTests` (10), `Item4_...` (2) |
+| 5 Overlap after changes | The plan recomputes coordination on every workspace change, so there is no cached coordination that could go stale. The test moves, moves back, resizes, resizes back and rotates: issues appear and clear without a manual refresh. | `Item5_...` |
+| 7 Preview/export consistency | Proven at content level: the saved revision id, the dimensions and every check's formal/computed status and unrounded U are equal in the preview and the report. When the preview is ahead, the export provably stays on the saved revision (same content hash) and the difference is real. | `B11AC1_PreviewExportConsistencyTests` |
+
+Linux regression after the addendum: **488/488** (Core 299, Persistence 31, P0 67, Presentation 62, Reporting 29), 0 warnings, and stub builds 0/0. The native items (1, 2, 3 live, 6, 7 UI, 8) are handed to the local session: `FOOTING-TESTER-PROMPT.md`.
