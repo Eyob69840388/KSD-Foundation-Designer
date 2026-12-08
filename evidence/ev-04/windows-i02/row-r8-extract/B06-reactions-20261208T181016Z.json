@@ -1,0 +1,23 @@
+{
+  "schema": "ksd.etabs-reactions/1",
+  "origin": "live",
+  "adapter": "EtabsSourceReader (ETABSv1 1.0.0.0 from C:\\Program Files\\Computers and Structures\\ETABS 22\\ETABSv1.dll, x64, CLR 4.0.30319.42000; attach: GetObjectProcess (PID 36116, operator-selected); identity verified (window title names the model))",
+  "capturedUtc": "2026-12-08T18:10:16.6249027Z",
+  "model": {"program": "ETABS", "version": "22.7.0", "versionNumber": 0, "path": "C:\\KSD-11A\\EV04\\etabs-disposable\\B06-F01-EV04.EDB", "locked": true, "presentUnits": "N_mm_C"},
+  "file": {"sha256Before": "aa11735fc242b01ea42af6559da146a67e2d6a005d62f28973e78ee011d2da60", "sha256After": "aa11735fc242b01ea42af6559da146a67e2d6a005d62f28973e78ee011d2da60", "length": 171224},
+  "supports": [
+    {"name": "1", "x": 0, "y": 0, "z": 0, "restraints": [true, true, true, true, true, true], "localAxesRotated": false}
+  ],
+  "combinations": [
+    {"name": "ENV1", "type": "Envelope", "rawType": "1"},
+    {"name": "SLS1", "type": "LinearAdditive", "rawType": "0"},
+    {"name": "ULS1", "type": "LinearAdditive", "rawType": "0"}
+  ],
+  "reactions": [
+    {"support": "1", "case": "Dead", "stepType": "Single Value", "stepNum": 0, "F1": 0, "F2": 0, "F3": 1000000.0000000002, "M1": 0, "M2": 0, "M3": 0},
+    {"support": "1", "case": "Live", "stepType": "Single Value", "stepNum": 0, "F1": -50000.000000000015, "F2": 0, "F3": 500000.00000000012, "M1": 0, "M2": -150000000.00000003, "M3": 0},
+    {"support": "1", "case": "Modal", "stepType": "Mode", "stepNum": 1, "F1": -1648.5186841941309, "F2": -9097.8124882750635, "F3": 0, "M1": 27293437.464825191, "M2": -4945556.0525823869, "M3": 0},
+    {"support": "1", "case": "SLS1", "stepType": "Single Value", "stepNum": 0, "F1": -50000.000000000015, "F2": 0, "F3": 1500000.0000000005, "M1": 0, "M2": -150000000.00000003, "M3": 0},
+    {"support": "1", "case": "ULS1", "stepType": "Single Value", "stepNum": 0, "F1": -75000.000000000029, "F2": 0, "F3": 2100000.0000000009, "M1": 0, "M2": -225000000.00000006, "M3": 0}
+  ]
+}

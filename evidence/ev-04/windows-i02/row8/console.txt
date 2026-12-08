@@ -1,0 +1,23 @@
+Batch 06 extraction verdict: PASS
+Fixture file unchanged; selected metadata unchanged; attached ETABS process identity unchanged. PASS covers: fixture file SHA-256 and length unchanged; selected metadata (model path, lock state, present units, program version) unchanged across two reads; the single attached ETABS process kept its identity (PID, start time, executable path). NOT covered: full in-memory model state; availability of analysis results; behaviour of API members other than those exercised.
+  Declared fixture identity: C:\KSD-11A\EV04\etabs-disposable\B06-F01-EV04.EDB [win32-file-id vol=<redacted-volume-serial> idx=000A0000000175E4]
+  ETABS processes before: 1 [36116|2026-12-08T18:06:18.3745638Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE]
+  Operator-selected ETABS process: 36116|2026-12-08T18:06:18.3745638Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE.
+  Fixture SHA-256 before: aa11735fc242b01ea42af6559da146a67e2d6a005d62f28973e78ee011d2da60
+  Adapter after attach: EtabsSourceReader (ETABSv1 1.0.0.0 from C:\Program Files\Computers and Structures\ETABS 22\ETABSv1.dll, x64, CLR 4.0.30319.42000; attach: GetObjectProcess (PID 36116, operator-selected); identity verified (window title names the model))
+  Attached model identity: C:\KSD-11A\EV04\etabs-disposable\B06-F01-EV04.EDB [win32-file-id vol=<redacted-volume-serial> idx=000A0000000175E4]
+  Supports read: 1 joints, 1 restrained.
+  Combinations read: 3.
+  Controlled output-selection transaction: TEST-ONLY output-selection authorization for C:\KSD-11A\EV04\etabs-disposable\B06-F01-EV04.EDB (SHA-256 aa11735fc242b01ea42af6559da146a67e2d6a005d62f28973e78ee011d2da60).
+    [output selection] Baseline results read with the original output selection: FAILED: FAIL[etabs-reactions] Results.JointReact(1) returned non-zero (results unavailable or nothing selected for output). (rc=1, retryable=False).
+    [output selection] Original output selection captured: case:Dead=on, case:Live=on, case:Modal=on, case:~LLRF=on, combo:ULS1=off, combo:SLS1=off, combo:ENV1=off.
+    [output selection] Output selection set and verified: only combo:ULS1, combo:SLS1.
+    [output selection] Reaction rows read: 2.
+    [output selection] Original output selection restored and verified.
+  Reaction rows read: 2 (controlled output-selection transaction; original selection restored and verified).
+  Detached (references released; ETABS and the model left open).
+  Fixture SHA-256 after:  aa11735fc242b01ea42af6559da146a67e2d6a005d62f28973e78ee011d2da60
+  ETABS processes after: 1 [36116|2026-12-08T18:06:18.3745638Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE]
+Evidence: C:\KSD-11A\EV04I02\row8\B06-protection-20261208T180740Z.json
+Snapshot: C:\KSD-11A\EV04I02\row8\B06-reactions-20261208T180740Z.json (SHA-256 c18ede3057815a0be2e9522a007c334c23221e0207841551ecec57bc312a9b68)
+exit 0
