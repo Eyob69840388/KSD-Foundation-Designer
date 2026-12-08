@@ -71,3 +71,22 @@ Stored revisions keep the hash they were computed with; there is no silent migra
 3. Engineer and PM approval.
 
 None of these is satisfied by EV-04.
+
+## Addendum EV-04C-I01 (2026-12-08): RC04 Method B controlled candidate
+
+**No parameter value, source type or seed version changed.** The profile hash is still 4e997d7d8e4e1d17ee5b20c12c76da25eb7e6cefb89f0e2d94f8253b451bd8ba.
+
+New dependencies of RC04 under Method B:
+
+| ID | Use in Method B | Production effect |
+|---|---|---|
+| P01, P03 | f_cd = α_cc f_ck/γ_c for the stress-block lever arm | PublicObserved: NOT VERIFIED gate, as before |
+| P02, P03, P04, P05 | f_bd and f_yd (same as RC12 and Method A) | as before |
+| P33, P34 | Indirect. Method B requires a computed RC12 §9.8.2.2 PASS for the same bars and combination. | PendingVerification → RC12 BLOCKED → Method B never applied. Production RC04 = Method A. |
+
+New engineer inputs (`DetailingInput`), with no profile value:
+- `ShearEligibility`: ActualStress (default) or FullYield.
+- `BottomBarsPoorBond`: η1 = 0.7 for RC04 eligibility and RC12. The default is good bond.
+- `EffectiveConcreteModulusGPa`: already used by RC11. Method B also uses it for the cracked elastic lever arm. Without it, E_cm = 22((f_ck+8)/10)^0.3 is used.
+
+Methodology: `docs/eng/EV-04/EV-04C-I01-RC04-Method-B-Implementation.md`.

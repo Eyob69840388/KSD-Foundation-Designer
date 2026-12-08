@@ -24,6 +24,7 @@
 | Design-impact flag | **FOR ENGINEER/PM REVIEW** | RC04 full-yield l_bd: bending steel is rarely eligible in ordinary pads → v_min branch, thicker sizing (report §6) |
 
 | EV-04C-R01 RC04 eligibility investigation | **RESEARCH COMPLETE, for PM/PO decision** | `docs/eng/EV-04/EV-04C-R01-RC04-Eligibility-Investigation.md`; 15 fixtures, Methods A/B/C. B (actual stress, a_l = d envelope) recovers the historical thickness in 5/15 cases and never exceeds C. Not implemented; A remains production |
+| EV-04C-I01 RC04 Method B controlled candidate | **IMPLEMENTED, for PM review** | branch `dev/ev-04c-i01-rc04-method-b`; `docs/eng/EV-04/EV-04C-I01-RC04-Method-B-Implementation.md`. B1+B2 mandatory, shifted envelope plus axial tension, equilibrium lever arm, no stress cap, RC12 PASS for the same bars required, Method A fallback, C diagnostic. 539 tests (512 baseline + 27). Inactive in production (RC12 needs P33/P34) |
 | Windows real-API acceptance runbook | **PREPARED; execution deferred until the RC04 decision** | `docs/dev/EV-04/WINDOWS-REAL-API-ACCEPTANCE-RUNBOOK.md` |
 
 **Remaining release gates:**
