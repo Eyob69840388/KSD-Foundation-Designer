@@ -14,7 +14,7 @@ namespace Ksd.Presentation.Tests
         [Theory]
         [InlineData(-100.0)]
         [InlineData(0.0)]
-        public void Item4_workspace_with_invalid_allowable_pressure_is_blocked_by_the_engine(double qa)
+        public async System.Threading.Tasks.Task Item4_workspace_with_invalid_allowable_pressure_is_blocked_by_the_engine(double qa)
         {
             var ws = T.Ws(T.F01("F1", 1500));
             ws.Edit(d => d.Settings.Geotechnical.AllowablePressureKPa = qa);   // bypasses the setup-page rule (e.g. an old or edited project file)
@@ -22,7 +22,7 @@ namespace Ksd.Presentation.Tests
             var gt = r.Summary.Rows.Single(x => x.CheckId == GeotechnicalChecks.BearingSls);
             Assert.Equal(CheckStatus.Blocked, gt.Status);
             Assert.NotEqual(DisplayStatus.VerifiedFeasible, ws.Badge(ws.Document.Get("F1")).Status);
-            var s = ws.SizeAsync(new[] { "F1" }, null, System.Threading.CancellationToken.None).GetAwaiter().GetResult().Single();
+            var s = (await ws.SizeAsync(new[] { "F1" }, null, System.Threading.CancellationToken.None)).Single();
             Assert.NotEqual(SizingOutcome.VerifiedOptimum, s.Outcome);
             Assert.NotEqual(SizingOutcome.PreliminaryOptimum, s.Outcome);
         }

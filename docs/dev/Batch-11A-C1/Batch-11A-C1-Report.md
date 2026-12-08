@@ -43,3 +43,27 @@ Branch `dev/batch-11a-c1`, from 107ac7a. Not merged. Scope as authorized: no int
 | 7 Preview/export consistency | Proven at content level: the saved revision id, the dimensions and every check's formal/computed status and unrounded U are equal in the preview and the report. When the preview is ahead, the export provably stays on the saved revision (same content hash) and the difference is real. | `B11AC1_PreviewExportConsistencyTests` |
 
 Linux regression after the addendum: **488/488** (Core 299, Persistence 31, P0 67, Presentation 62, Reporting 29), 0 warnings, and stub builds 0/0. The native items (1, 2, 3 live, 6, 7 UI, 8) are handed to the local session: `FOOTING-TESTER-PROMPT.md`.
+
+## Windows native acceptance (f11cd59) and cloud review
+Evidence: `evidence/batch-11a-c1/windows/README.md`. Environment: Windows 11, ETABS Ultimate 22.7.0, real ETABSv1.dll. Disposable fixture B06-F01 only; its hash was unchanged throughout. The user's own ETABS instances were never attached, clicked or closed.
+
+| PM item | Result |
+|---|---|
+| 1 Real-API build + regression | **PASS**: 488/488 baseline, 491/491 after the PM9 fixes. Cloud rerun of f11cd59: 491/491; 0 warnings after cleanup. |
+| 2 DLL discovery outside ETABS | **PASS**: no DLL in the tool folder; resolved from the ETABS 22 install, with and without `KSD_ETABS_API_DIR`. |
+| 3 Attach | **PARTIAL**. PASS: refusal without a PID when 3 instances run; `--etabs-pid` attaches with "identity verified" and an unchanged hash, lock and units. NOT RUN: single instance without a PID, and "Active instance for API", because the user's own models were open. PID precedence holds by construction (an explicit PID skips GetObject). |
+| 4 Engine rejection | **PASS**: engine tests + UI. |
+| 5 Overlap after changes | **PASS**: move/resize appear and clear, no stale entries. F3 message captured. |
+| 6 TEST-ONLY rows 7/11 | **PASS**: PRELIMINARY optimum, group accepted, watermark + banner, not offered without the variable. |
+| 7 Preview/export | **PASS**: revision, dimensions and U are equal in the preview and the PDF, before and after a new save. |
+| 8 Original snapshots | **DONE**: reactions committed unchanged; protection files redacted; SHA-256 recorded. Values match the engineer package §1.1. Sign-off pending. |
+| 9 Defects | **3 fixed on Windows**: D1 SourceProtectionCheck honours `--etabs-pid` with several instances; D2 attach method recorded in the evidence; D3 U-2 Note always shown. Reviewed in the cloud: the protections are intact. |
+
+**Open finding F-C1-1.** ETABS asked to save B06-F01 at close after an API-read-only session. The tester answered No and the .EDB hash is unchanged. The Batch 11A control run, which only opened and closed the fixture in ETABS, gave the same prompt, which points to ETABS behaviour rather than KSD. PM review.
+
+**Minor observations (deferred):**
+- the profile status block needs F5 to refresh;
+- grouping history is not written by "Recommend";
+- a Sel tick needs two clicks;
+- the Validation column truncates messages;
+- the identity reports `versionNumber: 0` (known E-6).

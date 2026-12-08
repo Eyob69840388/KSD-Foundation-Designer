@@ -7,7 +7,6 @@ using Ksd.Domain.CodeProfiles;
 using Ksd.Presentation;
 using Ksd.Presentation.Model;
 using Ksd.Reporting.Documents;
-using System.Linq;
 using Xunit;
 
 namespace Ksd.Reporting.Tests
