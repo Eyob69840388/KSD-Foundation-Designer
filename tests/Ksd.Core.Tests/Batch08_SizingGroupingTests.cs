@@ -55,9 +55,10 @@ namespace Ksd.Core.Tests
         public static ReinforcementLayout Lay(double h, BarLayer x, BarLayer y) =>
             new ReinforcementLayout(Length.Millimetres(h), new FaceReinforcement(Length.Millimetres(60), x, y, LayerDirection.X));
 
-        /// <summary>F01 template: SLS N_s, ULS combinations (id, N), γ_G = 1.35 on ULS; gross allowable q_a; test profile.</summary>
         /// <summary>EV-04C-I01: pins RC04 eligibility to Method A (full yield), the EV-04 conservative reference.</summary>
         public static F01ColumnFootingModel FullYield(F01ColumnFootingModel m) { m.Detailing!.ShearEligibility = ShearEligibilityMethod.FullYield; return m; }
+
+        /// <summary>F01 template: SLS N_s, ULS combinations (id, N), γ_G = 1.35 on ULS; gross allowable q_a; test profile.</summary>
 
         public static F01ColumnFootingModel F01(string id, double c, double nSls, params (string Id, double N)[] uls) => F01(id, c, 30, 250, nSls, uls);
 

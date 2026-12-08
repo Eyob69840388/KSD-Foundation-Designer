@@ -81,6 +81,18 @@ namespace Ksd.Reporting.Tests
         }
 
         [Fact]
+        public void RC04_report_carries_the_stored_eligibility_method_trace()
+        {
+            // EV-04C-I01 item 11: the report renders the stored RC04 trace (Method B quantities, or the reason for the Method A fallback)
+            var t = Samples.Test;
+            var doc = Samples.Builder(t).Footing(t.Rev("F1"));
+            var rc04 = R.Calcs(doc).Single(c => c.CheckId == "RC04-ONE-WAY-SHEAR");
+            Assert.Contains(rc04.Steps, s => s.Symbol == "sigma_face" || s.Symbol == "method_B");
+            var asl = rc04.Steps.First(s => s.Symbol == "A_sl,eligible");
+            Assert.Contains("Method", asl.Equation);
+        }
+
+        [Fact]
         public void Calculations_show_clause_equations_substitution_and_units()
         {
             var t = Samples.Test;
