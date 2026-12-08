@@ -4,12 +4,20 @@
 
 ## 1. Row 3.3: reaction sign convention and transfer to the founding plane
 
-### 1.1 Source values
-The ETABS ULS1 Base Reactions, as reported by the Windows operator session on 22.7 (the original evidence is in `C:\KSD-11A\`):
-- **F01:** FX = −75 kN, FZ = +2100 kN, MY = −225 kN·m.
-- **F02:** FX = −90 kN, FZ = +1215 kN. The operator did not report MY; the closed-form value about the wall centre is −270 kN·m.
+### 1.1 Source values (confirmed from the original operator evidence)
+**Source:** the ETABS 22.7 GUI Base Reactions table, read by the operator on 2026-12-07 and pasted verbatim into `evidence/batch-11a-windows/03-1-gui-base-reactions.txt` (branch `dev/eng-review-batch-11a`). File SHA-256: `73da6b84ea4540ff8315fb71d77c6dd49b566d3e8f3c9b91f86358c20abaabf2`.
 
-**Engineer:** confirm these against the snapshot JSON `B06-reactions-*.json` and its SHA-256 in `C:\KSD-11A\`. The Footing tester session will add the sanitized copies to `evidence/batch-11a-c1/windows/`.
+The operator also found that the API values (Results.BaseReact) match this table (Results-Interim.md, row 3.1), and the `Live_snapshots` test passed on the live snapshots (row 3.2).
+
+| Fixture | Combination | FX (kN) | FZ (kN) | MY (kN·m), about the global origin | MY about the footing centre | Package value | Status |
+|---|---|---|---|---|---|---|---|
+| F01 | ULS1 | −75 | +2100 | −225 | −225 (column at the origin) | −75 / +2100 / −225 | **Confirmed** |
+| F02 | ULS1 | −90 | +1215 | −2092.5 | −2092.5 − (r_c × F)_y = −2092.5 + 1.5·1215 = **−270** | −90 / +1215 / −270 | **Confirmed** (MY now confirmed too) |
+| F02 | SLS1 | −60 | +900 | −1530 | −1530 + 1.5·900 = −180 | (not used in 3.3) | recorded |
+
+Here r_c = (1.5, 0, 0) m is the wall centre, and M_c = M_o − r_c × F, so (r_c × F)_y = −x_c·F_z = −1822.5 kN·m for ULS1.
+
+**Still to attach:** the SHA-256 of the original `B06-reactions-*.json` / `B06-protection-*.json` snapshots. They are on the operator PC under `C:\KSD-11A\B06-evidence\` and are not on GitHub. The Windows session copies them, sanitized, to `evidence/batch-11a-c1/windows/`.
 
 ### 1.2 Convention
 1. ETABS reports the reaction **on the structure**. The action **on the footing** is its negative: A = −R.
