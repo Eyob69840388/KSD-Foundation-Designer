@@ -1,0 +1,16 @@
+Batch 06 extraction verdict: BLOCKED
+Reading joint reactions failed: FAIL[etabs-reactions] Results.JointReact(1) returned non-zero (results unavailable or nothing selected for output). (rc=1, retryable=False)
+  Declared fixture identity: C:\KSD-B06\fixture\B06-F01.EDB [win32-file-id vol=<redacted-volume-serial> idx=00030000000B743D]
+  ETABS processes before: 3 [17692|2026-12-08T09:19:08.0152783Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE; 23480|2026-12-08T07:53:54.0641553Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE; 24884|2026-12-08T09:07:18.8839029Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE]
+  Operator-selected ETABS process: 17692|2026-12-08T09:19:08.0152783Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE; 2 other instance(s) running, not attached and not tracked.
+  Fixture SHA-256 before: 67daa44f934441b3529016baa45f1bacde2014b25b19747e81aac8a82cb4e59d
+  Adapter after attach: EtabsSourceReader (ETABSv1 1.0.0.0 from C:\Program Files\Computers and Structures\ETABS 22\ETABSv1.dll, x64, CLR 4.0.30319.42000; attach: GetObjectProcess (PID 17692, operator-selected); identity verified (window title names the model))
+  Attached model identity: C:\KSD-B06\fixture\B06-F01.EDB [win32-file-id vol=<redacted-volume-serial> idx=00030000000B743D]
+  Supports read: 1 joints, 1 restrained.
+  Combinations read: 3.
+  BLOCKED: Reading joint reactions failed: FAIL[etabs-reactions] Results.JointReact(1) returned non-zero (results unavailable or nothing selected for output). (rc=1, retryable=False)
+  Detached (references released; ETABS and the model left open).
+  Fixture SHA-256 after:  67daa44f934441b3529016baa45f1bacde2014b25b19747e81aac8a82cb4e59d
+  ETABS processes after: 3 [17692|2026-12-08T09:19:08.0152783Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE; 23480|2026-12-08T07:53:54.0641553Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE; 24884|2026-12-08T09:07:18.8839029Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE]
+Evidence: C:\KSD-11A\C1\pm3\e\B06-protection-20261208T092511Z.json
+EXIT=2

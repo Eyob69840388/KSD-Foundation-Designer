@@ -1,0 +1,7 @@
+2026-12-08T12:19:07.8638708+03:00	Claude launched ETABS.exe PID 17692 (GUI) with C:\KSD-B06\fixture\B06-F01.EDB for C1 PM2/PM3; user instances 23480, 24884 untouched
+KSD app (no TEST var) PID 24724 started 2026-12-08T12:25:45.4498348+03:00
+KSD app PIDs 24724,20596 (new unsaved projects) stopped 2026-12-08T12:28:14.3137728+03:00
+KSD app (KSD_ALLOW_TEST_PROFILE=1) PID 16120 started 2026-12-08T12:28:19.6219397+03:00
+KSD app PID 16120 stopped without saving after last save (rev ae35f1e8) 2026-12-08T12:42:40.7011361+03:00
+KSD app (U-2 recheck) PID 12828 started 2026-12-08T12:43:33.0893791+03:00
+KSD app PID 12828 stopped (no project) 2026-12-08T12:44:13.2243452+03:00

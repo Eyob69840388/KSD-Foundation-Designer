@@ -1,0 +1,1 @@
+issues after moving F-3 to X=13: Footing outlines (designed size; dashed = not designed), supports, rotation, dimensions and group labels. Red = overlap or clearance issue. Click to select (Ctrl adds); selection is shared with the foundation list. Conflicts are reported only: no automatic conversion to combined or strap footings.

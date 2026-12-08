@@ -60,7 +60,7 @@ namespace Ksd.P0.Smoke
                 try
                 {
                     var check = new SourceProtectionCheck(reader, new Sha256FileFingerprinter(),
-                        new SystemProcessObserver("ETABS"), new FileIdentityResolver());
+                        new SystemProcessObserver("ETABS"), new FileIdentityResolver(), etabsPid);
                     report = check.Run(fixture);
                 }
                 catch (Exception ex)

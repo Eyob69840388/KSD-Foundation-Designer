@@ -12,7 +12,9 @@ namespace Ksd.Application
     ///
     /// Phases:
     ///   A. Pre-conditions (no API call): absolute declared fixture path; canonical file identity;
-    ///      exactly ONE running ETABS instance with complete identity (PID + start time + path);
+    ///      exactly ONE running ETABS instance with complete identity (PID + start time + path), or - Batch 11A-C1 -
+    ///      the operator-selected process (--etabs-pid) running with complete identity; other instances are then
+    ///      neither attached nor tracked;
     ///      fixture SHA-256.
     ///   B. Read-only API session: attach → identify → identity gate (same physical file) →
     ///      lock gate (fixture must be locked/analysed) → identify again. Detach ALWAYS runs.
@@ -42,10 +44,14 @@ namespace Ksd.Application
         private readonly IFileFingerprinter _fingerprinter;
         private readonly IProcessObserver _processes;
         private readonly IFileIdentityResolver _identity;
+        private readonly int? _selectedPid;
 
+        /// <param name="selectedProcessId">Batch 11A-C1: the ETABS process the operator selected (e.g. --etabs-pid), the same PID the
+        /// reader attaches to. Null: exactly one running instance is required (several are refused as ambiguous).</param>
         public SourceProtectionCheck(ISourceReader reader, IFileFingerprinter fingerprinter,
-            IProcessObserver processes, IFileIdentityResolver identity)
+            IProcessObserver processes, IFileIdentityResolver identity, int? selectedProcessId = null)
         {
+            _selectedPid = selectedProcessId;
             _reader = reader ?? throw new ArgumentNullException(nameof(reader));
             _fingerprinter = fingerprinter ?? throw new ArgumentNullException(nameof(fingerprinter));
             _processes = processes ?? throw new ArgumentNullException(nameof(processes));
@@ -78,6 +84,7 @@ namespace Ksd.Application
                 else Block("Declared fixture identity could not be resolved: " + declared);
             }
 
+            ProcessObservation? selected = null;          // the process whose identity is tracked
             var before = ObserveProcesses(_processes, log, "before", out var procErrBefore);
             r.ProcessesBefore = before ?? Array.Empty<ProcessObservation>();
             if (before != null)
@@ -86,10 +93,27 @@ namespace Ksd.Application
                 Block(procErrBefore + "; ownership cannot be proven.");
             else if (r.ProcessesBefore.Count == 0)
                 Block("No running ETABS instance. Start ETABS manually and open the disposable fixture.");
+            else if (_selectedPid is int spid)
+            {
+                var sel = r.ProcessesBefore.FirstOrDefault(p => p.ProcessId == spid);
+                if (sel == null)
+                    Block($"The selected ETABS process (PID {spid}) is not running; running ETABS PIDs: {string.Join(", ", r.ProcessesBefore.Select(p => p.ProcessId))}.");
+                else if (!sel.IdentityComplete)
+                    Block($"Selected ETABS process (PID {spid}) identity incomplete (start time or executable path unreadable); ownership cannot be proven.");
+                else
+                {
+                    selected = sel;
+                    log.Add($"Operator-selected ETABS process: {sel.IdentityKey}" + (r.ProcessesBefore.Count > 1
+                        ? $"; {r.ProcessesBefore.Count - 1} other instance(s) running, not attached and not tracked."
+                        : "."));
+                }
+            }
             else if (r.ProcessesBefore.Count > 1)
-                Block($"{r.ProcessesBefore.Count} ETABS instances are running; the API attach target is ambiguous. Close all but the fixture instance.");
+                Block($"{r.ProcessesBefore.Count} ETABS instances are running; the API attach target is ambiguous. Close all but the fixture instance, or select one by PID (--etabs-pid). Running ETABS PIDs: {string.Join(", ", r.ProcessesBefore.Select(p => p.ProcessId))}.");
             else if (!r.ProcessesBefore[0].IdentityComplete)
                 Block("ETABS process identity incomplete (start time or executable path unreadable); ownership cannot be proven.");
+            else
+                selected = r.ProcessesBefore[0];
 
             if (r.DeclaredIdentity != null)
             {
@@ -106,6 +130,9 @@ namespace Ksd.Application
                 {
                     var attach = _reader.AttachToRunningInstance();
                     r.AttachResult = attach.ToString();
+                    // Batch 11A-C1: re-read after the attach so the evidence names the attach method and identity check.
+                    try { r.Adapter = _reader.AdapterDescription; log.Add("Adapter after attach: " + r.Adapter); }
+                    catch (Exception ex) { log.Add($"WARNING: adapter description unreadable after attach ({ex.GetType().Name})."); }
                     if (!attach.IsSuccess) Block("Attach to running instance failed: " + attach);
 
                     if (blocked == null)
@@ -201,13 +228,14 @@ namespace Ksd.Application
             }
 
             // Process identity (finding 6): PID + start time + path.
-            if (before != null && after != null && r.ProcessesBefore.Count == 1 && r.ProcessesBefore[0].IdentityComplete)
+            if (before != null && after != null && selected != null)
             {
-                var attachedKey = r.ProcessesBefore[0].IdentityKey;
+                var attachedKey = selected.IdentityKey;
+                var beforeKeys = new HashSet<string>(r.ProcessesBefore.Select(p => p.IdentityKey));
                 var afterKeys = new HashSet<string>(r.ProcessesAfter.Select(p => p.IdentityKey));
                 if (!afterKeys.Contains(attachedKey))
                     failures.Add($"The ETABS instance present at start ({attachedKey}) is no longer running with the same identity (terminated or restarted). KSD must never terminate or restart ETABS.");
-                var others = afterKeys.Where(k => k != attachedKey).ToArray();
+                var others = afterKeys.Where(k => k != attachedKey && !beforeKeys.Contains(k)).ToArray();
                 if (others.Length > 0)
                     r.SecondaryFindings.Add($"Other ETABS process(es) appeared during the check ({string.Join("; ", others)}); the environment was not controlled. Rerun with a single instance.");
             }
@@ -290,7 +318,7 @@ namespace Ksd.Application
         }
 
         public string DeclaredFixturePath { get; }
-        public string Adapter { get; }
+        public string Adapter { get; internal set; }
         public FileIdentity? DeclaredIdentity { get; set; }
         public FileIdentity? ModelIdentity { get; set; }
         public IReadOnlyList<ProcessObservation> ProcessesBefore { get; set; } = Array.Empty<ProcessObservation>();

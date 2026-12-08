@@ -291,6 +291,45 @@ namespace Ksd.P0.Tests
             Assert.Contains("ambiguous", r.PrimaryReason);
         }
 
+        // Batch 11A-C1 (Windows rerun): --etabs-pid selects one instance; other running instances must not block it.
+        [Fact]
+        public void C1_selected_pid_among_several_instances_attaches_and_tracks_only_that_process()
+        {
+            var reader = new FakeSourceReader().Then(Id()).Then(Id());
+            var r = new SourceProtectionCheck(reader, new Sha256FileFingerprinter(),
+                new FakeProcessObserver().Then(4242, 5151, 6161), new FileIdentityResolver(), selectedProcessId: 5151).Run(_fixture);
+            Assert.Equal(Verdict.Pass, r.Verdict);
+            Assert.Equal(1, reader.AttachCalls);
+            Assert.Contains(r.Log, l => l.Contains("Operator-selected ETABS process") && l.Contains("2 other instance(s)"));
+            Assert.Contains(r.Log, l => l.StartsWith("Adapter after attach: "));       // attach method recorded in evidence
+        }
+
+        [Fact]
+        public void C1_selected_pid_not_running_is_blocked_without_attach()
+        {
+            var reader = new FakeSourceReader().Then(Id());
+            var r = new SourceProtectionCheck(reader, new Sha256FileFingerprinter(),
+                new FakeProcessObserver().Then(4242, 5151), new FileIdentityResolver(), selectedProcessId: 7777).Run(_fixture);
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            Assert.Equal(0, reader.AttachCalls);
+            Assert.Contains("PID 7777", r.PrimaryReason);
+            Assert.Contains("4242, 5151", r.PrimaryReason);
+        }
+
+        [Fact]
+        public void C1_selected_pid_restarted_during_check_fails()
+        {
+            var reader = new FakeSourceReader().Then(Id()).Then(Id());
+            var procs = new FakeProcessObserver()
+                .Then(new ProcessObservation(4242, "ETABS", FakeProcessObserver.EtabsPath, new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc).AddSeconds(4242)),
+                      new ProcessObservation(5151, "ETABS", FakeProcessObserver.EtabsPath, new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc).AddSeconds(5151)))
+                .Then(new ProcessObservation(4242, "ETABS", FakeProcessObserver.EtabsPath, new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc).AddSeconds(4242)),
+                      FakeProcessObserver.Restarted(5151));
+            var r = new SourceProtectionCheck(reader, new Sha256FileFingerprinter(), procs, new FileIdentityResolver(), selectedProcessId: 5151).Run(_fixture);
+            Assert.Equal(Verdict.Fail, r.Verdict);
+            Assert.Contains("no longer running with the same identity", r.PrimaryReason);
+        }
+
         [Fact]
         public void F4_no_running_instance_is_blocked_without_attach()
         {

@@ -1,0 +1,50 @@
+# footing-F-1-59f89fc6174c.pdf (pdftotext -layout excerpt; SHA-256 of PDF D545E3C824B4665BC38AFAFAD2A70F11EF4D9DD12833618264451D5A3BDE6EE5)
+
+PRELIMINARY — NOT FOR CONSTRUCTION
+FORCalculation revision59f89fc6174c4472934d0de794fe9dd5 (Draft, parent 1b907960d4244ee9b21f4cb3bcb64263)
+CONSCode profileETH-EC-2015-TEST-ONLY vtest-candidates-0.2.0-draft, hash
+Design status: PRELIMINARY - not verified, not for construction. No calculated failure, but checks remain NOT
+TEST-ONLY CODE PROFILE (ETH-EC-2015-TEST-ONLY vtest-candidates-0.2.0-draft): unresolved parameters carry
+PRELIMINARY — NOT FOR CONSTRUCTION: this is not a verified design.
+Code profile                         ETH-EC-2015-TEST-ONLY vtest-candidates-0.2.0-draft
+Sizing outcome                       PreliminaryOptimum; optimality established; 214 of 20000 evaluations
+Design messages: Preliminary screening optimum: mandatory checks remain NOT VERIFIED (unverified parameters, open inputs
+Concrete f_ck                        properties from the code profile (table below)
+PRELIMINARY — NOT FOR CONSTRUCTION
+PRELIMINARY — NOT FOR CONSTRUCTION
+FORThickness h     550 mm
+Section X-X (along X)                                                                                     PRELIMINARY — NOT FOR CONSTRUCTION
+PRELIMINARY — NOT FOR CONSTRUCTION
+PRELIMINARY — NOT FOR CONSTRUCTION
+Utilization               U = 0.94644526748971181 (stored, unrounded; ≈ 0.946)
+PRELIMINARY — NOT FOR CONSTRUCTION
+Utilization                    U = 0.79728960905349788 (stored, unrounded; ≈ 0.797)
+Utilization                    not computed
+PRELIMINARY — NOT FOR CONSTRUCTION
+Utilization                     U = 0 (stored, unrounded; ≈ 0.000)
+Utilization                     not computed
+Utilization                     not computed
+Utilization                     U = 0.60595251542928585 (stored, unrounded; ≈ 0.606)
+PRELIMINARY — NOT FOR CONSTRUCTION
+A_s,max_ch   maximum steel not in the code profile (ALG-    d = 469 mm                               0
+Utilization                       U = 0.98095074357111622 (stored, unrounded; ≈ 0.981)
+PRELIMINARY — NOT FOR CONSTRUCTION
+CONSgamma_ccode profile P03                                                                                CES 149 §6.2.2(1)
+PRELIMINARY — NOT FOR CONSTRUCTION
+Utilization                   U = 0.72087658592848913 (stored, unrounded; ≈ 0.721)
+PRELIMINARY — NOT FOR CONSTRUCTION
+Utilization                         not computed
+Utilization                         U = 0 (stored, unrounded; ≈ 0.000)
+PRELIMINARY — NOT FOR CONSTRUCTION
+Utilization                       U = 0.5929411764705883 (stored, unrounded; ≈ 0.593)
+Utilization                       U = 0.953707907225767 (stored, unrounded; ≈ 0.954)
+PRELIMINARY — NOT FOR CONSTRUCTION
+Utilization                       U = 0.5714285714285714 (stored, unrounded; ≈ 0.571)
+PRELIMINARY — NOT FOR CONSTRUCTION
+Utilization                       U = 0.43458646706542897 (stored, unrounded; ≈ 0.435)
+PRELIMINARY — NOT FOR CONSTRUCTION
+Utilization                  U = 0.66666666666666663 (stored, unrounded; ≈ 0.667)
+Utilization                  not computed
+PRELIMINARY — NOT FOR CONSTRUCTION
+PRELIMINARY - not verified, not for construction — No calculated failure, but checks remain NOT VERIFIED (unverified
+PRELIMINARY — NOT FOR CONSTRUCTION

@@ -1,0 +1,74 @@
+{
+  "session": "P0-01",
+  "verdict": "PASS",
+  "summary": "Fixture file unchanged; selected metadata unchanged; attached ETABS process identity unchanged. PASS covers: fixture file SHA-256 and length unchanged; selected metadata (model path, lock state, present units, program version) unchanged across two reads; the single attached ETABS process kept its identity (PID, start time, executable path). NOT covered: full in-memory model state; availability of analysis results; behaviour of API members other than those exercised.",
+  "declaredFixturePath": "C:\\KSD-B06\\fixture\\B06-F02.EDB",
+  "adapter": "EtabsSourceReader (ETABSv1 1.0.0.0, x64, CLR 4.0.30319.42000)",
+  "primaryReason": null,
+  "secondaryFindings": [],
+  "missingEvidence": [],
+  "claimScope": "PASS covers: fixture file SHA-256 and length unchanged; selected metadata (model path, lock state, present units, program version) unchanged across two reads; the single attached ETABS process kept its identity (PID, start time, executable path). NOT covered: full in-memory model state; availability of analysis results; behaviour of API members other than those exercised.",
+  "resultsAvailability": "NOT VERIFIED in P0-01: a locked model indicates an analysis was run, not that results are readable. Result availability is a P0-02 check (read a result table without changing output selections).",
+  "attachAttempted": true,
+  "attachResult": "OK(True)",
+  "declaredIdentity": {
+    "declaredPath": "C:\\KSD-B06\\fixture\\B06-F02.EDB",
+    "canonicalPath": "C:\\KSD-B06\\fixture\\B06-F02.EDB",
+    "method": "win32-file-id",
+    "volumeSerial": "<redacted-volume-serial>",
+    "fileIndex": "00060000000B7451"
+  },
+  "modelIdentity": {
+    "declaredPath": "C:\\KSD-B06\\fixture\\B06-F02.EDB",
+    "canonicalPath": "C:\\KSD-B06\\fixture\\B06-F02.EDB",
+    "method": "win32-file-id",
+    "volumeSerial": "<redacted-volume-serial>",
+    "fileIndex": "00060000000B7451"
+  },
+  "environment": {
+    "frameworkDescription": ".NET Framework 4.8.9139.0",
+    "machineName": "<redacted-machine>",
+    "origin": "live",
+    "osDescription": "Microsoft Windows 10.0.22621 ",
+    "processArchitecture": "X64",
+    "snapshotSha256": "daeb354b3d0b44f16e441a1190a7e4a9a200221d76b1c9f7c400d0278f14f917",
+    "toolVersion": "0.0.1.0",
+    "utcEnd": "2026-12-04T15:37:52.4457480Z",
+    "utcStart": "2026-12-04T15:37:52.3506080Z"
+  },
+  "fingerprintBefore": {
+    "path": "C:\\KSD-B06\\fixture\\B06-F02.EDB",
+    "length": 171830,
+    "sha256": "df012511a613664ce42d35097ad3ed73676b9e7ae2f08390679aa4770c1c7bbf",
+    "lastWriteUtc": "2026-12-04T15:27:15.7630406Z"
+  },
+  "fingerprintAfter": {
+    "path": "C:\\KSD-B06\\fixture\\B06-F02.EDB",
+    "length": 171830,
+    "sha256": "df012511a613664ce42d35097ad3ed73676b9e7ae2f08390679aa4770c1c7bbf",
+    "lastWriteUtc": "2026-12-04T15:27:15.7630406Z"
+  },
+  "identityBefore": {
+    "programName": "ETABS",
+    "programVersion": "22.7.0",
+    "versionNumber": 0,
+    "modelPath": "C:\\KSD-B06\\fixture\\B06-F02.EDB",
+    "isLocked": true,
+    "presentUnits": "N_mm_C",
+    "capturedUtc": "2026-12-04T15:37:52.3839537Z",
+    "notes": []
+  },
+  "identityAfter": {
+    "programName": "ETABS",
+    "programVersion": "22.7.0",
+    "versionNumber": 0,
+    "modelPath": "C:\\KSD-B06\\fixture\\B06-F02.EDB",
+    "isLocked": true,
+    "presentUnits": "N_mm_C",
+    "capturedUtc": "2026-12-04T15:37:52.4298332Z",
+    "notes": []
+  },
+  "processesBefore": [{"processId": 6356, "name": "ETABS", "identityKey": "6356|2026-12-04T15:37:38.4403566Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE", "identityComplete": true, "executablePath": "C:\\Program Files\\Computers and Structures\\ETABS 22\\ETABS.exe", "startTimeUtc": "2026-12-04T15:37:38.4403566Z"}],
+  "processesAfter": [{"processId": 6356, "name": "ETABS", "identityKey": "6356|2026-12-04T15:37:38.4403566Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE", "identityComplete": true, "executablePath": "C:\\Program Files\\Computers and Structures\\ETABS 22\\ETABS.exe", "startTimeUtc": "2026-12-04T15:37:38.4403566Z"}],
+  "log": ["Declared fixture identity: C:\\KSD-B06\\fixture\\B06-F02.EDB [win32-file-id vol=<redacted-volume-serial> idx=00060000000B7451]", "ETABS processes before: 1 [6356|2026-12-04T15:37:38.4403566Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE]", "Fixture SHA-256 before: df012511a613664ce42d35097ad3ed73676b9e7ae2f08390679aa4770c1c7bbf", "Attached model identity: C:\\KSD-B06\\fixture\\B06-F02.EDB [win32-file-id vol=<redacted-volume-serial> idx=00060000000B7451]", "Supports read: 3 joints, 3 restrained.", "Combinations read: 3.", "Reaction rows read: 12 (output selection not changed by KSD).", "Detached (references released; ETABS and the model left open).", "Fixture SHA-256 after:  df012511a613664ce42d35097ad3ed73676b9e7ae2f08390679aa4770c1c7bbf", "ETABS processes after: 1 [6356|2026-12-04T15:37:38.4403566Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE]"]
+}

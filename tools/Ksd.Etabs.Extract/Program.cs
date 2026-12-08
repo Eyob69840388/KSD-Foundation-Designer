@@ -60,7 +60,7 @@ namespace Ksd.Etabs.Extract
                 try
                 {
                     result = new ReactionExtraction(reader, new Sha256FileFingerprinter(), new SystemProcessObserver("ETABS"),
-                        new FileIdentityResolver(), "live").Run(fixture, names);
+                        new FileIdentityResolver(), "live", etabsPid).Run(fixture, names);
                 }
                 catch (Exception ex) { crash = $"{ex.GetType().Name}: {ex.Message}"; }
             }

@@ -39,10 +39,10 @@ namespace Ksd.Application
 
         /// <param name="origin">"live" for the real ETABS adapter, "stub" for a fake reader (recorded in the snapshot).</param>
         public ReactionExtraction(IReactionReader reader, IFileFingerprinter fingerprinter, IProcessObserver processes,
-            IFileIdentityResolver identity, string origin)
+            IFileIdentityResolver identity, string origin, int? selectedProcessId = null)
         {
             _reader = reader ?? throw new ArgumentNullException(nameof(reader));
-            _check = new SourceProtectionCheck(reader, fingerprinter, processes, identity);
+            _check = new SourceProtectionCheck(reader, fingerprinter, processes, identity, selectedProcessId);
             _origin = string.IsNullOrWhiteSpace(origin) ? "unknown" : origin;
         }
 

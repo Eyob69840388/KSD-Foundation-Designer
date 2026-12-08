@@ -1,0 +1,8 @@
+Done: 3 foundation(s).
+Every candidate is checked by the engine under all combinations. PRELIMINARY results are never shown as approved. Calculation runs in the background; the window stays responsive.
+PRELIMINARY - not verified, not for construction
+L2700-B2700-h550-XT14@100-YT14@100
+Preliminary screening optimum: mandatory checks remain NOT VERIFIED (unverified parameters, open inputs or unapproved check set). Not a verified optimum.
+L2600-B2600-h500-XT16@100-YT16@100
+L2400-B2400-h450-XT16@100-YT16@100
+

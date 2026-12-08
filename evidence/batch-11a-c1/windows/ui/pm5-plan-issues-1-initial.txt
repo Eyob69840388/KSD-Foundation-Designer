@@ -1,0 +1,4 @@
+Footing outlines (designed size; dashed = not designed), supports, rotation, dimensions and group labels. Red = overlap or clearance issue. Click to select (Ctrl adds); selection is shared with the foundation list. Conflicts are reported only: no automatic conversion to combined or strap footings.
+Overlap
+F-1 and F-3 overlap in plan by 1600 mm (founding levels differ by 0 mm). Not converted automatically: resize, relocate, or consider a combined or strap foundation (F04/F05/F06, R2).
+

@@ -1,0 +1,11 @@
+P0-01 smoke verdict: BLOCKED
+3 ETABS instances are running; the API attach target is ambiguous. Close all but the fixture instance, or select one by PID (--etabs-pid). Running ETABS PIDs: 17692, 23480, 24884.
+  missing evidence: model identity (first read), attached model file identity, model identity (second read)
+  Declared fixture identity: C:\KSD-B06\fixture\B06-F01.EDB [win32-file-id vol=<redacted-volume-serial> idx=00030000000B743D]
+  ETABS processes before: 3 [17692|2026-12-08T09:19:08.0152783Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE; 23480|2026-12-08T07:53:54.0641553Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE; 24884|2026-12-08T09:07:18.8839029Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE]
+  BLOCKED: 3 ETABS instances are running; the API attach target is ambiguous. Close all but the fixture instance, or select one by PID (--etabs-pid). Running ETABS PIDs: 17692, 23480, 24884.
+  Fixture SHA-256 before: 67daa44f934441b3529016baa45f1bacde2014b25b19747e81aac8a82cb4e59d
+  Fixture SHA-256 after:  67daa44f934441b3529016baa45f1bacde2014b25b19747e81aac8a82cb4e59d
+  ETABS processes after: 3 [17692|2026-12-08T09:19:08.0152783Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE; 23480|2026-12-08T07:53:54.0641553Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE; 24884|2026-12-08T09:07:18.8839029Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE]
+Evidence: C:\KSD-11A\C1\pm3\c\P0-01-smoke-20261208T092348Z.json
+EXIT=2

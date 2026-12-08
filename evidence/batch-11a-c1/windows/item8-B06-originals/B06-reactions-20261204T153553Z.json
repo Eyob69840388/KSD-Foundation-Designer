@@ -1,0 +1,22 @@
+{
+  "schema": "ksd.etabs-reactions/1",
+  "origin": "live",
+  "adapter": "EtabsSourceReader (ETABSv1 1.0.0.0, x64, CLR 4.0.30319.42000)",
+  "capturedUtc": "2026-12-04T15:35:53.7782814Z",
+  "model": {"program": "ETABS", "version": "22.7.0", "versionNumber": 0, "path": "C:\\KSD-B06\\fixture\\B06-F01.EDB", "locked": true, "presentUnits": "N_mm_C"},
+  "file": {"sha256Before": "67daa44f934441b3529016baa45f1bacde2014b25b19747e81aac8a82cb4e59d", "sha256After": "67daa44f934441b3529016baa45f1bacde2014b25b19747e81aac8a82cb4e59d", "length": 170598},
+  "supports": [
+    {"name": "1", "x": 0, "y": 0, "z": 0, "restraints": [true, true, true, true, true, true], "localAxesRotated": false}
+  ],
+  "combinations": [
+    {"name": "ENV1", "type": "Envelope", "rawType": "1"},
+    {"name": "SLS1", "type": "LinearAdditive", "rawType": "0"},
+    {"name": "ULS1", "type": "LinearAdditive", "rawType": "0"}
+  ],
+  "reactions": [
+    {"support": "1", "case": "ENV1", "stepType": "Max", "stepNum": 0, "F1": -50000.000000000015, "F2": 0, "F3": 2100000.0000000009, "M1": 0, "M2": -150000000.00000003, "M3": 0},
+    {"support": "1", "case": "ENV1", "stepType": "Min", "stepNum": 0, "F1": -75000.000000000029, "F2": 0, "F3": 1500000.0000000005, "M1": 0, "M2": -225000000.00000006, "M3": 0},
+    {"support": "1", "case": "SLS1", "stepType": "Single Value", "stepNum": 0, "F1": -50000.000000000015, "F2": 0, "F3": 1500000.0000000005, "M1": 0, "M2": -150000000.00000003, "M3": 0},
+    {"support": "1", "case": "ULS1", "stepType": "Single Value", "stepNum": 0, "F1": -75000.000000000029, "F2": 0, "F3": 2100000.0000000009, "M1": 0, "M2": -225000000.00000006, "M3": 0}
+  ]
+}

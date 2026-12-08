@@ -1,0 +1,51 @@
+{
+  "session": "P0-01",
+  "verdict": "BLOCKED",
+  "summary": "3 ETABS instances are running; the API attach target is ambiguous. Close all but the fixture instance.",
+  "declaredFixturePath": "C:\\KSD-B06\\fixture\\B06-F01.EDB",
+  "adapter": "EtabsSourceReader (ETABSv1 1.0.0.0 from C:\\Program Files\\Computers and Structures\\ETABS 22\\ETABSv1.dll, x64, CLR 4.0.30319.42000; attach: not attached)",
+  "primaryReason": "3 ETABS instances are running; the API attach target is ambiguous. Close all but the fixture instance.",
+  "secondaryFindings": [],
+  "missingEvidence": ["model identity (first read)", "attached model file identity", "model identity (second read)"],
+  "claimScope": "PASS covers: fixture file SHA-256 and length unchanged; selected metadata (model path, lock state, present units, program version) unchanged across two reads; the single attached ETABS process kept its identity (PID, start time, executable path). NOT covered: full in-memory model state; availability of analysis results; behaviour of API members other than those exercised.",
+  "resultsAvailability": "NOT VERIFIED in P0-01: a locked model indicates an analysis was run, not that results are readable. Result availability is a P0-02 check (read a result table without changing output selections).",
+  "attachAttempted": false,
+  "attachResult": null,
+  "declaredIdentity": {
+    "declaredPath": "C:\\KSD-B06\\fixture\\B06-F01.EDB",
+    "canonicalPath": "C:\\KSD-B06\\fixture\\B06-F01.EDB",
+    "method": "win32-file-id",
+    "volumeSerial": "<redacted-volume-serial>",
+    "fileIndex": "00030000000B743D"
+  },
+  "modelIdentity": null,
+  "environment": {
+    "clrVersion": "4.0.30319.42000",
+    "frameworkDescription": ".NET Framework 4.8.9139.0",
+    "is64BitProcess": "True",
+    "machineName": "<redacted-machine>",
+    "osArchitecture": "X64",
+    "osDescription": "Microsoft Windows 10.0.22621 ",
+    "processArchitecture": "X64",
+    "toolVersion": "0.0.1.0",
+    "utcEnd": "2026-12-08T09:19:38.6499957Z",
+    "utcStart": "2026-12-08T09:19:38.5954508Z"
+  },
+  "fingerprintBefore": {
+    "path": "C:\\KSD-B06\\fixture\\B06-F01.EDB",
+    "length": 170598,
+    "sha256": "67daa44f934441b3529016baa45f1bacde2014b25b19747e81aac8a82cb4e59d",
+    "lastWriteUtc": "2026-12-04T15:26:42.5111849Z"
+  },
+  "fingerprintAfter": {
+    "path": "C:\\KSD-B06\\fixture\\B06-F01.EDB",
+    "length": 170598,
+    "sha256": "67daa44f934441b3529016baa45f1bacde2014b25b19747e81aac8a82cb4e59d",
+    "lastWriteUtc": "2026-12-04T15:26:42.5111849Z"
+  },
+  "identityBefore": null,
+  "identityAfter": null,
+  "processesBefore": [{"processId": 17692, "name": "ETABS", "identityKey": "17692|2026-12-08T09:19:08.0152783Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE", "identityComplete": true, "executablePath": "C:\\Program Files\\Computers and Structures\\ETABS 22\\ETABS.exe", "startTimeUtc": "2026-12-08T09:19:08.0152783Z"}, {"processId": 23480, "name": "ETABS", "identityKey": "23480|2026-12-08T07:53:54.0641553Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE", "identityComplete": true, "executablePath": "C:\\Program Files\\Computers and Structures\\ETABS 22\\ETABS.exe", "startTimeUtc": "2026-12-08T07:53:54.0641553Z"}, {"processId": 24884, "name": "ETABS", "identityKey": "24884|2026-12-08T09:07:18.8839029Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE", "identityComplete": true, "executablePath": "C:\\Program Files\\Computers and Structures\\ETABS 22\\ETABS.exe", "startTimeUtc": "2026-12-08T09:07:18.8839029Z"}],
+  "processesAfter": [{"processId": 17692, "name": "ETABS", "identityKey": "17692|2026-12-08T09:19:08.0152783Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE", "identityComplete": true, "executablePath": "C:\\Program Files\\Computers and Structures\\ETABS 22\\ETABS.exe", "startTimeUtc": "2026-12-08T09:19:08.0152783Z"}, {"processId": 23480, "name": "ETABS", "identityKey": "23480|2026-12-08T07:53:54.0641553Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE", "identityComplete": true, "executablePath": "C:\\Program Files\\Computers and Structures\\ETABS 22\\ETABS.exe", "startTimeUtc": "2026-12-08T07:53:54.0641553Z"}, {"processId": 24884, "name": "ETABS", "identityKey": "24884|2026-12-08T09:07:18.8839029Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE", "identityComplete": true, "executablePath": "C:\\Program Files\\Computers and Structures\\ETABS 22\\ETABS.exe", "startTimeUtc": "2026-12-08T09:07:18.8839029Z"}],
+  "log": ["Declared fixture identity: C:\\KSD-B06\\fixture\\B06-F01.EDB [win32-file-id vol=<redacted-volume-serial> idx=00030000000B743D]", "ETABS processes before: 3 [17692|2026-12-08T09:19:08.0152783Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE; 23480|2026-12-08T07:53:54.0641553Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE; 24884|2026-12-08T09:07:18.8839029Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE]", "BLOCKED: 3 ETABS instances are running; the API attach target is ambiguous. Close all but the fixture instance.", "Fixture SHA-256 before: 67daa44f934441b3529016baa45f1bacde2014b25b19747e81aac8a82cb4e59d", "Fixture SHA-256 after:  67daa44f934441b3529016baa45f1bacde2014b25b19747e81aac8a82cb4e59d", "ETABS processes after: 3 [17692|2026-12-08T09:19:08.0152783Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE; 23480|2026-12-08T07:53:54.0641553Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE; 24884|2026-12-08T09:07:18.8839029Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE]"]
+}

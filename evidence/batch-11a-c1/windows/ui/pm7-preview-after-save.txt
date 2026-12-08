@@ -1,0 +1,28 @@
+KSD Foundation Designer - calculation summary (PREVIEW, Batch 10 renders the report)
+Project: B11A acceptance test Com/01   Profile: ETH-EC-2015-TEST-ONLY vtest-candidates-0.2.0-draft (a8e47440c689)   Engine: ksd-engineering/0.0.1.0
+Foundation F-1 (F01)   Status: PRELIMINARY - not verified, not for construction
+NOT A VERIFIED DESIGN - NOT FOR CONSTRUCTION.
+Design: L = 2800 mm, B = 2800 mm, h = 600 mm, bottom X T14@100, Y T14@100 (Manual, revision ae35f1e8d13a4b4c8d5c09e0a94c80fb)
+Check | formal | computed | U (unrounded) | governing case | location | explanation
+AC01-EQU-OVERTURNING | NotVerified | NotVerified |  | (none) | n/a | Missing mandatory input(s): an EQU combination for this check
+AC01-UPL-UPLIFT | NotVerified | NotVerified |  | (none) | n/a | Missing mandatory input(s): an EQU combination for this check
+GT01-BEARING-SEISMIC | NotVerified | NotVerified |  | (none) | n/a | Missing mandatory input(s): a seismic combination for this check
+GT01-BEARING-SLS | NotVerified | NotVerified | 0.89010612244897969 | SLS1 | SLS: maximum base pressure | Screening only: U = 0.89010612244897969 ≤ 1.0 is not a final PASS.
+GT01-BEARING-ULS | NotVerified | Pass | 0.74764285714285716 | ULS1 | ULS: effective area | Provisional/unconfirmed parameters: P12 (computed PASS is screening only).
+GT02-SLIDING | NotVerified | Pass | 0 | ULS1 | ULS: base interface | Provisional/unconfirmed parameters: P12 (computed PASS is screening only).
+GT03-SETTLEMENT | NotVerified | NotVerified |  | SLS1 | foundation (engineer-declared settlement) | Missing mandatory input(s): settlement basis (engineer-declared estimate or calculated externally), settlement estimate with provenance (geotechnical engineer; KSD does not compute settlement in R1), allowable settlement with source
+RC02-COVER | NotVerified | Pass | 0.66666666666666663 | (layout) | bottom face | Provisional/unconfirmed parameters: P17, P29, P30 (computed PASS is screening only).
+RC03-FLEXURE | NotVerified | NotVerified | 0.55305654836583884 | ULS1 | Y+ column face at y = 0.25 m, bottom steel | Screening only: U = 0.55305654836583884 ≤ 1.0 is not a final PASS.
+RC04-ONE-WAY-SHEAR | NotVerified | Pass | 0.86913570192168643 | ULS1 | Y+ section at y = 0.769 m (d from column face) | Provisional/unconfirmed parameters: P03, P07, P08 (computed PASS is screening only).
+RC06-PUNCHING-FOOTING | NotVerified | Pass | 0.73531838093074164 | ULS1 | control perimeter a = 0.47594054403697361 m from loaded face | Provisional/unconfirmed parameters: P03, P09a, P09b (computed PASS is screening only).
+RC07-PUNCHING-FACE | NotVerified | Pass | 0.65235219563110414 | ULS1 | loaded face (u0) | Provisional/unconfirmed parameters: P01, P03, P10, P41, P42 (computed PASS is screening only).
+RC09-INTERFACE-SHEAR | NotVerified | Pass | 0 | ULS1 | support–footing interface | Provisional/unconfirmed parameters: P01, P03, P31, P32, P41, P42 (computed PASS is screening only).
+RC10-LOCAL-BEARING | NotVerified | NotVerified | 0.5929411764705883 | ULS1 | column/footing interface | Screening only: U = 0.5929411764705883 ≤ 1.0 is not a final PASS; open: RC10 controlled definition and verification of P01/P03 (provisional).
+RC11-CRACK-WIDTH | NotVerified | Pass | 0.91359959190778883 | SLS1 | Y+ column face at y = 0.25 m, bottom steel (SLS) | Provisional/unconfirmed parameters: P20, P21, P35, P36, P37, P38 (computed PASS is screening only).
+RC12-ANCHORAGE | NotVerified | NotVerified |  | (layout) | column starter bars | Missing mandatory input(s): column starter bar diameter and straight embedment (B6)
+RC12-SPACING | NotVerified | Pass | 0.5714285714285714 | (layout) | bottom bars spanning X | Provisional/unconfirmed parameters: P23, P24, P25, P26, P27 (computed PASS is screening only).
+RC13-REINF-LIMITS | NotVerified | Pass | 0.47891686134213751 | (layout) | bottom bars spanning X (A_s,min) | Provisional/unconfirmed parameters: P19, P39, P40 (computed PASS is screening only).
+- Candidate set F01-CANDIDATE is not approved (CCS-0.1 (SRS-26 check families; owner-approved candidate basis B11; not activated pending controlled verification)).
+- NOT VERIFIED: GT01-BEARING-SLS, GT01-BEARING-ULS, GT02-SLIDING, GT01-BEARING-SEISMIC, AC01-EQU-OVERTURNING, AC01-UPL-UPLIFT, RC03-FLEXURE, RC04-ONE-WAY-SHEAR, RC06-PUNCHING-FOOTING, RC07-PUNCHING-FACE, RC12-ANCHORAGE, RC10-LOCAL-BEARING, RC11-CRACK-WIDTH, RC02-COVER, RC13-REINF-LIMITS, RC12-SPACING, GT03-SETTLEMENT, RC09-INTERFACE-SHEAR.
+Export source: saved revision ae35f1e8d13a4b4c8d5c09e0a94c80fb (matches this preview).
+

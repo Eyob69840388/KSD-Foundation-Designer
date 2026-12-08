@@ -77,15 +77,16 @@ namespace Ksd.Presentation
             {
                 if (value && !Concurrent)
                 {
-                    IncludeMessage = $"{Name} cannot be included: {RawType} results are not concurrent (signs and simultaneity are lost). R1 accepts linear additive combinations only.";
                     Raise(nameof(IncludeMessage)); Raise(nameof(Include)); return;
                 }
-                IncludeMessage = ""; Raise(nameof(IncludeMessage));
                 Set(ref _include, value);
             }
         }
         public bool CanInclude => Concurrent;
-        public string IncludeMessage { get; private set; } = "";
+        /// <summary>Batch 11A-C1 U-2 (Windows rerun): the check box of a refused row is disabled, so the explanation is shown from the start
+        /// rather than only after a tick attempt the operator can no longer make.</summary>
+        public string IncludeMessage => Concurrent ? ""
+            : $"{Name} cannot be included: {Type} results (ETABS type {RawType}) are not concurrent (signs and simultaneity are lost). R1 accepts linear additive combinations only.";
         public DesignSituation? Situation { get => _situation; set => Set(ref _situation, value); }
         public double PermanentFactor { get => _g; set => Set(ref _g, value); }
         public double SurchargeFactor { get => _q; set => Set(ref _q, value); }

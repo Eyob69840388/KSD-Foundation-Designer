@@ -16,6 +16,7 @@ namespace Ksd.Presentation.Tests
             vm.LoadText(T.SnapshotJson());
             var rsa = vm.Session.Combinations.Single(c => c.Name == "RSA-X");
             Assert.False(rsa.CanInclude);
+            Assert.Contains("not concurrent", rsa.IncludeMessage);     // explained before any tick attempt (the check box is disabled)
             string? raised = null; rsa.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CombinationRow.Include)) raised = e.PropertyName; };
             rsa.Include = true;
             Assert.False(rsa.Include);                                 // gate preserved

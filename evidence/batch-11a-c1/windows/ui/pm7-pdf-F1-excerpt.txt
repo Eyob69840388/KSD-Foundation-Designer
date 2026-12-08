@@ -1,0 +1,12 @@
+FORCalculation revision59f89fc6174c4472934d0de794fe9dd5 (Draft, parent 1b907960d4244ee9b21f4cb3bcb64263)
+TEST-ONLY CODE PROFILE (ETH-EC-2015-TEST-ONLY vtest-candidates-0.2.0-draft): unresolved parameters carry
+PRELIMINARY — NOT FOR CONSTRUCTION: this is not a verified design.
+NOTPlan L × B          2700 × 2700 mm
+FORThickness h     550 mm
+Utilization               U = 0.94644526748971181 (stored, unrounded; ≈ 0.946)
+Clause                         CES 158 §6.5.2, Annex D (FD-05 GT01; ALG-C12)
+Utilization                    U = 0.79728960905349788 (stored, unrounded; ≈ 0.797)
+Clause                         FD-03 ETD-03; FD-05 GT01, §8 (screen; ALG-C11/C10)
+Utilization                    not computed
+Clause                         CES 158 §6.5.3 (FD-05 GT02; ALG-C13)
+Utilization                     U = 0 (stored, unrounded; ≈ 0.000)

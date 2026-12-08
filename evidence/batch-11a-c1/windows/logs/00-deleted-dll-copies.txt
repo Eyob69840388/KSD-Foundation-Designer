@@ -1,0 +1,4 @@
+deleted src\Ksd.Infrastructure.Etabs\bin\Release\net48\ETABSv1.dll (SHA256 7CFBC7F317FFE7E88A930A04DE4E8B2A5D8534E5B0E0411DB0AB95A8D694AB6D)
+deleted tools\Ksd.Etabs.Extract\bin\Release\net48\ETABSv1.dll (SHA256 7CFBC7F317FFE7E88A930A04DE4E8B2A5D8534E5B0E0411DB0AB95A8D694AB6D)
+deleted tools\Ksd.P0.Smoke\bin\Release\net48\ETABSv1.dll (SHA256 7CFBC7F317FFE7E88A930A04DE4E8B2A5D8534E5B0E0411DB0AB95A8D694AB6D)
+left untouched (outside repo, original evidence area, build output of the test-only fixture builder): C:\KSD-11A\fixture-builder\bin\Release\net48\ETABSv1.dll
