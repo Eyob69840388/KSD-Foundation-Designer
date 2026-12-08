@@ -81,6 +81,23 @@ namespace Ksd.Engineering.Pipeline
     {
         public const string LayoutCase = "(layout)";
 
+        /// <summary>
+        /// EV-02B: copy of the load input with the stem footprint set to the support footprint clipped to the footing plan, when the
+        /// input has no explicit stem. The caller's input is never modified. A support with no overlap with the plan displaces nothing.
+        /// </summary>
+        internal static FoundationLoadInput WithSupportStem(FoundationLoadInput i, ColumnFootprint support)
+        {
+            if (i.Stem != null || support == null) return i;
+            double L2 = i.L.Metre / 2, B2 = i.B.Metre / 2;
+            double x0 = Math.Max(-L2, support.X0.Metre - support.Cx.Metre / 2), x1 = Math.Min(L2, support.X0.Metre + support.Cx.Metre / 2);
+            double y0 = Math.Max(-B2, support.Y0.Metre - support.Cy.Metre / 2), y1 = Math.Min(B2, support.Y0.Metre + support.Cy.Metre / 2);
+            if (!(x1 > x0) || !(y1 > y0)) return i;
+            var c = new FoundationLoadInput();
+            foreach (var pr in typeof(FoundationLoadInput).GetProperties().Where(pr => pr.CanRead && pr.CanWrite)) pr.SetValue(c, pr.GetValue(i));
+            c.Stem = new StemFootprint(Length.Metres(x1 - x0), Length.Metres(y1 - y0), Length.Metres((x0 + x1) / 2), Length.Metres((y0 + y1) / 2));
+            return c;
+        }
+
         public static FootingDesignResult Evaluate(FootingDesignInput input)
         {
             if (input == null) throw new ArgumentNullException(nameof(input));
@@ -95,7 +112,10 @@ namespace Ksd.Engineering.Pipeline
                 if (!Same(c.Input.L, g0.L) || !Same(c.Input.B, g0.B) || !Same(c.Input.Thickness, g0.Thickness))
                     throw new ArgumentException("All combinations must describe the same footing geometry (L, B, thickness).", nameof(input));
 
-            var loads = input.Combinations.Select(c => FoundationLoadAccounting.Evaluate(c.Input)).ToArray();
+            // EV-02B (EV-04 package B): the backfill volume excludes the concrete support (column/wall/pedestal) footprint,
+            // V_soil = (L·B − A_support)·H for a prismatic support wholly within the pad. A combination that carries no explicit
+            // stem footprint takes the support footprint clipped to the plan; an explicit engineer footprint is kept unchanged.
+            var loads = input.Combinations.Select(c => FoundationLoadAccounting.Evaluate(WithSupportStem(c.Input, input.Support))).ToArray();
             var situations = input.Combinations.Select(c => c.Situation).ToArray();
             var records = new List<CalculationRecord>();
             var sets = new List<CalculationSet>();
@@ -131,7 +151,8 @@ namespace Ksd.Engineering.Pipeline
                 else
                 {
                     Run(records, Flexure.CheckId, l.LoadCaseId, () => WallEnds(input.Type, Flexure.Evaluate(l, col, actual, fck, p).Flexure.Details));
-                    Run(records, OneWayShear.CheckId, l.LoadCaseId, () => OneWayShear.Evaluate(l, col, actual.ToSlabReinforcement(), fck, p).Sections);
+                    Run(records, OneWayShear.CheckId, l.LoadCaseId, () => OneWayShear.Evaluate(l, col, actual.ToSlabReinforcement(), fck, p,
+                        Detailing.ShearAnchorage(actual, fck, det, p)).Sections);
                     if (punching!.Evaluate)
                         Run(records, ConcentricPunching.CheckId, l.LoadCaseId, () =>
                         {

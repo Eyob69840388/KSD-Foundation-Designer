@@ -95,6 +95,12 @@ namespace Ksd.Engineering.Geotechnical
         public double? DesignInterfaceFrictionTanDelta { get; set; }
         /// <summary>Design undrained interface adhesion/strength (kPa) on the effective area, engineer-supplied (undrained alternative).</summary>
         public double? DesignUndrainedAdhesionKPa { get; set; }
+        /// <summary>
+        /// EV-03 §10 / CES 158 §6.5.3 (EV-04 package E): true only when it is justified that water or air cannot reach the foundation–ground
+        /// interface (suction maintained). Otherwise the undrained resistance is capped at 0.4·V_d. Requires a justification.
+        /// </summary>
+        public bool? UndrainedInterfaceGapExcluded { get; set; }
+        public string? UndrainedInterfaceGapJustification { get; set; }
         /// <summary>Design passive resistance (kN), only with an explicit justification.</summary>
         public double? DesignPassiveResistanceKN { get; set; }
         public string? PassiveResistanceJustification { get; set; }
@@ -341,6 +347,10 @@ namespace Ksd.Engineering.Geotechnical
             t.Add(new TraceEntry("L'", Lp, "m", "L − 2|e_x|", "CES 158 Annex D (ALG-C12)"));
             t.Add(new TraceEntry("B'", Bp, "m", "B − 2|e_y|", "CES 158 Annex D (ALG-C12)"));
             t.Add(new TraceEntry("A'", Ap, "m²", "L'·B' (not the structural pressure distribution)", "ALG-C12"));
+            // EV-04 E: CES 158 §6.5.4 special precautions beyond one third of the dimension (warning, not an automatic code failure)
+            if (Math.Abs(ex) > l.L.Metre / 3 || Math.Abs(ey) > l.B.Metre / 3)
+                t.Add(new TraceEntry("large_eccentricity", Math.Max(Math.Abs(ex) / l.L.Metre, Math.Abs(ey) / l.B.Metre), "-",
+                    "WARNING: eccentricity exceeds 1/3 of the footing dimension: special precautions required (review actions, construction tolerances up to 0.10 m); not an automatic failure", "CES 158 §6.5.4; EV-03 §10"));
             t.Add(new TraceEntry("V_d", N, "kN", "design effective vertical action", "imported ULS combination"));
             if (!(i.UlsDesignBearingResistanceKPa is double qrd))
                 return partialOpen == null ? MissingRec(BearingUls, c, loc, t, "EC7 design bearing resistance q_Rd (PD-2 design approach)")
@@ -415,13 +425,19 @@ namespace Ksd.Engineering.Geotechnical
                 double ca = i.DesignUndrainedAdhesionKPa!.Value;
                 if (!(Fin(ca) && ca > 0)) return BlockedRec(Sliding, c, loc, "Design undrained adhesion must be finite and positive.", t);
                 if (l.Contact == null || !l.Contact.IsMathematicallyValid) return BlockedRec(Sliding, c, loc, "No valid contact: effective area undefined.", t);
-                double ex = l.ContactInput.Qx.KilonewtonMetre / V, ey = l.ContactInput.Qy.KilonewtonMetre / V;
-                double Ap = Math.Max(0, l.L.Metre - 2 * Math.Abs(ex)) * Math.Max(0, l.B.Metre - 2 * Math.Abs(ey));
-                R = Ap * ca;
-                if (!AllFin(ex, ey, Ap, R)) return BlockedRec(Sliding, c, loc, NonFinite + "effective area or R_adhesion.", t);
-                t.Add(new TraceEntry("A'", Ap, "m²", "effective area", "CES 158 §6.5.3 (undrained)"));
-                t.Add(new TraceEntry("c_ad,d", ca, "kPa", "engineer-supplied design undrained adhesion", "engineer input"));
-                t.Add(new TraceEntry("R_adhesion", R, "kN", "A'·c_ad,d", "CES 158 §6.5.3 (undrained)"));
+                // EV-04 E: undrained resistance on the actual compressed contact area A_c (not the bearing effective area A')
+                double Ac = l.Contact.ContactArea.SquareMetre;
+                double Rraw = Ac * ca;
+                if (!AllFin(Ac, Rraw)) return BlockedRec(Sliding, c, loc, NonFinite + "contact area or R_adhesion.", t);
+                t.Add(new TraceEntry("A_c", Ac, "m²", "actual base area in compression (rigid contact solution)", "CES 158 §6.5.3 (undrained); EV-03 §10"));
+                t.Add(new TraceEntry("c_ad,d", ca, "kPa", "engineer-supplied design undrained adhesion / c_u,d", "engineer input"));
+                t.Add(new TraceEntry("R_adhesion,raw", Rraw, "kN", "A_c·c_u,d", "CES 158 §6.5.3 (undrained)"));
+                bool gapExcluded = i.UndrainedInterfaceGapExcluded == true && !string.IsNullOrWhiteSpace(i.UndrainedInterfaceGapJustification);
+                R = gapExcluded ? Rraw : Math.Min(Rraw, 0.4 * V);
+                t.Add(new TraceEntry("R_cap", 0.4 * V, "kN", gapExcluded
+                    ? "0.4·V_d cap inactive: water/air access to the interface excluded — " + i.UndrainedInterfaceGapJustification
+                    : "0.4·V_d cap active (water or air may reach the interface; no justified exclusion)", "CES 158 §6.5.3; EV-03 §10"));
+                t.Add(new TraceEntry("R_adhesion", R, "kN", gapExcluded ? "A_c·c_u,d" : "min(A_c·c_u,d, 0.4·V_d)", "CES 158 §6.5.3 (undrained)"));
             }
             if (passive)
             {

@@ -230,7 +230,12 @@ namespace Ksd.Reporting.Tests
             double k = (cf.MaxX - cf.MinX) / (rec.LMm / 1000), cx = (cf.MinX + cf.MaxX) / 2;
             var rc04 = R.Calcs(doc).Single(c => c.CheckId == "RC04-ONE-WAY-SHEAR");
             var xcr = double.Parse(rc04.Steps.First(s => s.Symbol == "x_cr").Value, CultureInfo.InvariantCulture);
-            Assert.Contains(cs.Shapes.OfType<LineShape>().Where(s => s.Tag == "rc04-section"), l => Math.Abs(Math.Abs(l.X1 - cx) / k - xcr) < 1e-6 && Math.Abs(l.X1 - l.X2) < 1e-9);
+            // the governing RC04 section may lie in either direction (EV-04 C changed the governing direction of this sample): an x-section is a
+            // vertical line at |x − x_c| = x_cr, a y-section a horizontal line at |y − y_c| = y_cr
+            double cyc = (cf.MinY + cf.MaxY) / 2;
+            Assert.Contains(cs.Shapes.OfType<LineShape>().Where(s => s.Tag == "rc04-section"), l =>
+                (Math.Abs(Math.Abs(l.X1 - cx) / k - Math.Abs(xcr)) < 1e-6 && Math.Abs(l.X1 - l.X2) < 1e-9)
+                || (Math.Abs(Math.Abs(l.Y1 - cyc) / k - Math.Abs(xcr)) < 1e-6 && Math.Abs(l.Y1 - l.Y2) < 1e-9));
             var rc06 = R.Calcs(doc).Single(c => c.CheckId == "RC06-PUNCHING-FOOTING");
             var a = double.Parse(rc06.Steps.First(s => s.Symbol == "a*").Value, CultureInfo.InvariantCulture);
             var per = R.Box(cs.Shapes.OfType<PolyShape>().Single(s => s.Tag == "rc06-perimeter"));

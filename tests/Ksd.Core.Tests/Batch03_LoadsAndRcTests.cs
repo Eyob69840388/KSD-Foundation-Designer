@@ -14,6 +14,8 @@ namespace Ksd.Core.Tests
 {
     internal static class B3
     {
+        /// <summary>EV-04 C fixture: tension steel declared fully anchored beyond every section (l_bd = 0, no end cover): all provided steel counted.</summary>
+        public static readonly ShearSteelAnchorage Anchored = new ShearSteelAnchorage(0, 0, 0, "fixture: steel declared anchored beyond the section");
         public static readonly CodeProfile Seed = EthEc2015.Seed();
 
         public static FoundationLoadInput Pad(double L, double B, double h, double Df, double N, double gc = 25, double? gSoil = null,
@@ -215,7 +217,8 @@ namespace Ksd.Core.Tests
         public void C04_F01_both_directions_and_governing_section()
         {
             var loads = FoundationLoadAccounting.Evaluate(B3.Pad(3, 3, 0.6, 0.6, 2700, gG: 1.35));
-            var r = OneWayShear.Evaluate(loads, B3.Col(0.6), B3.Reo(530, 510, B3.Ø20at150, B3.Ø20at150), Stress.Megapascals(30), B3.Seed);
+            // C04 historical basis: all tension steel counted; EV-04 C requires that to be declared (fixture anchorage, l_bd = 0)
+            var r = OneWayShear.Evaluate(loads, B3.Col(0.6), B3.Reo(530, 510, B3.Ø20at150, B3.Ø20at150), Stress.Megapascals(30), B3.Seed, B3.Anchored);
             var x = r.Sections.First(s => s.Location.StartsWith("X+"));
             var y = r.Sections.First(s => s.Location.StartsWith("Y+"));
             B3.KN(x.Value("V_Ed") / 3, 300 * (1.2 - 0.53));    // 201.0 kN/m
@@ -259,7 +262,7 @@ namespace Ksd.Core.Tests
                 : p));
             var blocked = OneWayShear.Evaluate(loads, B3.Col(0.6), B3.Reo(530, 510, B3.Ø20at150, B3.Ø20at150), Stress.Megapascals(30), noP07);
             Assert.Equal(CheckStatus.Blocked, blocked.Governing!.Result.Status);
-            var ok = OneWayShear.Evaluate(loads, B3.Col(0.6), B3.Reo(530, 510, B3.Ø20at150, B3.Ø20at150), Stress.Megapascals(30), B3.Seed);
+            var ok = OneWayShear.Evaluate(loads, B3.Col(0.6), B3.Reo(530, 510, B3.Ø20at150, B3.Ø20at150), Stress.Megapascals(30), B3.Seed, B3.Anchored);
             var gated = ProfileGate.Apply(CheckDefinitionRegistry.Controlled, ok.Governing!.Result, B3.Seed);
             Assert.Equal(CheckStatus.NotVerified, gated.Status);           // provisional P03/P07/P08: no final PASS
             Assert.Equal(CheckStatus.Pass, gated.Underlying.Status);

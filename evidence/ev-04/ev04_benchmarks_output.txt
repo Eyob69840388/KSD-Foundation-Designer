@@ -1,0 +1,119 @@
+EV-04 independent fixtures (closed form, no engine call)
+
+A.fcd C20/25 (persistent)                                           11.333333333333334       
+A.fctd C20/25 (persistent)                                          0.85                     
+A.fcd C20/25 (accidental, gc=1.2)                                   14.166666666666668       
+A.fcd C25/30 (persistent)                                           14.166666666666666       
+A.fctd C25/30 (persistent)                                          1.02                     
+A.fcd C25/30 (accidental, gc=1.2)                                   17.708333333333336       
+A.fcd C30/37 (persistent)                                           17.0                     
+A.fctd C30/37 (persistent)                                          1.1333333333333333       
+A.fcd C30/37 (accidental, gc=1.2)                                   21.25                    
+A.fcd C30/37                                                        17.0                     expected 17.0 tol 1e-12  PASS
+A.fctd C30/37                                                       1.1333333333333333       expected 1.1333333333333333 tol 1e-12  PASS
+A.fyd S500                                                          434.7826086956522        expected 434.782608695652 tol 1e-09  PASS
+A.fyd S500 accidental (gs=1.0)                                      500.0                    
+B.As,min C30/37 b1000 d500 (mm2)                                    754.0                    expected 754.0 tol 1e-09  PASS
+B.As,min C25/30 b1000 d500 (mm2)                                    676.0                    expected 676.0 tol 1e-09  PASS
+B.As,min C20/25 b1000 d500 (mm2)                                    650.0                    expected 650.0 tol 1e-09  PASS
+B.d outer T16 h600 c60 (mm)                                         532                      expected 532 tol 0  PASS
+B.d inner T16 h600 c60 (mm)                                         516                      expected 516 tol 0  PASS
+B.bar count W3000 c60 T16@150 = floor(2864/150)+1                   20                       expected 20 tol 0  PASS
+C.k d500                                                            1.632455532033676        expected 1.632455532033676 tol 1e-12  PASS
+C.rho Asl1000                                                       0.002                    expected 0.002 tol 1e-15  PASS
+C.v_Rd,c,1 (MPa)                                                    0.3559642276969367       
+C.v_min (MPa)                                                       0.3998441180355263       
+C.V_Rd,c Asl1000 (kN/m)                                             199.92205901776313       
+C.V_Rd,c Asl0 minimum branch (kN/m)                                 199.92205901776313       
+C.V_Rd,c Asl3000 v1 branch (kN/m)                                   256.6946272203577        
+C.V_Rd,c Asl12000 cap rho=0.02 (kN/m)                               383.4508402803443        
+C.V_Rd,c Asl10000 at cap (kN/m)                                     383.4508402803443        
+C.l_bd T16 C30/37 full yield (mm)                                   682.0119352088662        expected 682.0119352088662 tol 1e-06  PASS
+D.nu C30/37                                                         0.528                    expected 0.528 tol 1e-15  PASS
+D.face limit 0.5 nu fcd (MPa)                                       4.488                    expected 4.488 tol 1e-12  PASS
+D.face 0.4 screen (diagnostic only, MPa)                            3.5904000000000003       expected 3.5904 tol 1e-12  PASS
+D.u(a) c0.4 a0.5 (m)                                                4.741592653589793        expected 4.741592653589793 tol 1e-12  PASS
+D.A(a) c0.4 a0.5 (m2)                                               1.7453981633974482       expected 1.7453981633974482 tol 1e-12  PASS
+D.relief numeric / analytic (q=100 kPa)                             0.9999974541888288       expected 1.0 tol 0.002  PASS
+D.max U over (0,2d] grid 4000 (F01 c0.4 d0.524 N2100 q230)          0.8269593821238655       
+D.U at a=2d                                                         0.522476924312516        
+D.U at a=d                                                          0.8266641496156445       
+E.fbd good C30/37 (MPa)                                             2.55                     expected 2.55 tol 1e-12  PASS
+E.fbd poor (MPa)                                                    1.7849999999999997       expected 1.785 tol 1e-12  PASS
+E.lb,rqd T16 good (mm)                                              682.0119352088662        expected 682.01 tol 0.01  PASS
+E.lb,rqd T16 poor (mm)                                              974.3027645840947        expected 974.3 tol 0.01  PASS
+E.alpha6 rho1=20%                                                   1.0                      
+E.alpha6 rho1=25%                                                   1.0                      
+E.alpha6 rho1=33%                                                   1.1489125293076057       
+E.alpha6 rho1=50%                                                   1.4142135623730951       
+E.alpha6 rho1=100%                                                  1.5                      
+E.l0 T16 50% good (mm)                                              964.5105284726993        
+G.c_min S4 XC2 T16                                                  25                       expected 25 tol 0  PASS
+G.required blinding (mm)                                            40                       expected 40 tol 0  PASS
+G.required against soil (mm)                                        75                       expected 75 tol 0  PASS
+G.required S6 XD3 T16 blinding (mm)                                 65                       expected 65 tol 0  PASS
+G.required S4 XC2 T32 blinding (mm)                                 42                       expected 42 tol 0  PASS
+F.clear spacing T32 dg20 (mm)                                       32                       expected 32 tol 0  PASS
+F.clear spacing T16 dg20 (mm)                                       25                       expected 25 tol 0  PASS
+H.v_Rdi rough sn=1 rho=.002 uncapped (MPa)                          1.7620289855072464       expected 1.7620289855072462 tol 1e-12  PASS
+H.v_Rdi cap 0.5 nu fcd (MPa)                                        4.488                    
+H.v_Rdi governing (MPa)                                             1.7620289855072464       
+H.local bearing screen Ac0 fcd, Ac0=0.16 m2 (kN)                    2720.0                   expected 2720.0 tol 1e-09  PASS
+I.My300 qmax (kPa)                                                  266.66666666666663       
+I.My300 qmin (kPa)                                                  133.33333333333334       
+I.My300 contact area (m2)                                           9.0                      
+I.My300 effective area A' (m2)                                      8.0                      
+I.My900 qmax (kPa)                                                  400.0                    
+I.My900 qmin (kPa)                                                  0.0                      
+I.My900 contact area (m2)                                           9.0                      
+I.My900 effective area A' (m2)                                      6.0                      
+I.My1200 qmax (kPa)                                                 480.0                    
+I.My1200 qmin (kPa)                                                 0.0                      
+I.My1200 contact area (m2)                                          7.5                      
+I.My1200 effective area A' (m2)                                     5.0                      
+I.My300 qmax                                                        266.66666666666663       expected 266.6666666666667 tol 1e-09  PASS
+I.My1200 qmax                                                       480.0                    expected 480.0 tol 1e-09  PASS
+I.GEO qEd My300 = N/A' (kPa)                                        225.0                    expected 225.0 tol 1e-09  PASS
+I.biaxial ex=ey=0.3 full-contact index 6ex/L+6ey/B                  1.2                      expected 1.2 tol 1e-12  PASS
+I.sliding drained V1000 tan0.5                                      500.0                    expected 500 tol 0  PASS
+I.sliding tan_k 0.5 / gRh 1.1                                       454.5454545454545        expected 454.5454545454545 tol 1e-09  PASS
+I.undrained Ac6 cud100                                              600                      expected 600 tol 0  PASS
+I.undrained capped 0.4 Vd (Vd=1000)                                 400.0                    expected 400 tol 0  PASS
+J.gRd q=3                                                           1.0                      expected 1.0 tol 0  PASS
+J.gRd q=3.01                                                        1.2                      expected 1.2 tol 0  PASS
+J.EFd = EF,G + gRd*Omega*EF,E (100,200,2.5,1.0)                     600.0                    expected 600 tol 0  PASS
+EV02.historical backfill V (m3)                                     8.1                      expected 8.1 tol 1e-12  PASS
+EV02.historical backfill W (kN)                                     145.79999999999998       expected 145.8 tol 1e-09  PASS
+EV02.corrected backfill V (m3)                                      7.956                    expected 7.956 tol 1e-12  PASS
+EV02.corrected backfill W (kN)                                      143.208                  expected 143.208 tol 1e-09  PASS
+EV02.difference (kN)                                                2.592000000000013        expected 2.592 tol 1e-09  PASS
+EV02.difference x1.35 (kN)                                          3.499200000000018        expected 3.4992 tol 1e-09  PASS
+EV02.concrete pad W (kN)                                            135.0                    expected 135.0 tol 1e-09  PASS
+8.8 historical N'_SLS (kN)                                          1780.8                   expected 1780.8 tol 1e-09  PASS
+8.8 historical N'_ULS (kN)                                          2479.08                  expected 2479.08 tol 1e-09  PASS
+8.8 corrected N'_SLS (kN)                                           1778.208                 
+8.8 corrected N'_ULS (kN)                                           2475.5808                
+8.8 corrected SLS qmax (kPa)                                        237.57866666666666       
+8.8 corrected SLS qmin (kPa)                                        157.57866666666666       
+8.8 corrected GT01-SLS U (qa 250 gross)                             0.9503146666666666       
+8.8 corrected e_x ULS (m)                                           0.10906531509696633      
+8.8 corrected A' (m2)                                               8.345608109418203        
+8.8 corrected GT01-ULS U (qRd 400)                                  0.7415819097730736       
+8.8 historical RC04 V_Ed (kN)                                       640.45056                expected 640.451 tol 0.001  PASS
+8.8 RC04 V_Rd,c (kN, v_min branch)                                  626.8583025895385        expected 626.858 tol 0.001  PASS
+8.8 historical RC04 U                                               1.0216831417153          expected 1.02168 tol 1e-05  PASS
+8.8 corrected RC04 V_Ed (kN)                                        639.5547648000002        
+8.8 corrected RC04 U (computed engineering failure, U>1)            1.0202541182879972       
+8.8 RC04 l_avail X+ (mm) = 1500-732-60                              708                      expected 708 tol 0  PASS
+8.8 RC04 eligible? l_avail >= l_bd + d                              0.0                      expected 0.0 tol 0  PASS
+EV02.T04 water within pad (zw=1.2) total W (kN)                     278.20799999999997       
+EV02.T04 water within pad (zw=1.2) uplift U (kN)                    26.487000000000005       
+EV02.T04 water within pad (zw=1.2) effective formulation (kN)       251.721                  expected 251.72099999999998 tol 1e-09  PASS
+EV02.T04 water within backfill (zw=0.6) total W (kN)                283.512                  
+EV02.T04 water within backfill (zw=0.6) uplift U (kN)               79.46100000000001        
+EV02.T04 water within backfill (zw=0.6) effective formulation (kN)  204.05100000000002       expected 204.051 tol 1e-09  PASS
+EV02.T04 below base (zw=2.0) total W (kN)                           278.20799999999997       
+EV02.T04 below base (zw=2.0) uplift U (kN)                          0.0                      
+EV02.T04 below base (zw=2.0) effective formulation (kN)             278.20799999999997       expected 278.20799999999997 tol 1e-09  PASS
+
+115 values, 59 expectation checks PASS, 0 FAIL

@@ -551,7 +551,7 @@ namespace Ksd.Domain.CodeProfiles
         private const string Ces149 = "CES 149:2015 (EN 1992-1-1:2004 adaptation)";
         private const string Obs = "Observed in uncontrolled CES copy supplied by PO (SHA-256 recorded in issue #3); controlled verification C02-01 BLOCKED.";
 
-        public static CodeProfile Seed(string version = "0.2.0-draft") => new CodeProfile(ProfileId, version, "Ethiopia (first-generation Ethiopian Eurocode framework)", new[]
+        public static CodeProfile Seed(string version = "0.2.1-draft") => new CodeProfile(ProfileId, version, "Ethiopia (first-generation Ethiopian Eurocode framework)", new[]
         {
             new ParameterRecord("P01", "alpha_cc", 0.85, "-", Ces149, "§3.1.6(1) Note", SourceType.PublicObserved, Obs),
             new ParameterRecord("P02", "alpha_ct", 0.85, "-", Ces149, "§3.1.6(2) Note", SourceType.PublicObserved, Obs),
@@ -564,8 +564,8 @@ namespace Ksd.Domain.CodeProfiles
             new ParameterRecord("P09a", "C_Rd,c numerator (punching), applied as value/gamma_c", 0.18, "-", Ces149, "§6.4.4(1) Note", SourceType.PublicObserved, Obs),
             new ParameterRecord("P09b", "k1 (punching)", 0.1, "-", Ces149, "§6.4.4(1) Note", SourceType.PublicObserved, Obs),
             new ParameterRecord("P10", "punching face coefficient (v_Rd,max = coef * nu * f_cd)", null, "-", Ces149, "§6.4.5(3) Note",
-                SourceType.PendingDecision, "FD-05 working 0.4 (provisional screen) vs CES 149 recommended 0.5 (ADV-06); PO decision pending.",
-                pendingDecisionId: "PD-1", candidateValues: new[] { 0.4, 0.5 }),
+                SourceType.PendingDecision, "EV-03 Rev00 §5 / EV-03-PR D04 (EV-04 package C): candidate 0.5 confirmed in the supplied CES 149 text, National Annex dependent; former FD-05 working value 0.4 is a diagnostic screen only, not a candidate. Production activation pending (PD-1).",
+                pendingDecisionId: "PD-1", candidateValues: new[] { 0.5 }),
             new ParameterRecord("P11", "k_max (punching reinforcement)", null, "-", Ces149, "not present in CES 149",
                 SourceType.PendingDecision, "FD-05 candidate 1.5 (A1:2014) not found in CES 149; links blocked.", pendingDecisionId: "PD-1"),
             new ParameterRecord("P12", "EC7 design approach (DA1/DA2/DA3)", null, "-", "CES 158:2015 / CES 141:2015", "§2.4.7.3.4.1(1)P / A1.3.1(5)",

@@ -35,6 +35,26 @@ namespace Ksd.Engineering.Concrete
         public double AsY { get; }
     }
 
+    /// <summary>
+    /// EV-03 §4 / EV-03-PR C07 (EV-04 package C): data to decide which tension bars may be counted in ρl for one-way shear. Only bars
+    /// extending at least l_bd + d beyond the critical section (CES 149 §6.2.2(1), Figure 6.3) are counted. Null l_bd means the anchorage
+    /// length is not available (bond parameters or f_ctk,0.05 unresolved): eligibility is then not verified and the result is screening only.
+    /// </summary>
+    public sealed class ShearSteelAnchorage
+    {
+        public ShearSteelAnchorage(double? lbdXMm, double? lbdYMm, double endCoverMm, string basis)
+        {
+            LbdXMm = lbdXMm; LbdYMm = lbdYMm; EndCoverMm = endCoverMm; Basis = basis ?? "";
+        }
+        /// <summary>Design anchorage length of the bars spanning x (mm), straight, σ_sd = f_yd (conservative), or null if unavailable.</summary>
+        public double? LbdXMm { get; }
+        public double? LbdYMm { get; }
+        /// <summary>Cover at the bar ends (mm): the available straight length is (edge distance − end cover).</summary>
+        public double EndCoverMm { get; }
+        /// <summary>How l_bd was obtained, or why it is unavailable.</summary>
+        public string Basis { get; }
+    }
+
     internal static class Params
     {
         /// <summary>Profile values for a definition, or a blocking reason naming the unresolved parameters.</summary>
@@ -102,7 +122,7 @@ namespace Ksd.Engineering.Concrete
     /// Critical sections at d from each column face (ETD-05 "generally d from the loaded face"), in both directions,
     /// on full foundation width. Demand: integral of the structural net upward pressure beyond the section
     /// (gross reaction − distributed downward loads; never the geotechnical net pressure). σcp = 0 (no axial force).
-    /// Limitations recorded in the trace: anchorage of ρl beyond the section (lbd + d) is not checked here.
+    /// EV-04 C: only tension bars extending l_bd + d beyond the section are counted in ρl (Figure 6.3); unknown l_bd → screening only.
     /// </summary>
     public static class OneWayShear
     {
@@ -114,7 +134,8 @@ namespace Ksd.Engineering.Concrete
             public CalculationRecord? Governing { get; internal set; }
         }
 
-        public static Result Evaluate(LoadAccountingResult loads, ColumnFootprint col, SlabReinforcement reo, Stress fck, CodeProfile profile)
+        public static Result Evaluate(LoadAccountingResult loads, ColumnFootprint col, SlabReinforcement reo, Stress fck, CodeProfile profile,
+            ShearSteelAnchorage? anchorage = null)
         {
             if (loads == null || col == null || reo == null || profile == null) throw new ArgumentNullException();
             var def = Params.Def(CheckId);
@@ -155,6 +176,30 @@ namespace Ksd.Engineering.Concrete
                     new TraceEntry("V_Ed", V, "kN", beyond ? "section beyond the foundation edge: no demand" : "∫ (p_eff + u − w_down) dA beyond section", "FD-03 ETD-05/E06 §2"),
                 };
                 if (beyond) trace.Add(new TraceEntry("section_inside", 0, "-", "critical section lies at or beyond the foundation edge: no shear plane, result not a PASS", "validation"));
+                // EV-04 C: eligible tension steel (Figure 6.3). Bars must extend l_bd + d beyond the section; otherwise A_sl = 0 (v_min branch).
+                double? lbd = anchorage == null ? null : (dir == "X" ? anchorage.LbdXMm : anchorage.LbdYMm);
+                string? eligibilityOpen = null;
+                double AsEligible = As;
+                if (!beyond)
+                {
+                    double availMm = Math.Abs(edge - xs) * 1000 - (anchorage?.EndCoverMm ?? 0);
+                    if (lbd.HasValue)
+                    {
+                        double need = lbd.Value + d * 1000;
+                        bool eligible = availMm >= need - 1e-9;
+                        if (!eligible) AsEligible = 0;
+                        trace.Add(new TraceEntry("l_bd", lbd.Value, "mm", anchorage!.Basis, "CES 149 §8.4.4"));
+                        trace.Add(new TraceEntry("l_avail", availMm, "mm", $"|edge − x_cr| − end cover ({anchorage.EndCoverMm:R} mm)", "EV-03 §4"));
+                        trace.Add(new TraceEntry("A_sl,eligible", AsEligible, "mm²/m", eligible
+                            ? $"bars extend ≥ l_bd + d = {need:R} mm beyond the section: counted"
+                            : $"bars extend {availMm:R} mm < l_bd + d = {need:R} mm: not counted, A_sl = 0 (v_min branch)", "CES 149 §6.2.2(1) Figure 6.3"));
+                    }
+                    else
+                    {
+                        eligibilityOpen = "eligible tension steel beyond the section (l_bd + d, CES 149 Figure 6.3): " + (anchorage?.Basis is string b && b.Length > 0 ? b : "anchorage length not supplied");
+                        trace.Add(new TraceEntry("A_sl,eligible", As, "mm²/m", "NOT VERIFIED: " + eligibilityOpen + "; provided A_s used for the computed value only", "EV-03 §4"));
+                    }
+                }
                 if (V < 0) trace.Add(new TraceEntry("V_Ed_sign", -1, "-", "net downward load beyond section (shear reversal); magnitude used", "FD-03 ETD-05"));
                 CheckResult cr;
                 if (blockedReason != null)
@@ -164,7 +209,7 @@ namespace Ksd.Engineering.Concrete
                     double gc = p["P03"], crdc = p["P07"] / gc, k1 = p["P08"];
                     double dmm = d * 1000, bmm = bw * 1000;
                     double k = Math.Min(1 + Math.Sqrt(200 / dmm), 2.0);
-                    double rho = Math.Min(As / (1000 * dmm), 0.02);
+                    double rho = Math.Min(AsEligible / (1000 * dmm), 0.02);
                     double fckv = fck.Megapascal;
                     double v1 = crdc * k * Math.Pow(100 * rho * fckv, 1.0 / 3.0);
                     double vmin = 0.035 * Math.Pow(k, 1.5) * Math.Sqrt(fckv);
@@ -176,14 +221,16 @@ namespace Ksd.Engineering.Concrete
                         new TraceEntry("C_Rd,c", crdc, "-", $"{p["P07"]:R}/γc (P07)", "CES 149 §6.2.2(1) Note"),
                         new TraceEntry("k1", k1, "-", "P08; σcp = 0 so k1·σcp = 0", "CES 149 §6.2.2(1) Note"),
                         new TraceEntry("k", k, "-", $"min(1 + √(200/{dmm:R}), 2)", "CES 149 Eq. 6.2"),
-                        new TraceEntry("rho_l", rho, "-", $"min({As:R}/(1000·{dmm:R}), 0.02); anchorage beyond section not checked here", "CES 149 §6.2.2(1)"),
+                        new TraceEntry("rho_l", rho, "-", $"min({AsEligible:R}/(1000·{dmm:R}), 0.02) with eligible A_sl", "CES 149 §6.2.2(1)"),
                         new TraceEntry("v_Rd,c,1", v1, "MPa", "C_Rd,c·k·(100·ρl·fck)^(1/3)", "CES 149 Eq. 6.2a"),
                         new TraceEntry("v_min", vmin, "MPa", "0.035·k^1.5·√fck", "CES 149 Eq. 6.3N"),
                         new TraceEntry("V_Rd,c", VRd, "kN", "max(v_Rd,c,1, v_min)·b_w·d", "CES 149 Eq. 6.2a/b"),
                     });
                     // A section beyond the edge has no shear plane inside the foundation: zero demand is reported but the
                     // result is screening-only (NOT VERIFIED) so a non-existent section can never yield PASS.
-                    cr = CheckResult.Evaluate(CheckId, Math.Abs(V), VRd, basis: beyond ? CheckBasis.Screening : CheckBasis.Final);
+                    cr = eligibilityOpen != null
+                        ? CheckResult.ScreeningWithOpenItems(CheckId, Math.Abs(V), VRd, new[] { eligibilityOpen })   // computed FAIL preserved
+                        : CheckResult.Evaluate(CheckId, Math.Abs(V), VRd, basis: beyond ? CheckBasis.Screening : CheckBasis.Final);
                     if (cr.Utilization.HasValue) trace.Add(new TraceEntry("U", cr.Utilization.Value.Value, "-", "|V_Ed|/V_Rd,c (unrounded)", "D1"));
                 }
                 list.Add(new CalculationRecord(cr, loads.LoadCaseId, loc, trace));

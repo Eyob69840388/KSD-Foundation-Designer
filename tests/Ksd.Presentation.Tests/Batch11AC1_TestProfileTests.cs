@@ -99,3 +99,22 @@ namespace Ksd.Presentation.Tests
         }
     }
 }
+
+namespace Ksd.Presentation.Tests
+{
+    /// <summary>EV-04 A/C: TEST-ONLY candidate values follow EV-03-PR (D04 face 0.5; H01 rough c 0.40); production seed stays pending.</summary>
+    public sealed class EV04_TestOnlyCandidateTests
+    {
+        [Xunit.Fact]
+        public void Test_only_profile_uses_EV03_candidates_and_production_seed_stays_unresolved()
+        {
+            var seed = Ksd.Domain.CodeProfiles.EthEc2015.Seed();
+            var t = TestOnlyProfile.Build(seed);
+            Xunit.Assert.Equal(0.5, t.ValueOf("P10"));
+            Xunit.Assert.Equal(0.40, t.ValueOf("P31"));
+            Xunit.Assert.Null(seed.ValueOf("P10"));
+            Xunit.Assert.Null(seed.ValueOf("P31"));
+            Xunit.Assert.NotEqual(seed.ProfileId, t.ProfileId);
+        }
+    }
+}

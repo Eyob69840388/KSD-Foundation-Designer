@@ -26,7 +26,7 @@ namespace Ksd.Core.Tests
                 Assert.Null(Seed.ValueOf(id));
                 Assert.Equal(ParameterResolution.Unresolved, p.Resolution);
             }
-            Assert.Equal(new[] { 0.4, 0.5 }, Seed.Get("P10").CandidateValues);   // informational only
+            Assert.Equal(new[] { 0.5 }, Seed.Get("P10").CandidateValues);   // informational only; EV-03-PR D04: 0.5 candidate, 0.4 diagnostic only (EV-04 C)
         }
 
         [Fact]

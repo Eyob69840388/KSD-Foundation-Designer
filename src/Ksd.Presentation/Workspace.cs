@@ -55,7 +55,7 @@ namespace Ksd.Presentation
         /// <summary>Test values for unresolved parameters that have no seed candidate (same values as the benchmark test profiles).</summary>
         public static readonly IReadOnlyDictionary<string, double> FixedTestValues = new Dictionary<string, double>
         {
-            ["P31"] = 0.45, ["P32"] = 0.7, ["P18"] = 2.0, ["P22"] = 0.3, ["P10"] = 0.5, ["P11"] = 1.5, ["P12"] = 1, ["P13"] = 40, ["P14"] = 1,
+            ["P31"] = 0.40, ["P32"] = 0.7, ["P18"] = 2.0, ["P22"] = 0.3, ["P10"] = 0.5, ["P11"] = 1.5, ["P12"] = 1, ["P13"] = 40, ["P14"] = 1,   // EV-03-PR H01: rough c = 0.40 (was 0.45)
         };
 
         public static CodeProfile Build(CodeProfile seed) =>

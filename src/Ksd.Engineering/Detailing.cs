@@ -387,6 +387,27 @@ namespace Ksd.Engineering.Concrete
             return null;
         }
 
+        /// <summary>
+        /// EV-04 C: straight design anchorage length of the bottom bars in each direction for the one-way shear eligibility rule
+        /// (CES 149 §6.2.2(1) Figure 6.3): good bond, η2 = 1 (φ ≤ 32 mm), α1…α5 = 1, σ_sd = f_yd (conservative, actual stress not used),
+        /// l_bd = max(l_b,rqd, max(0.3 l_b,rqd, 10φ, 100 mm)). When bond data are unresolved l_bd is null with the reason.
+        /// </summary>
+        public static Concrete.ShearSteelAnchorage ShearAnchorage(ReinforcementLayout lay, Stress fck, DetailingInput input, CodeProfile profile)
+        {
+            double cEnd = lay.Bottom.Cover.Millimetre;
+            string? why = BondOf(profile, fck, input ?? new DetailingInput(), out var b);
+            double? L(double phi)
+            {
+                if (why != null || !(phi > 0) || phi > 32) return null;
+                double lb = phi / 4 * b.Fyd / b.FbdGood;
+                return Math.Max(lb, Math.Max(Math.Max(0.3 * lb, 10 * phi), 100));
+            }
+            double px = lay.Bottom.BarsX.DiameterMm, py = lay.Bottom.BarsY.DiameterMm;
+            string basis = why ?? ((px > 32 || py > 32) ? "bar diameter above 32 mm (η2 < 1) outside the R1 eligibility rule"
+                : $"straight, good bond, α = 1, σ_sd = f_yd = {b.Fyd:R} MPa, f_bd = {b.FbdGood:R} MPa; l_b,min = max(0.3 l_b,rqd, 10φ, 100)");
+            return new Concrete.ShearSteelAnchorage(L(px), L(py), cEnd, basis);
+        }
+
         internal static List<TraceEntry> BondTrace(Bond b, double phi, bool good) => new List<TraceEntry>
         {
             new TraceEntry("f_ctk,0.05", b.Fctk, "MPa", b.Source, "B7"),

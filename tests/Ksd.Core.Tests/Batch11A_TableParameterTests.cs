@@ -38,7 +38,7 @@ namespace Ksd.Core.Tests
         [Fact]
         public void Seed_tables_exist_versioned_and_every_row_is_pending_without_value_or_candidate()
         {
-            Assert.Equal("0.2.0-draft", Seed.Version);
+            Assert.Equal("0.2.1-draft", Seed.Version);   // EV-04 A: P10 candidate set changed (0.5 only) → new seed version and hash; old revisions keep theirs
             Assert.Equal(new[] { "P18", "P22", "P31", "P32" }, Seed.Tables.Select(t => t.Id));
             foreach (var t in Seed.Tables)
             {

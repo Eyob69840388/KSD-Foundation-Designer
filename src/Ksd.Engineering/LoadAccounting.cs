@@ -241,6 +241,8 @@ namespace Ksd.Engineering.Loads
                 "Stem/pedestal and column weight are part of the structural action; the stem only displaces backfill.",
                 "Geotechnical bearing resistance is not checked here (separate check; allowable pressure is not ULS resistance).",
             };
+            if (sA > 0) assumptions.Add($"EV-02B: backfill and surcharge act on A − A_stem; the support footprint A_stem = {sA:R} m² is concrete, not soil (no double counting).");
+            else assumptions.Add("EV-02B: no support footprint supplied: backfill and surcharge act on the full plan (historical basis; not the corrected EV-02B volume).");
             var contributions = new List<LoadContribution>();
             var actions = new List<PointAction>();
 
@@ -353,6 +355,16 @@ namespace Ksd.Engineering.Loads
             if (string.IsNullOrWhiteSpace(i.LoadCaseId)) return "Load case ID required.";
             if (!Pos(i.L.Metre) || !Pos(i.B.Metre) || !Pos(i.Thickness.Metre)) return "L, B and thickness must be positive.";
             if (i.FoundingDepth.Metre < i.Thickness.Metre) return "Founding depth must be at least the foundation thickness.";
+            if (i.Stem != null)
+            {
+                // EV-02B / EV02-T07: the displaced volume must lie within the backfill prism (no negative soil volume); other geometry needs
+                // explicit engineer-supplied volumes and is outside R1.
+                double sx = i.Stem.Cx.Metre, sy = i.Stem.Cy.Metre, x0 = i.Stem.X0.Metre, y0 = i.Stem.Y0.Metre, t = 1e-9;
+                if (!Pos(sx) || !Pos(sy) || double.IsNaN(x0) || double.IsInfinity(x0) || double.IsNaN(y0) || double.IsInfinity(y0))
+                    return "Stem footprint dimensions must be finite and positive and its position finite (EV-02B).";
+                if (Math.Abs(x0) + sx / 2 > i.L.Metre / 2 + t || Math.Abs(y0) + sy / 2 > i.B.Metre / 2 + t)
+                    return "Stem footprint must lie within the foundation plan (EV-02B: no negative soil volume; other geometry needs engineer-supplied volumes).";
+            }
             if (!Pos(i.ConcreteUnitWeight) || string.IsNullOrWhiteSpace(i.ConcreteUnitWeightSource)) return "Concrete unit weight and its source are required.";
             foreach (var (f, n) in new[] { (i.PermanentFactor, "permanent"), (i.SurchargeFactor, "surcharge"), (i.UpliftFactor, "uplift") })
                 if (!NonNeg(f)) return $"Explicit non-negative {n} factor required (from the imported combination).";

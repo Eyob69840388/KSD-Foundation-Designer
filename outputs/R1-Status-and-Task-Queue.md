@@ -1,6 +1,45 @@
 # R1 / V0.1 Status and Task Queue (Amendment A1)
 
-**Rev H (Batch 11A-C1, PM conditional acceptance of 461f684).** Nothing is merged into main. Batches 01 to 10, ENG-01 and ENG-02 are integrated on `dev/batch-11a-integration`; the Batch 11A-C1 corrections are on `dev/batch-11a-c1` @ 461f684 (Windows evidence f11cd59). R1 is **not** released. Batch 11B is not started.
+**Rev I (EV-04 engineering correction, 2026-12-08). Stopped for PM review.**
+- The EV-04 corrections are on `dev/ev-04-engineering-correction`, based on `docs/ev-controlled-rev00` @ 3818913 → `dev/batch-11a-c1` @ 7ac00cc.
+- Nothing is merged into main. R1 is **not** released. Batch 11B is not started. Production activation: NO.
+- Rev H content follows unchanged except where the EV-04 register below supersedes it.
+
+## EV-04 acceptance register (Rev I)
+
+| Item | Status | Basis / note |
+|---|---|---|
+| EV documents EV-02, EV-03, EV-03-PR, EV-04 Rev00 | **VERIFIED UNCHANGED** | SHA-256 in `docs/eng/EV-04/EV-04-Engineering-Correction-Report.md` §1; duplicate branch `docs/ev-controlled-rev00-1` not used |
+| Audit matrix before calculation changes | **DONE** | `docs/eng/EV-04/EV-04-Parameter-and-Implementation-Matrix.md` (all 66 EV-03-PR rows mapped or deferred) |
+| A: parameter mapping/provenance | **DONE (candidates only)** | P10 candidate 0.5 (0.4 diagnostic only); TEST-ONLY P31 rough 0.40; seed 0.2.1-draft, new hash; register `docs/eng/EV-04/Controlled-Parameter-Register-Rev01.md` |
+| B: EV-02B backfill | **IMPLEMENTED + TESTED** | Support footprint deducted in the pipeline and the sizing pre-screen; stem validation; EV02-T01–T08 tests; T09 via immutable revisions and the version bump. Open: self-weight declaration with provenance at import (blocker 6) |
+| C: concrete resistance | **IMPLEMENTED + TESTED** | RC04 eligible steel (l_bd + d, Figure 6.3); both resistance branches and the ρ cap benchmarked; face 0.5 candidate; eccentric/truncated punching **still BLOCKED** |
+| D: detailing | **AUDITED: already correct** | Cover max(c_min + Δc_dev, casting 40/75), 60 = preference; bond/laps α6; crack wide/narrow; interface; local bearing screen. Keyed tables deferred |
+| E: geotechnical | **IMPLEMENTED + TESTED** | Undrained sliding on A_c with the conditional 0.4·V_d cap; e > dimension/3 warning; DA/γR route stays engineer-supplied (P12 PD-2 pending) |
+| F: seismic | **AUDITED: no change** | Engineer-supplied actions with provenance; no capacity generation/scaling; CES 160-5 unavailable → seismic geotechnics BLOCKED |
+| G: reporting/regression | **PASS** | 512/512 (491 baseline + 21 new), 0 skipped; Release build 0 errors, 0 warnings (Linux, stub shape). Windows/real-API rerun NOT RUN (needs PM authorization) |
+| Independent benchmarks | **PASS** | `evidence/ev-04/ev04_benchmarks.py` (115 values, 59 checks, 0 FAIL); engine agreement to 1e-9 relative |
+| Row 3.3 (EV-01) | **Approved for the tested benchmarks; sign-off pending** | Unchanged |
+| Row 8.8 (EV-02) | **Correction tested; sign-off PENDING** | Regenerated: GT01-SLS U 0.9503147, GT01-ULS U 0.7415819, RC04 U 1.0202541 (calculated FAIL preserved). Package §4 addendum |
+| Design-impact flag | **FOR ENGINEER/PM REVIEW** | RC04 full-yield l_bd: bending steel is rarely eligible in ordinary pads → v_min branch, thicker sizing (report §6) |
+
+**Remaining release gates:**
+1. CES national choices and amendments;
+2. CES 160-5;
+3. the geotechnical project basis (DA, q_Rd, settlement);
+4. the eccentric punching methodology and benchmark;
+5. analytical domain calibration;
+6. self-weight provenance at import;
+7. the RC04 actual-stress route decision;
+8. keyed parameter rows;
+9. native ETABS (single instance, Active Instance, successful PID extraction, Windows rerun);
+10. the 3.3/8.8 sign-off;
+11. production profile authorization;
+12. Batch 11B and final R1 acceptance.
+
+---
+
+**Rev H (Batch 11A-C1, PM conditional acceptance of 461f684).** Batches 01 to 10, ENG-01 and ENG-02 are integrated on `dev/batch-11a-integration`; the Batch 11A-C1 corrections are on `dev/batch-11a-c1` @ 461f684 (Windows evidence f11cd59).
 
 ## Evidence status matrix (Batch 11A-C1)
 

@@ -70,6 +70,8 @@ namespace Ksd.Core.Tests
 
         /// <summary>Hand calculation (gross allowable, GT01-SLS): A ≥ N/(q_a − γ_c·h − γ_s·(D − h)).</summary>
         public static double RequiredArea(double n, double qa, double hM) => n / (qa - GammaC * hM - GammaS * (Depth - hM));
+        /// <summary>EV-02B corrected: backfill excludes the support footprint, A ≥ (N − γs·(D − h)·A_s)/(q_a − γc·h − γs·(D − h)).</summary>
+        public static double RequiredArea(double n, double qa, double hM, double supportAreaM2) => (n - GammaS * (Depth - hM) * supportAreaM2) / (qa - GammaC * hM - GammaS * (Depth - hM));
 
         public static double Up100(double mm) => Math.Ceiling(mm / 100 - 1e-9) * 100;
 
@@ -102,8 +104,8 @@ namespace Ksd.Core.Tests
             Assert.True(r.OptimalityEstablished);
             var b = r.Best!;
             Assert.Equal(CandidateClass.PreliminaryScreening, b.Class);
-            // A ≥ 1500/(250 − 25·0.5 − 18·1.0) = 6.834 m² → side 2614 → 2700 mm
-            double side = B8.Up100(Math.Sqrt(B8.RequiredArea(1500, 250, b.ThicknessMm / 1000)) * 1000);
+            // EV-02B: A ≥ (1500 − 18·(1.5 − h)·0.25)/(250 − 25h − 18(1.5 − h)) (column 0.5×0.5 deducted from backfill) → 2700 mm
+            double side = B8.Up100(Math.Sqrt(B8.RequiredArea(1500, 250, b.ThicknessMm / 1000, 0.25)) * 1000);
             Assert.Equal(2700, side);
             Assert.Equal(side, b.LMm); Assert.Equal(side, b.BMm);
             Assert.Equal((2700.0, 2700.0), r.InitialPlanFromBearing);   // h = 300: A ≥ 6.790 m² → 2606 → 2700
@@ -131,8 +133,8 @@ namespace Ksd.Core.Tests
             Assert.Equal(SizingOutcome.PreliminaryOptimum, r.Outcome);
             var b = r.Best!;
             Assert.Equal(3000, b.LMm);
-            // B ≥ 600/(3.0·(250 − 25h − 18(1.5 − h)))
-            double req = B8.RequiredArea(600, 250, b.ThicknessMm / 1000) / 3.0 * 1000;
+            // EV-02B: B ≥ (600 − 18(1.5 − h)·0.75)/(3.0·(250 − 25h − 18(1.5 − h))) (wall 3.0×0.25 deducted from backfill)
+            double req = B8.RequiredArea(600, 250, b.ThicknessMm / 1000, 3.0 * 0.25) / 3.0 * 1000;
             Assert.Equal(B8.Up100(req), b.BMm);
             Assert.Contains(GeotechnicalChecks.BearingSls, B8.FailedChecks(B8.At(w, p, 3000, b.BMm - 100, b.ThicknessMm, b.Layout.Bottom.BarsX, b.Layout.Bottom.BarsY)));
             Assert.Equal(CheckStatus.NotApplicable, b.Result!.Summary.Rows.Single(x => x.CheckId == ConcentricPunching.CheckId).Status);
@@ -146,7 +148,8 @@ namespace Ksd.Core.Tests
             var r = FootingSizer.Size(m, p);
             Assert.Equal(500, r.Best!.ThicknessMm);
             Assert.Equal(ConcentricPunching.CheckId, r.Best.GoverningCheck);
-            Assert.Equal(new[] { ConcentricPunching.CheckId }, B8.FailedChecks(B8.At(m, p, 3400, 3400, 450, T16_100, T16_100)));
+            // EV-04 C: at h = 450 one-way shear (eligible steel rule) also fails; punching still governs the selected 500 mm
+            Assert.Equal(new[] { OneWayShear.CheckId, ConcentricPunching.CheckId }, B8.FailedChecks(B8.At(m, p, 3400, 3400, 450, T16_100, T16_100)));
         }
 
         [Fact]
@@ -155,9 +158,11 @@ namespace Ksd.Core.Tests
             var m = B8.F01("S1", 0.6, 1500, ("ULS", 2100));
             var p = new SizingPreferences { Mode = PlanMode.Square, LockedLMm = 3000, LockedBMm = 3000, LockedBarsX = T16_100, LockedBarsY = T16_100, MaxThicknessMm = 1200 };
             var r = FootingSizer.Size(m, p);
-            Assert.Equal(500, r.Best!.ThicknessMm);
+            // EV-04 C: bars extending less than l_bd + d beyond the d-section are not counted (CES 149 Figure 6.3), so the v_min branch
+            // governs and h rises from 500 (historical, all provided steel counted) to 550 mm.
+            Assert.Equal(550, r.Best!.ThicknessMm);
             Assert.Equal(OneWayShear.CheckId, r.Best.GoverningCheck);
-            Assert.Equal(new[] { OneWayShear.CheckId }, B8.FailedChecks(B8.At(m, p, 3000, 3000, 450, T16_100, T16_100)));
+            Assert.Equal(new[] { OneWayShear.CheckId }, B8.FailedChecks(B8.At(m, p, 3000, 3000, 500, T16_100, T16_100)));
         }
 
         [Fact]
@@ -174,9 +179,10 @@ namespace Ksd.Core.Tests
             var b = r.Best!;
             Assert.Equal("L3400-B3400-h700-X16@200-Y16@200", b.Id);
             Assert.Equal(Flexure.CheckId, b.GoverningCheck);
-            // m_Ed = (2100/3.4²)·1.4²/2 = 178.03 kN·m/m; A_s,min = 0.26·f_ctm/f_yk·b·d = 0.26·2.896/500·1000·632 = 951.9 mm²/m
+            // EV-02B: m_Ed = ((2100 − 1.35·18·(1.5 − 0.7)·0.6²)/3.4²)·1.4²/2 = 177.434 kN·m/m (historical full-plan backfill basis: 178.03);
+            // A_s,min = 0.26·f_ctm/f_yk·b·d = 0.26·2.896/500·1000·632 = 951.9 mm²/m
             var face = b.Result![Flexure.CheckId]!.Details.First(d => d.LoadCaseId == "ULS" && d.Location.StartsWith("X+"));
-            B5.Near(2100 / (3.4 * 3.4) * 1.4 * 1.4 / 2, face.Value("m_Ed"), 1e-3);
+            B5.Near((2100 - 1.35 * 18 * (1.5 - 0.7) * 0.36) / (3.4 * 3.4) * 1.4 * 1.4 / 2, face.Value("m_Ed"), 1e-3);
             B5.Near(0.26 * 2.896 / 500 * 1000 * 632, face.Value("A_s,min"), 0.5);
             Assert.True(face.Value("A_s,prov") >= face.Value("A_s,min"));
             var lighter = B8.At(m, p, 3400, 3400, 700, new BarLayer(16, 225), new BarLayer(16, 200));
@@ -215,7 +221,7 @@ namespace Ksd.Core.Tests
         {
             var m = B8.F01("F1", 0.5, 1500, ("ULS", 2100));
             var p = new SizingPreferences();
-            Assert.Equal(CandidateClass.PreliminaryScreening, B8.At(m, p, 2700, 2700, 500, T16_100, T16_100).Class);
+            Assert.Equal(CandidateClass.PreliminaryScreening, B8.At(m, p, 2700, 2700, 600, T16_100, T16_100).Class);   // EV-04 C: 500 now fails RC04
             var thick = B8.At(m, p, 2700, 2700, 700, T16_100, T16_100);
             Assert.Equal(CandidateClass.Blocked, thick.Class);   // the 2d control perimeter reaches the free edge (R1 punching scope)
             Assert.Contains(ConcentricPunching.CheckId, thick.Reasons);
@@ -225,8 +231,9 @@ namespace Ksd.Core.Tests
         public void Locked_geometry_is_respected_and_conflicts_reported()
         {
             var m = B8.F01("F1", 0.5, 1500, ("ULS", 2100));
-            var r = FootingSizer.Size(m, new SizingPreferences { LockedLMm = 3200, LockedBMm = 2400, MaxThicknessMm = 900 });
-            Assert.Equal(3200, r.Best!.LMm); Assert.Equal(2400, r.Best.BMm);
+            // EV-04 C: 3200 × 2400 has no R1-feasible thickness any more (RC04 fails up to 600, the 2d perimeter reaches the edge from 650)
+            var r = FootingSizer.Size(m, new SizingPreferences { LockedLMm = 3200, LockedBMm = 2800, MaxThicknessMm = 900 });
+            Assert.Equal(3200, r.Best!.LMm); Assert.Equal(2800, r.Best.BMm);
             var bad = FootingSizer.Size(m, new SizingPreferences { LockedLMm = 600, MaxThicknessMm = 900 });
             Assert.Equal(SizingOutcome.InvalidPreferences, bad.Outcome);
             Assert.Contains(bad.Messages, x => x.Contains("Locked L"));
@@ -252,7 +259,7 @@ namespace Ksd.Core.Tests
             var warm = FootingSizer.Size(m, new SizingPreferences { MaxEvaluations = 500 });
             Assert.Equal(SizingOutcome.PreliminaryOptimum, warm.Outcome);
             Assert.False(warm.OptimalityEstablished);
-            Assert.Equal("L2700-B2700-h500-X16@100-Y16@100", warm.Best!.Id);
+            Assert.Equal("L2700-B2700-h550-X14@100-Y14@100", warm.Best!.Id);   // EV-04 C eligible-steel rule (was h500 X16/Y16)
             Assert.Contains(warm.Messages, x => x.Contains("optimality not established"));
         }
 

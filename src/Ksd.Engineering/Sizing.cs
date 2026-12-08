@@ -526,7 +526,8 @@ namespace Ksd.Engineering.Optimization
         private static string? GeotechFailure(FootingModuleModel template, double L, double B, double h, ReinforcementLayout lay)
         {
             var m = template.WithGeometry(Length.Millimetres(L), Length.Millimetres(B), Length.Millimetres(h), lay);
-            var loads = m.Combinations.Select(c => FoundationLoadAccounting.Evaluate(c.Input)).ToArray();
+            var sup = m.Support();   // EV-02B: same corrected backfill volume as the pipeline (support footprint deducted)
+            var loads = m.Combinations.Select(c => FoundationLoadAccounting.Evaluate(FootingPipeline.WithSupportStem(c.Input, sup))).ToArray();
             var geo = GeotechnicalChecks.Evaluate(loads.Select((l, i) => new GeotechnicalCase(l, m.Combinations[i].Situation)), m.Geotechnical ?? new GeotechnicalInput());
             return geo.Sets.SelectMany(s => s.Details).Where(d => d.Result.Status == CheckStatus.Fail).Select(d => d.Result.CheckId).OrderBy(x => x, StringComparer.Ordinal).FirstOrDefault();
         }

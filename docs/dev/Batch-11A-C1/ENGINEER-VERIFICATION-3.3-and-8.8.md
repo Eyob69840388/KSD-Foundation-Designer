@@ -102,3 +102,35 @@ C_Rd,c = 0.18/γ_c (P07) and k1 (P08) are **TEST-ONLY candidate values**. The en
 
 ## 3. Developer recomputation
 Every row above was recomputed independently from the input data, not from the engine output, and agrees with the engine trace to at least 6 significant figures. This is a consistency check only. It does not replace the engineer's check or the CES verification of P07 and P08.
+
+## 4. EV-04 addendum (2026-12-08): row 8.8 regenerated after the EV-02B backfill correction
+
+Sections 1 to 3 above are the **historical** trace. They are kept unchanged (EV-02 §3) and are reproduced by `EV02_T01_historical_reproduction_without_support_footprint`.
+
+EV-02B deducts the column footprint from the backfill: V_soil = (9 − 0.16)·0.9 = 7.956 m³, giving W_b = 143.208 kN (2.592 kN less). This section is regenerated from independent closed-form values (`evidence/ev-04/ev04_benchmarks.py`). The engine (`Row_8_8_regenerated_after_backfill_correction_preserves_the_computed_RC04_failure`) agrees to 1e-9 relative. The historical values are **not** used as targets.
+
+| Quantity | Historical | Corrected | Unit |
+|---|---:|---:|---|
+| Backfill W_b | 145.8 | 143.208 | kN |
+| N′_SLS = 1500 + 135 + W_b | 1780.8 | 1778.208 | kN |
+| N′_ULS = 2100 + 1.35·(135 + W_b) | 2479.08 | 2475.5808 | kN |
+| SLS q_max / q_min (M = 180) | 237.867 / 157.867 | 237.578667 / 157.578667 | kPa |
+| GT01-SLS U = q_max / 250 | 0.951467 | **0.9503146666666666** | − |
+| e_x ULS = 270 / N′ | 0.108911 | 0.10906531509696633 | m |
+| A′ = (3 − 2e_x)·3 | 8.346535 | 8.345608109418203 | m² |
+| GT01-ULS U = N′ / (400·A′) | 0.742548 | **0.7415819097730736** | − |
+| RC04 V_Ed (X+, d = 532 outer layer) | 640.451 | 639.5547648 | kN |
+| RC04 V_Rd,c (v_min branch) | 626.858 | 626.8583025895385 | kN |
+| RC04 U | 1.021683 | **1.0202541182879972** (calculated FAIL preserved) | − |
+
+**EV-04 C, eligible tension steel (CES 149 Figure 6.3).** At the X+ section the bars extend 1500 − 732 − 60 = 708 mm. This is less than l_bd + d = 682.01 + 532 = 1214.01 mm, so A_sl,eligible = 0 and the v_min branch applies. v_min already governed historically (0.392768 > 0.379900 MPa), so V_Rd,c is unchanged.
+
+Row 8.8 status:
+- the correction is implemented and tested;
+- the **engineer sign-off stays PENDING**;
+- P07/P08 are still TEST-ONLY candidates;
+- production stays BLOCKED / NOT VERIFIED.
+
+| Engineer sign-off, row 8.8 (corrected) | Name | Date | GT01 agree (Y/N) | RC04 agree (Y/N) | Notes |
+|---|---|---|---|---|---|
+| | | | | | |
