@@ -1,6 +1,6 @@
 # Prompt for the local "Footing tester" session: EV-04C-R02 diagnostics (paste as-is ONLY after PM authorization)
 
-> **STATUS: PREPARED, NOT AUTHORIZED.** Do not run this until the PM authorizes a live run on issue #8. Background: `docs/eng/EV-04/EV-04C-R02-Output-Selection-Investigation.md`.
+> **STATUS: AUTHORIZED by the PM (2026-12-10), with the amendments in the section "PM amendments" below, which take precedence over the rest of this file.** Code under test: commit `12f2c68` (this file was amended later; documentation only). Background: `docs/eng/EV-04/EV-04C-R02-Output-Selection-Investigation.md`.
 
 EV-04C-R02 output-selection diagnostics. This is observation only, not an acceptance run. The aim is to separate three things:
 - the API selection (Results.Setup) from the Show Tables (display) selection;
@@ -58,6 +58,36 @@ Ksd.Etabs.Extract --fixture C:\KSD-11A\R02\Dn\B06-F01-EV04.EDB --out C:\KSD-11A\
 | D5b | Option C feasibility | .EDB copied alone into an empty folder; `--diagnose "probe"` | Whether results are available without the results files (run status, rc) |
 
 D1 itself is the D5a check: it is a relocated copy of the full folder, so its run status shows whether results survive a full-folder copy.
+
+## PM amendments (2026-12-10; these take precedence)
+
+1. **D0a is a genuine no-interaction control.** Skip steps 4 and 6 entirely: no Show Tables, no dialogs and no screenshots of ETABS dialogs, before or after. Open the copy, wait 30 s without touching ETABS, then close it and record the save prompt.
+2. **D6, option C demonstration (extraction from an isolated copy, no reanalysis).**
+   - Use a separate fresh **full-folder** copy, `C:\KSD-11A\R02\D6\`, opened by double-click in a new ETABS instance. Never press Run.
+   - Skip step 4: no dialogs before the extraction, so the starting state is untouched.
+   - With `$env:KSD_ALLOW_OUTPUT_SELECTION_TRANSACTION="1"`, run:
+     ```
+     Ksd.Etabs.Extract --fixture C:\KSD-11A\R02\D6\B06-F01-EV04.EDB --out C:\KSD-11A\R02\out\D6 --etabs-pid <PID> --select-combos SLS1,ULS1 --registered-sha256 <copy hash>
+     ```
+   - **PASS** requires all of:
+     - verdict PASS and a snapshot is written;
+     - SLS1 raw F1 −50 kN, F3 +1500 kN, M2 −150 kNm;
+     - ULS1 raw F1 −75 kN, F3 +2100 kN, M2 −225 kNm;
+     - ULS1 transferred to the founding centroid matches row 3.3 (Fx 75 kN, Fz −2100 kN, My 270 kNm), checked as in I02 `row8/row33-comparison.txt`;
+     - the copy hash and lock state are unchanged;
+     - the case run status in the copy is 4 (no reanalysis).
+   - Then do step 6 (screenshot only), step 7 (record the save prompt, answer No) and step 8.
+   - If results are missing in the copy, record it as **FAIL** with the run status. Do NOT analyse.
+3. **Timings.** For D6, record:
+   - the template folder size (bytes and file count, `Get-ChildItem -Recurse | Measure-Object Length -Sum`);
+   - the copy time (`Measure-Command { Copy-Item ... -Recurse }`);
+   - the ETABS opening time, from the double-click until the model is loaded and the title bar names it (stopwatch; state the method);
+   - the extraction time (`Measure-Command` around the extractor).
+
+   Also record the copy time for D1–D5b.
+4. **Independence and wording.** Every diagnostic, including D6, starts from its own fresh copy in its own new ETABS instance, with 0 ETABS processes between diagnostics. In the report, keep **observations** (what was seen, with evidence file) separate from any **hypothesis** (label it "hypothesis"). Do not state causes.
+
+Order: P1–P4, D0a, D0b, D1, D2, D3, D4, D5b, D6. Report D0a–D5b as DONE / BLOCKED / NOT RUN, and D6 as PASS / FAIL / BLOCKED.
 
 ## Report (per diagnostic)
 
