@@ -65,3 +65,17 @@ One gated site, `EtabsSourceReader.OutputSelection.cs`, may use the members belo
 **Never used:** `DeselectAllCasesAndCombosForOutput`, `Save`, `SetModelIsLocked`, `RunAnalysis` and `Unlock`. The WPF app, the plug-in and the smoke tool cannot request the transaction (audited).
 
 **Status:** every member is [UNVERIFIED-API] until the Windows rerun of EV-04C-I02 row 8.
+
+## EV-04C-R02 addendum: read-only display-selection getters (TEST-ONLY diagnostic)
+
+Two read-only members were added at the same gated site (`EtabsSourceReader.OutputSelection.cs`), used only by `Ksd.Etabs.Extract --diagnose`:
+
+| Member | Kind | Purpose |
+|---|---|---|
+| `DatabaseTables.GetLoadCasesSelectedForDisplay` | read | diagnostic: load cases in the display (Show Tables) selection |
+| `DatabaseTables.GetLoadCombinationsSelectedForDisplay` | read | diagnostic: combinations in the display selection |
+
+- **Gate:** the same as the I02 transaction.
+- **Banned everywhere (audited by `EV04C_R02_DiagnosticTests`):** `Set*SelectedForDisplay`, `SetTableForEditing*` and `ApplyEditedTables`. `DatabaseTables` may appear only in the gated site.
+- **Status:** both members are [UNVERIFIED-API]. Their signatures are assumed and not yet compiled against the real DLL; the R02 diagnostic step P3 is the first check.
+- **I02 correction:** the Results.Setup Get read-back is not evidence that the ETABS display selection, later results-read behaviour or the modified state were restored (EV-04C-I02 R4; EV-04C-R02 §3.1).

@@ -16,7 +16,7 @@ namespace Ksd.Infrastructure.Etabs
     ///   * a valid <see cref="OutputSelectionAuthorization"/> naming the registered disposable .EDB;
     ///   * the attached model's file path is that registered path.
     /// Never saves, unlocks, analyses or modifies the model; DeselectAllCasesAndCombosForOutput is never used (items are set and
-    /// restored individually). Static audit: <c>OutputSelectionAuditTests</c>. The default read path (EtabsSourceReader.cs) is unchanged.
+    /// restored individually). EV-04C-R02 adds two read-only DatabaseTables display-selection getters for the diagnostic. Static audit: <c>OutputSelectionAuditTests</c>. The default read path (EtabsSourceReader.cs) is unchanged.
     /// </summary>
     public sealed partial class EtabsSourceReader : IOutputSelectionCapable
     {
@@ -41,7 +41,7 @@ namespace Ksd.Infrastructure.Etabs
         }
 
 #if KSD_ETABS_API
-        private sealed class EtabsOutputPort : IOutputSelectionPort
+        private sealed class EtabsOutputPort : IOutputSelectionPort, IOutputDisplayProbe
         {
             private readonly cSapModel _model;
             public EtabsOutputPort(cSapModel model) { _model = model; }
@@ -87,6 +87,23 @@ namespace Ksd.Infrastructure.Etabs
                                    : OperationResult<bool>.Success(selected);
                 }
                 catch (Exception ex) { return OperationResult<bool>.Failure($"{ex.GetType().Name}: {ex.Message}", "etabs-output-selection"); }
+            }
+
+            // EV-04C-R02 diagnostic, read-only: the database-tables display selection (believed to be what Show Tables shows; unverified)
+            public OperationResult<IReadOnlyList<string>> DisplaySelected(OutputItemKind kind)
+            {
+                try
+                {
+                    int n = 0; string[] names = new string[0];
+                    int rc = kind == OutputItemKind.LoadCase
+                        ? _model.DatabaseTables.GetLoadCasesSelectedForDisplay(ref n, ref names)          // [UNVERIFIED-API] read-only (EV-04C-R02)
+                        : _model.DatabaseTables.GetLoadCombinationsSelectedForDisplay(ref n, ref names);  // [UNVERIFIED-API] read-only (EV-04C-R02)
+                    if (rc != 0) return OperationResult<IReadOnlyList<string>>.Failure($"{kind} display selection read returned non-zero.", "etabs-output-selection", apiReturnCode: rc);
+                    var list = new List<string>();
+                    for (int i = 0; i < n && names != null && i < names.Length; i++) list.Add(names[i]);
+                    return OperationResult<IReadOnlyList<string>>.Success(list);
+                }
+                catch (Exception ex) { return OperationResult<IReadOnlyList<string>>.Failure($"{ex.GetType().Name}: {ex.Message}", "etabs-output-selection"); }
             }
 
             public OperationResult<IReadOnlyList<string>> ResultDiagnostics()

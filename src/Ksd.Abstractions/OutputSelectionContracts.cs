@@ -81,4 +81,15 @@ namespace Ksd.Abstractions
 
         public override string ToString() => string.Format(CultureInfo.InvariantCulture, "TEST-ONLY output-selection authorization for {0} (SHA-256 {1})", RegisteredModelPath, RegisteredSha256);
     }
+
+    /// <summary>
+    /// EV-04C-R02 diagnostic, read-only: the load cases and combinations that ETABS reports as selected for DISPLAY (the database
+    /// tables selection that the Show Tables dialog appears to show). The EV-04C-I02 evidence shows this can differ from the
+    /// Results.Setup flags read through <see cref="IOutputSelectionPort.IsSelected"/>. Whether Results.JointReact follows this
+    /// selection is a HYPOTHESIS that the diagnostic procedure tests; nothing in KSD relies on it.
+    /// </summary>
+    public interface IOutputDisplayProbe
+    {
+        OperationResult<IReadOnlyList<string>> DisplaySelected(OutputItemKind kind);
+    }
 }

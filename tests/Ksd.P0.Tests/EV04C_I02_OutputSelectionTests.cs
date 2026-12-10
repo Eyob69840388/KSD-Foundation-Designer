@@ -94,7 +94,9 @@ namespace Ksd.P0.Tests
             Assert.True(port.Cases["Dead"]); Assert.False(port.Cases["Live"]);
             Assert.True(port.Combos["ENV1"]); Assert.False(port.Combos["SLS1"]); Assert.False(port.Combos["ULS1"]);
             Assert.DoesNotContain(port.Calls, c => c.Contains("DeselectAll"));
-            Assert.Contains(x.Protection.Log, l => l.Contains("Original output selection restored and verified"));
+            Assert.Contains(x.Protection.Log, l => l.Contains("Captured Results.Setup output flags restored and read back"));
+            Assert.Contains(x.Protection.Log, l => l.Contains("Not covered by this read-back"));               // EV-04C-R02: scope stated
+            Assert.DoesNotContain(x.Protection.Log, l => l.Contains("Original output selection restored and verified"));
         }
 
         [Fact]
@@ -103,7 +105,7 @@ namespace Ksd.P0.Tests
             var r = Reader();
             Run(r, Req("ULS1"), out var ex);
             Assert.Equal(1, ex.OutputSelection!.BaselineReadReturnCode);                  // rc 1 with the original (empty) selection
-            Assert.True(ex.OutputSelection.Accepted);                                     // rows once ULS1 is selected: selection was the cause here
+            Assert.True(ex.OutputSelection.Accepted);                                     // stub behaviour only: rows once ULS1 is selected
         }
 
         [Fact]
@@ -113,7 +115,8 @@ namespace Ksd.P0.Tests
             var x = Run(r, Req("ULS1"), out var ex);
             Assert.Equal(Verdict.Blocked, x.Verdict);
             Assert.Null(x.Snapshot);
-            Assert.Contains("output selection is therefore not the cause", ex.OutputSelection!.Failure);
+            Assert.Contains("The cause is NOT established", ex.OutputSelection!.Failure);       // EV-04C-R02: no unsupported causal claim
+            Assert.DoesNotContain("therefore not the cause", ex.OutputSelection.Failure);
             Assert.Contains("run status", ex.OutputSelection.Failure);
             Assert.True(ex.OutputSelection.RestoreVerified);
             Assert.True(port.Combos["ENV1"]); Assert.False(port.Combos["ULS1"]);
@@ -129,6 +132,10 @@ namespace Ksd.P0.Tests
             Assert.Null(x.Snapshot);
             Assert.True(ex.OutputSelection!.Changed && ex.OutputSelection.RestoreVerified && !ex.OutputSelection.RestorationFailed);
             Assert.Contains("injected failure", ex.OutputSelection.Failure);
+            // EV-04C-R02: the injected path makes no ETABS read and no causal statement, and carries no results diagnostics
+            Assert.Contains("says nothing about the cause", ex.OutputSelection.Failure);
+            Assert.DoesNotContain("therefore not the cause", ex.OutputSelection.Failure);
+            Assert.DoesNotContain("run status", ex.OutputSelection.Failure);
             Assert.True(port.Cases["Dead"]); Assert.True(port.Combos["ENV1"]); Assert.False(port.Combos["SLS1"]); Assert.False(port.Combos["ULS1"]);
         }
 
@@ -269,7 +276,9 @@ namespace Ksd.P0.Tests
         {
             var site = Strip(Code(Site));
             var allowed = new[] { "GetModelFilename", "LoadCases.GetNameList", "RespCombo.GetNameList", "Analyze.GetCaseStatus",
-                "Results.Setup.GetCaseSelectedForOutput", "Results.Setup.GetComboSelectedForOutput", "Results.Setup.SetCaseSelectedForOutput", "Results.Setup.SetComboSelectedForOutput" };
+                "Results.Setup.GetCaseSelectedForOutput", "Results.Setup.GetComboSelectedForOutput", "Results.Setup.SetCaseSelectedForOutput", "Results.Setup.SetComboSelectedForOutput",
+                // EV-04C-R02 diagnostic: read-only display-selection getters
+                "DatabaseTables.GetLoadCasesSelectedForDisplay", "DatabaseTables.GetLoadCombinationsSelectedForDisplay" };
             var used = Regex.Matches(site, @"\b_model\s*\.\s*([A-Za-z_]\w*(?:\s*\.\s*[A-Za-z_]\w*)*)").Cast<Match>()
                 .Select(m => Regex.Replace(m.Groups[1].Value, @"\s", "")).Distinct().ToArray();
             Assert.NotEmpty(used);

@@ -12,7 +12,8 @@ namespace Ksd.Etabs.Extract
 {
     /// <summary>
     /// Batch 06 live reaction extraction. Exit codes: 0 PASS (snapshot written), 1 FAIL, 2 BLOCKED, 3 evidence not written,
-    /// 64 usage. Read-only: never starts, saves, analyses, unlocks or closes ETABS, never changes units or output selection.
+    /// 64 usage. Never starts, saves, analyses, unlocks or closes ETABS and never changes units. The output selection is changed only by
+    /// the TEST-ONLY controlled transaction or the EV-04C-R02 diagnostic, both gated to a registered disposable model.
     /// </summary>
     internal static class Program
     {
@@ -28,7 +29,7 @@ namespace Ksd.Etabs.Extract
         {
             int? etabsPid = null;
             bool injectFailure = args.Contains("--inject-failure-after-select");   // TEST-ONLY restoration check
-            string? fixture = null, outDir = null, supports = null, selCombos = null, selCases = null, regSha = null;
+            string? fixture = null, outDir = null, supports = null, selCombos = null, selCases = null, regSha = null, diagnose = null;
             for (int i = 0; i < args.Length - 1; i++)
             {
                 if (args[i] == "--fixture") fixture = args[i + 1];
@@ -38,17 +39,26 @@ namespace Ksd.Etabs.Extract
                 if (args[i] == "--select-combos") selCombos = args[i + 1];        // EV-04C-I02 TEST-ONLY controlled transaction
                 if (args[i] == "--select-cases") selCases = args[i + 1];
                 if (args[i] == "--registered-sha256") regSha = args[i + 1];
+                if (args[i] == "--diagnose") diagnose = args[i + 1];              // EV-04C-R02 TEST-ONLY diagnostic (fresh disposable copy)
             }
             if (fixture == null || outDir == null)
             {
                 Console.Error.WriteLine("Usage: Ksd.Etabs.Extract --fixture <absolute path of disposable analysed .EDB> --out <evidence directory> [--etabs-pid <PID>] [--supports J1,J2,...]");
                 Console.Error.WriteLine("       TEST-ONLY controlled output selection (disposable model; KSD_ALLOW_OUTPUT_SELECTION_TRANSACTION=1):");
                 Console.Error.WriteLine("       [--select-combos C1,C2] [--select-cases L1,L2] --registered-sha256 <SHA-256 of the registered disposable .EDB> [--inject-failure-after-select]");
+                Console.Error.WriteLine("       EV-04C-R02 diagnostic (fresh disposable copy, closed unsaved): --diagnose \"probe;set:combo:ULS1=on;...\" --registered-sha256 <SHA-256>");
                 return 64;
             }
             string[] Split(string? v) => v?.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToArray() ?? new string[0];
             ControlledOutputRequest? controlled = null;
-            if (selCombos != null || selCases != null)
+            IReadOnlyList<OutputDiagnosticStep>? steps = null;
+            if (diagnose != null)
+            {
+                if (selCombos != null || selCases != null || injectFailure) { Console.Error.WriteLine("--diagnose cannot be combined with --select-combos, --select-cases or --inject-failure-after-select."); return 64; }
+                steps = OutputDiagnosticStep.Parse(diagnose, out var stepError);
+                if (steps == null) { Console.Error.WriteLine(stepError); return 64; }
+            }
+            if (selCombos != null || selCases != null || steps != null)
             {
                 var auth = OutputSelectionAuthorization.Create(Environment.GetEnvironmentVariable(OutputSelectionAuthorization.EnvironmentVariable), fixture, regSha, out var refusal);
                 if (auth == null)
@@ -57,7 +67,7 @@ namespace Ksd.Etabs.Extract
                     Console.WriteLine(refusal + " Nothing was attached or changed.");
                     return 2;
                 }
-                controlled = new ControlledOutputRequest(auth, Split(selCases), Split(selCombos)) { InjectFailureAfterSelection = injectFailure };
+                controlled = new ControlledOutputRequest(auth, Split(selCases), Split(selCombos)) { InjectFailureAfterSelection = injectFailure, DiagnosticSteps = steps };
             }
             IReadOnlyList<string>? names = supports?.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).ToArray();
 
@@ -86,7 +96,14 @@ namespace Ksd.Etabs.Extract
                 catch (Exception ex) { crash = $"{ex.GetType().Name}: {ex.Message}"; }
             }
             env["utcEnd"] = DateTime.UtcNow.ToString("o");
-            if (controlled != null)
+            if (steps != null)
+            {
+                var dg = extraction?.Diagnostic;
+                env["outputSelectionDiagnostic"] = dg == null ? "not run (refused before the diagnostic)" :
+                    $"steps={steps.Count}; setCalls={dg.SetCalls}; observations={dg.Observations.Count}; failure={dg.Failure ?? "none"}; restored=false (fresh disposable copy, close unsaved)";
+                for (int k = 0; dg != null && k < dg.Observations.Count; k++) env[$"diagnosticObservation{k:00}"] = dg.Observations[k].Describe();
+            }
+            else if (controlled != null)
             {
                 var tx = extraction?.OutputSelection;
                 env["outputSelectionTransaction"] = tx == null ? "not run (refused before the transaction)" :
@@ -116,7 +133,10 @@ namespace Ksd.Etabs.Extract
             }
 
             var verdict = crash != null || result == null ? Verdict.Blocked : result.Verdict;
-            Console.WriteLine($"Batch 06 extraction verdict: {EvidenceJson.VerdictText(verdict)}");
+            if (steps != null)
+                Console.WriteLine($"EV-04C-R02 diagnostic run (no snapshot; nothing restored; close the copy WITHOUT saving). Source-protection verdict: {EvidenceJson.VerdictText(verdict)}");
+            else
+                Console.WriteLine($"Batch 06 extraction verdict: {EvidenceJson.VerdictText(verdict)}");
             Console.WriteLine(crash ?? result!.Protection.Summary);
             if (result != null)
                 foreach (var line in result.Protection.Log) Console.WriteLine("  " + line);

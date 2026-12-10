@@ -36,6 +36,7 @@ EV-04C-I02 Windows acceptance of the F-EV04-1 and F-EV04-2 corrections. Authoriz
     - the lock state is unchanged.
   - Record `baselineRc` from the evidence JSON. It is the diagnosis of the original rc = 1.
   - If the read still fails with the selection verified, record the diagnostics line (case run status). That means output selection was NOT the cause: row FAIL, with the evidence.
+    - *EV-04C-R02 correction:* that conclusion is not supported. The read-back covers the Results.Setup flags only (see `docs/eng/EV-04/EV-04C-R02-Output-Selection-Investigation.md` §3.1). Record such a failure as "cause not established".
 - **R4. Original selection restored.** After R3, check in ETABS (Show Tables, Select Load Cases/Combos) that the output selection equals the R3 screenshot. Screenshot it.
 - **R5. Failure-path restoration.** Repeat R3 adding `--inject-failure-after-select`. Expect:
   - verdict BLOCKED with no snapshot;

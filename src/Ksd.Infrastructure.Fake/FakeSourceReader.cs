@@ -165,7 +165,7 @@ namespace Ksd.Infrastructure.Fake
     }
 
     /// <summary>EV-04C-I02 scriptable output selection with failure injection.</summary>
-    public sealed class FakeOutputPort : IOutputSelectionPort
+    public sealed class FakeOutputPort : IOutputSelectionPort, IOutputDisplayProbe
     {
         public Dictionary<string, bool> Cases { get; } = new Dictionary<string, bool>(StringComparer.Ordinal);
         public Dictionary<string, bool> Combos { get; } = new Dictionary<string, bool>(StringComparer.Ordinal);
@@ -213,5 +213,13 @@ namespace Ksd.Infrastructure.Fake
         }
 
         public OperationResult<IReadOnlyList<string>> ResultDiagnostics() => OperationResult<IReadOnlyList<string>>.Success(Diagnostics);
+
+        /// <summary>EV-04C-R02: display selection (Show Tables); independent of <see cref="Cases"/>/<see cref="Combos"/> unless a test links them.</summary>
+        public List<string> DisplayCases { get; } = new List<string>();
+        public List<string> DisplayCombos { get; } = new List<string>();
+        public bool FailDisplay { get; set; }
+        public OperationResult<IReadOnlyList<string>> DisplaySelected(OutputItemKind kind) =>
+            FailDisplay ? OperationResult<IReadOnlyList<string>>.Failure("display selection read returned 1", "fake-output", apiReturnCode: 1)
+                        : OperationResult<IReadOnlyList<string>>.Success(new List<string>(kind == OutputItemKind.LoadCase ? DisplayCases : DisplayCombos));
     }
 }

@@ -5,14 +5,16 @@ using Ksd.Abstractions;
 
 namespace Ksd.Application
 {
-    /// <summary>Outcome of one output-selection transaction (evidence). Rows are returned only when the original selection was restored and verified.</summary>
+    /// <summary>Outcome of one output-selection transaction (evidence). Rows are returned only when the captured Results.Setup flags were restored and read back.
+    /// EV-04C-R02: that read-back covers the Results.Setup flags ONLY; it is not evidence that the ETABS display (Show Tables) selection,
+    /// later results-read behaviour or the model's modified state returned to their starting condition (EV-04C-I02 R4).</summary>
     public sealed class OutputSelectionTransactionResult
     {
         public bool Captured { get; internal set; }
         public bool Changed { get; internal set; }
         public bool RestoreAttempted { get; internal set; }
         public bool RestoreVerified { get; internal set; }
-        /// <summary>True when the original selection could not be restored or verified: the run is a FAIL and no snapshot may be accepted.</summary>
+        /// <summary>True when the captured Results.Setup flags could not be restored or read back: the run is a FAIL and no snapshot may be accepted.</summary>
         public bool RestorationFailed { get; internal set; }
         public int? BaselineReadReturnCode { get; internal set; }
         public string? BaselineReadDiagnostic { get; internal set; }
@@ -27,16 +29,23 @@ namespace Ksd.Application
     /// <summary>
     /// EV-04C-I02 controlled output-selection transaction (TEST-ONLY, registered disposable model; authorization is checked by
     /// the caller before the port is granted). Order:
-    ///   1. read-only baseline results read (records the return code: diagnosis, not an assumption that selection is the cause);
+    ///   1. read-only baseline results read (records the return code as an observation; it does not by itself establish a cause);
     ///   2. capture the original selection of EVERY load case and combination; any failed call aborts with nothing changed;
     ///   3. validate that every required item exists; otherwise abort with nothing changed;
     ///   4. select exactly the required items (all others deselected), checking every return code and reading the state back;
     ///   5. read the reactions and check that every required item returned rows;
-    ///   6. finally (all paths, including exceptions): restore every item to its original state and verify the whole selection.
+    ///   6. finally (all paths, including exceptions): restore every Results.Setup flag to its captured value and read the whole set back.
+    /// EV-04C-R02: the read-back is limited to the Results.Setup flags (see ReadBackScope); EV-04C-I02 R4 showed other ETABS state can differ.
     /// A restoration or verification failure sets <see cref="OutputSelectionTransactionResult.RestorationFailed"/> and withholds the rows.
     /// </summary>
     public static class OutputSelectionTransaction
     {
+        /// <summary>Scope tag of a TEST-ONLY injected read failure (never produced by ETABS).</summary>
+        public const string InjectedScope = "injected";
+
+        /// <summary>EV-04C-R02: states what the read-back does NOT cover (EV-04C-I02 R4 showed a GUI/behaviour difference after a passing read-back).</summary>
+        public const string ReadBackScope = " Not covered by this read-back: the ETABS display (Show Tables) selection, later results-read behaviour and the model's modified (save-prompt) state.";
+
         internal static string Key(OutputItemKind k, string n) => (k == OutputItemKind.LoadCase ? "case:" : "combo:") + n;
 
         public static OutputSelectionTransactionResult Run(IOutputSelectionPort port, IReadOnlyCollection<string> requiredCases,
@@ -70,7 +79,7 @@ namespace Ksd.Application
                 }
             }
             res.Original = original; res.Captured = true;
-            log.Add("Original output selection captured: " + string.Join(", ", items.Select(i => $"{Key(i.Kind, i.Name)}={(original[Key(i.Kind, i.Name)] ? "on" : "off")}")) + ".");
+            log.Add("Results.Setup output flags captured: " + string.Join(", ", items.Select(i => $"{Key(i.Kind, i.Name)}={(original[Key(i.Kind, i.Name)] ? "on" : "off")}")) + ".");
 
             // 3. validate
             var missing = requiredCases.Where(c => !original.ContainsKey(Key(OutputItemKind.LoadCase, c)))
@@ -96,14 +105,22 @@ namespace Ksd.Application
                     if (!now.IsSuccess || now.Value != desired[Key(kind, name)])
                     { res.Failure = $"Output selection read-back for {Key(kind, name)} does not match the requested state ({(now.IsSuccess ? now.Value.ToString() : now.ToString())})."; log.Add(res.Failure); return res; }
                 }
-                log.Add("Output selection set and verified: only " + string.Join(", ", desired.Where(d => d.Value).Select(d => d.Key)) + ".");
+                log.Add("Results.Setup output flags set and read back: only " + string.Join(", ", desired.Where(d => d.Value).Select(d => d.Key)) + ".");
 
                 // 5. read
                 var read = Safe(readReactions);
                 if (!read.IsSuccess)
                 {
+                    if (read.AffectedScope == InjectedScope)
+                    {
+                        // EV-04C-R02: an injected failure is not an ETABS read; it exercises the restoration path only and supports no causal statement
+                        res.Failure = $"TEST-ONLY injected failure in place of the results read after selection ({read.Diagnostic}). No ETABS results read was made at this point; " +
+                                      "this exercises the restoration path only and says nothing about the cause of any results-read failure.";
+                        log.Add(res.Failure); return res;
+                    }
                     var diag = Safe(port.ResultDiagnostics);
-                    res.Failure = $"Results read failed with the verified output selection ({read}); output selection is therefore not the cause. Diagnostics: " +
+                    res.Failure = $"Results read failed after the requested Results.Setup flags were set and read back ({read}). The cause is NOT established: the read-back " +
+                                  "covers the Results.Setup flags only, not the ETABS display selection or other results state (EV-04C-R02). Context (case run status): " +
                                   (diag.IsSuccess ? string.Join("; ", diag.Value!) : diag.ToString()) + ".";
                     log.Add(res.Failure); return res;
                 }
@@ -137,11 +154,11 @@ namespace Ksd.Application
                     if (!now.IsSuccess) restoreErrors.Add($"verify {Key(kind, name)}: {now}");
                     else if (now.Value != original[Key(kind, name)]) restoreErrors.Add($"verify {Key(kind, name)}: {(now.Value ? "on" : "off")}, original {(original[Key(kind, name)] ? "on" : "off")}");
                 }
-                if (restoreErrors.Count == 0) { res.RestoreVerified = true; log.Add(res.Changed ? "Original output selection restored and verified." : "Output selection unchanged (already as requested); original verified."); }
+                if (restoreErrors.Count == 0) { res.RestoreVerified = true; log.Add((res.Changed ? "Captured Results.Setup output flags restored and read back." : "Results.Setup output flags unchanged (already as requested); captured values read back.") + ReadBackScope); }
                 else
                 {
                     res.RestorationFailed = true; res.Rows = null;
-                    res.Failure = "Original output selection NOT restored/verified: " + string.Join("; ", restoreErrors) + ". The extracted snapshot is not accepted." +
+                    res.Failure = "Captured Results.Setup output flags NOT restored/read back: " + string.Join("; ", restoreErrors) + ". The extracted snapshot is not accepted." +
                                   (res.Failure != null ? " Earlier failure: " + res.Failure : "");
                     log.Add("FAIL: " + res.Failure);
                 }

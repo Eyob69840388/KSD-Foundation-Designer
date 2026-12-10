@@ -53,6 +53,8 @@ namespace Ksd.Application
 
         /// <summary>Last output-selection transaction (evidence); null when none was requested.</summary>
         public OutputSelectionTransactionResult? OutputSelection { get; private set; }
+        /// <summary>EV-04C-R02 TEST-ONLY diagnostic result (set only when <see cref="ControlledOutputRequest.DiagnosticSteps"/> was given).</summary>
+        public OutputSelectionDiagnosticResult? Diagnostic { get; private set; }
 
         /// <param name="controlled">EV-04C-I02: TEST-ONLY controlled output-selection request on the registered disposable model; null keeps
         /// the strictly read-only behaviour (the output selection is never touched).</param>
@@ -96,11 +98,21 @@ namespace Ksd.Application
                 if (!controlled.Authorization.Matches(id.ModelPath, fp.Value!.Sha256, out var mismatch)) return "Output-selection transaction refused: " + mismatch + " Output selection not changed.";
                 var port = capable.GrantOutputSelection(controlled.Authorization, out var refusal);
                 if (port == null) return "Output-selection transaction refused: " + refusal + " Output selection not changed.";
+                if (controlled.DiagnosticSteps != null)
+                {
+                    // EV-04C-R02: observation-only run on a fresh disposable copy; never a snapshot, nothing restored (copy discarded unsaved)
+                    log.Add("EV-04C-R02 output-selection diagnostic: " + controlled.Authorization + ".");
+                    var dg = OutputSelectionDiagnostic.Run(port, controlled.DiagnosticSteps, () => _reader.ReadReactions(names));
+                    Diagnostic = dg;
+                    foreach (var line in dg.Log) log.Add("  [diagnostic] " + line);
+                    rows = null;
+                    return dg.Failure;                                                       // null: the protection checks decide the verdict
+                }
                 log.Add("Controlled output-selection transaction: " + controlled.Authorization + ".");
                 int reads = 0;
                 OperationResult<IReadOnlyList<SourceReactionRow>> Read() =>
                     controlled.InjectFailureAfterSelection && ++reads > 1                       // read 1 = baseline; read 2 = after selection
-                        ? OperationResult<IReadOnlyList<SourceReactionRow>>.Failure("TEST-ONLY injected failure after selection (restoration check).", "injected")
+                        ? OperationResult<IReadOnlyList<SourceReactionRow>>.Failure("TEST-ONLY injected failure after selection (restoration check).", OutputSelectionTransaction.InjectedScope)
                         : _reader.ReadReactions(names);
                 var tx = OutputSelectionTransaction.Run(port, controlled.Cases, controlled.Combinations, Read);
                 OutputSelection = tx;
@@ -108,7 +120,7 @@ namespace Ksd.Application
                 if (tx.RestorationFailed) return SourceProtectionCheck.FailMarker + tx.Failure;
                 if (!tx.Accepted) return "Controlled output-selection extraction failed: " + tx.Failure;
                 rows = tx.Rows;
-                log.Add($"Reaction rows read: {rows!.Count} (controlled output-selection transaction; original selection restored and verified).");
+                log.Add($"Reaction rows read: {rows!.Count} (controlled output-selection transaction; captured Results.Setup flags restored and read back; display selection and modified state not verified).");
                 return null;
             });
 
@@ -136,6 +148,8 @@ namespace Ksd.Application
         public IReadOnlyCollection<string> Combinations { get; }
         /// <summary>TEST-ONLY: fail the read after the selection was changed, to prove the finally-block restoration on the live program.</summary>
         public bool InjectFailureAfterSelection { get; set; }
+        /// <summary>EV-04C-R02 TEST-ONLY: run these observation steps instead of the transaction (fresh disposable copy only; no snapshot).</summary>
+        public IReadOnlyList<OutputDiagnosticStep>? DiagnosticSteps { get; set; }
     }
 
     /// <summary>Deterministic JSON of a reaction snapshot (invariant culture, round-trip doubles) and its SHA-256.</summary>

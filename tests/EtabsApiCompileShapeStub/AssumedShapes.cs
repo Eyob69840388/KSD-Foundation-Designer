@@ -17,6 +17,14 @@ namespace ETABSv1
         cAnalysisResults Results { get; }
         cLoadCases LoadCases { get; }   // EV-04C-I02
         cAnalyze Analyze { get; }       // EV-04C-I02 (GetCaseStatus only, read-only)
+        cDatabaseTables DatabaseTables { get; }   // EV-04C-R02 diagnostic (display-selection getters only, read-only)
+    }
+
+    // EV-04C-R02 diagnostic (assumed shapes, UNVERIFIED-API; read-only getters only)
+    public interface cDatabaseTables
+    {
+        int GetLoadCasesSelectedForDisplay(ref int NumberSelectedLoadCases, ref string[] LoadCaseList);
+        int GetLoadCombinationsSelectedForDisplay(ref int NumberSelectedLoadCombinations, ref string[] LoadCombinationList);
     }
 
     // EV-04C-I02 controlled output-selection transaction (assumed shapes, UNVERIFIED-API)
