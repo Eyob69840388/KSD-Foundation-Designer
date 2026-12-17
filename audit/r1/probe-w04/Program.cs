@@ -62,6 +62,7 @@ static class P
                 md.AppendLine($"| {c.Id} z={z} | {Wp1.Oracle(c).U:0.000000} | {g.Result.Utilization?.Value:0.000000} | {r.U:0.000000} | {r.VEdRed:0.###} | {l.ColumnLoadKN:0.###} | {c.N} |");
             }
         }
+        W07Fav.Run(md);
         File.WriteAllText(args[0], md.ToString()); Console.WriteLine($"{pass} {fail} {oos}"); return 0;
     }
 }

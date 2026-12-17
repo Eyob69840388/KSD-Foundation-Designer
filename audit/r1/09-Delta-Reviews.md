@@ -211,3 +211,18 @@ The developer's own report and delta probe were read as data only. My conclusion
 | WP8 | 15/15 |
 | WP9 | W01 8/8; W02 7/7 |
 | W04 | 72/72 |
+
+### DR-03 supplement (2026-12-17 21:25Z): W07 opt-in γ_G,inf, numerical check at 86e450d
+
+Independent statics were run for GT02 with H = (60, 80) kN, N 1500 kN, γ_G 1.35, tan δ 0.4, W_c 135 kN and W_b 143.208 kN.
+
+| γ_G,inf | Result |
+|---|---|
+| null (default) | PASS: engine equals oracle exactly (0.1332920448), so the default is unchanged |
+| 1.35 | PASS |
+| 1.0 | PASS (0.1405909770) |
+| 0.9 | PASS |
+| 0 | PASS |
+| 1.5 (> γ_G) | **BLOCKED** with a validation reason |
+
+Opt-in arithmetic: **5/5 PASS**. Evidence: `evidence/delta/dr03-w04-candidate-vs-oracle-86e450d.md`, W07 section.

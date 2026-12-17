@@ -93,3 +93,16 @@
 | S13 z=0.6 | 0.562430 | 0.562430 | 0.562430 | 1235.303 | 1517 | 1517 |
 | S14 z=0 | 0.982018 | 0.982018 | 0.982018 | 1838.305 | 2319 | 2319 |
 | S14 z=0.6 | 0.982018 | 0.982018 | 0.982018 | 1838.305 | 2319 | 2319 |
+
+## W07 opt-in γ_G,inf on GT02 (H = (60, 80) kN, N 1500, γ_G 1.35, tan δ 0.4)
+
+| γ_G,inf | Oracle U | Engine U | rel. diff | Result | Engine status |
+|---|---|---|---|---|---|
+| null (default) | 0.1332920448 | 0.1332920448 | 0.0E+0 | **PASS** | Pass |
+| 1.35 | 0.1332920448 | 0.1332920448 | 0.0E+0 | **PASS** | Pass |
+| 1 | 0.1405909770 | 0.1405909770 | 0.0E+0 | **PASS** | Pass |
+| 0.9 | 0.1428255417 | 0.1428255417 | 0.0E+0 | **PASS** | Pass |
+| 0 | 0.1666666667 | 0.1666666667 | 0.0E+0 | **PASS** | Pass |
+
+Rejection control: γ_G,inf = 1.5 (> γ_G) must not be evaluated:
+- engine status Blocked; reason: Load accounting not valid: Favourable permanent factor γ_G,inf must be finite, ≥ 0 and not greater than the combination's permanent factor (R1 audit CI-6).
