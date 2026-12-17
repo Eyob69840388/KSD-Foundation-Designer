@@ -278,5 +278,28 @@ namespace Ksd.Core.Tests
             Assert.Equal(manual.Select(x => x.Result.Utilization!.Value.Value), sized.Select(x => x.Result.Utilization!.Value.Value));
             Assert.Equal(manual.Select(x => x.Value("A_sl,eligible")), sized.Select(x => x.Value("A_sl,eligible")));
         }
+
+        // ------------------------------------------------------------------ R1 audit W08 (gate 7): production-status guard
+
+        [Fact]
+        public void R1Audit_W08_pending_P33_P34_make_RC12_blocked_and_method_B_never_applies()
+        {
+            // Same profile as the research fixtures, except P33/P34 back at their production status (PendingVerification, no value).
+            var src = B8.Profile;
+            var pend = new CodeProfile(src.ProfileId + "-P33P34-PENDING", src.Version, src.Jurisdiction,
+                src.Parameters.Select(x => x.Id == "P33" || x.Id == "P34"
+                    ? new ParameterRecord(x.Id, x.Name, null, x.Unit, x.Standard, x.Clause, SourceType.PendingVerification, "production status (test)", candidateValues: x.CandidateValues)
+                    : x), src.Tables);
+            var f = Get("F01-S550");
+            var m = (F01ColumnFootingModel)Model(f);
+            m.Profile = pend;
+            var r = m.Design();
+            var rc12 = r.Sets.Single(s => s.CheckId == Detailing.AnchorageCheckId).Details.Where(d => d.LoadCaseId == "ULS").ToList();
+            Assert.All(rc12, d => Assert.Equal(CheckStatus.Blocked, d.Result.Status));
+            var rc04 = Rc04(r);
+            Rel(1.0366403521773264, GovU(rc04));                                                  // = Method A result for S550
+            Assert.All(rc04.Where(x => x.Trace.Any(t => t.Symbol == "method_B")), x => Assert.Contains("RC12", x.Trace.First(t => t.Symbol == "method_B").Expression));
+            Assert.DoesNotContain(rc04, x => x.Trace.Any(t => t.Symbol == "sigma_A"));            // no actual-stress evaluation
+        }
     }
 }
