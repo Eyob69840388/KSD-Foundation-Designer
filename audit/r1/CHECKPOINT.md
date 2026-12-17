@@ -45,3 +45,4 @@ The overnight session updates this file after each work package. A resumed sessi
 - 19:40Z: WP9-W02 acceptance probe (J0–J6) added; at baseline 9e8ecda 2/7 MET (J2–J6 NOT MET: PASS below the reference U, or with no compression equilibrium).
 - 20:29Z: DR-03 (86e450d: W02, W04–W10) done. 628/628. AUD-R1-002/007/014/015 CLOSED; new 020/021. probe-w04 72/72. Morning report updated (final pending at 07:00 EAT).
 - 21:22Z: WP0: no new commits after 86e450d. W07 γ_G,inf opt-in numerically verified 5/5 plus a rejection control.
+- 22:21Z: WP0: no new commits (dev branch still at 86e450d). Priority verification is complete; waiting for further commits or 07:00 EAT.
