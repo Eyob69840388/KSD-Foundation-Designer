@@ -42,3 +42,4 @@ The overnight session updates this file after each work package. A resumed sessi
 - 19:36Z: WP8 done; DR-01 (ed33a69) done; findings addendum 016–019.
 - 19:36Z: morning report drafted; waiting for W01/W02 corrective commits.
 - 19:39Z: DR-02 (89ed5a1, W01) done: AUD-R1-001 CLOSED; WP9 probe added. Waiting for W02.
+- 19:40Z: WP9-W02 acceptance probe (J0–J6) added; at baseline 9e8ecda 2/7 MET (J2–J6 NOT MET: PASS below the reference U, or with no compression equilibrium).
