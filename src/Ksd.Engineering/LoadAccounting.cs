@@ -59,11 +59,23 @@ namespace Ksd.Engineering.Loads
         /// <summary>Structural action from the supported member (signed, any point; transferred to the base centroid by D4).</summary>
         public PointAction StructuralAction { get; set; }
         public double PermanentFactor { get; set; } = double.NaN;
+        /// <summary>
+        /// R1 audit CI-6 (AUD-R1-005), opt-in: γ_G,inf for the stabilising permanent actions (foundation concrete and backfill added by KSD)
+        /// on the GT02 sliding resistance side. Null (default): the combination's <see cref="PermanentFactor"/> is used (unchanged behaviour;
+        /// which rule R1 adopts is a PO decision). It never changes the action side, bearing or structural checks.
+        /// </summary>
+        public double? FavourablePermanentFactor { get; set; }
         public double SurchargeFactor { get; set; } = double.NaN;
         public double UpliftFactor { get; set; } = double.NaN;
         public bool? StructuralActionIncludesFoundationWeight { get; set; }
         public bool? StructuralActionIncludesBackfill { get; set; }
         public bool? StructuralActionIncludesSurcharge { get; set; }
+        /// <summary>
+        /// R1 audit CI-10 (AUD-R1-012), opt-in declaration for the stem/pedestal concrete between the slab top and finished grade
+        /// (γc·A_stem·(D_f − h)). Null (default): unchanged R1 assumption that the structural action includes it (not added).
+        /// False: KSD adds it (permanent factor, at the stem centroid, also in the punching column force). True: declared included.
+        /// </summary>
+        public bool? StructuralActionIncludesStemWeight { get; set; }
         public NetPressureBasis NetBasis { get; set; } = NetPressureBasis.NotAvailable;
         public double? SuppliedNetReference { get; set; }
         public double? OriginalSoilUnitWeight { get; set; }
@@ -149,6 +161,8 @@ namespace Ksd.Engineering.Loads
         /// transferred from the column to the slab, not the base resultant).
         /// </summary>
         public PointAction StructuralAction { get; internal set; }
+        /// <summary>R1 audit CI-6: opt-in γ_G,inf for the GT02 resistance side (null: not applied).</summary>
+        public double? FavourablePermanentFactor { get; internal set; }
 
         /// <summary>
         /// Integral of the STRUCTURAL net upward pressure (gross total reaction − actual distributed downward
@@ -227,10 +241,11 @@ namespace Ksd.Engineering.Loads
     /// </summary>
     public static class FoundationLoadAccounting
     {
+        public const string StemWeightName = "Stem/pedestal concrete self-weight";
         public static LoadAccountingResult Evaluate(FoundationLoadInput i)
         {
             if (i == null) throw new ArgumentNullException(nameof(i));
-            var r = new LoadAccountingResult { LoadCaseId = i.LoadCaseId, L = i.L, B = i.B, Stem = i.Stem, Thickness = i.Thickness, StructuralAction = i.StructuralAction };
+            var r = new LoadAccountingResult { LoadCaseId = i.LoadCaseId, L = i.L, B = i.B, Stem = i.Stem, Thickness = i.Thickness, StructuralAction = i.StructuralAction, FavourablePermanentFactor = i.FavourablePermanentFactor };
             string? err = Validate(i);
             if (err != null) { r.Detail = err; return r; }
 
@@ -280,6 +295,17 @@ namespace Ksd.Engineering.Loads
             AddVertical("Backfill weight", Wb, i.PermanentFactor, bx, by, i.StructuralActionIncludesBackfill!.Value,
                 $"(γ·{hbAbove:R} + γsat·{hbBelow:R})·(A − A_stem) with γ = {gB:R}, γsat = {gBs:R} kN/m³, A − A_stem = {Abf:R} m².");
 
+            // stem/pedestal concrete (R1 audit CI-10, opt-in declaration)
+            if (i.Stem != null && hb > 0 && i.StructuralActionIncludesStemWeight.HasValue)
+            {
+                double Wst = i.ConcreteUnitWeight * sA * hb;
+                AddVertical(StemWeightName, Wst, i.PermanentFactor, sx, sy, i.StructuralActionIncludesStemWeight.Value,
+                    $"γc·A_stem·(D_f − h) = {i.ConcreteUnitWeight:R}·{sA:R}·{hb:R} (R1 audit CI-10).");
+                if (!i.StructuralActionIncludesStemWeight.Value)
+                    assumptions[assumptions.FindIndex(a => a.StartsWith("Stem/pedestal and column weight"))] =
+                        "Stem/pedestal weight between the slab top and finished grade is added by KSD (engineer declaration, R1 audit CI-10); column weight above grade is part of the structural action.";
+            }
+
             // surcharge
             double Ws = i.Surcharge * Abf;
             AddVertical("Surcharge on backfill", Ws, i.SurchargeFactor, bx, by, i.StructuralActionIncludesSurcharge!.Value,
@@ -307,7 +333,9 @@ namespace Ksd.Engineering.Loads
             r.BackfillDownwardPressure = i.PermanentFactor * wBf;
             r.SurchargeDownwardPressure = i.SurchargeFactor * i.Surcharge;
             r.Contributions = contributions;
-            r.ColumnLoadKN = contributions[0].DesignKN - contributions.Skip(1).Where(c => !c.AddedToResultant).Sum(c => c.DesignKN);
+            // the stem/pedestal weight bears on the slab through the support: it stays in (or is added to) the punching column force
+            r.ColumnLoadKN = contributions[0].DesignKN - contributions.Skip(1).Where(c => !c.AddedToResultant && c.Name != StemWeightName).Sum(c => c.DesignKN)
+                + contributions.Where(c => c.AddedToResultant && c.Name == StemWeightName).Sum(c => c.DesignKN);
             if (contributions.Skip(1).Any(c => !c.AddedToResultant))
                 assumptions.Add("Weights declared as included in the structural action are removed from it with the declared combination factors to obtain the column force (punching load basis).");
             r.Assumptions = assumptions;
@@ -374,6 +402,8 @@ namespace Ksd.Engineering.Loads
             if (!Pos(i.ConcreteUnitWeight) || string.IsNullOrWhiteSpace(i.ConcreteUnitWeightSource)) return "Concrete unit weight and its source are required.";
             foreach (var (f, n) in new[] { (i.PermanentFactor, "permanent"), (i.SurchargeFactor, "surcharge"), (i.UpliftFactor, "uplift") })
                 if (!NonNeg(f)) return $"Explicit non-negative {n} factor required (from the imported combination).";
+            if (i.FavourablePermanentFactor is double gInf && !(NonNeg(gInf) && gInf <= i.PermanentFactor))
+                return "Favourable permanent factor γ_G,inf must be finite, ≥ 0 and not greater than the combination's permanent factor (R1 audit CI-6).";
             if (i.StructuralActionIncludesFoundationWeight == null || i.StructuralActionIncludesBackfill == null || i.StructuralActionIncludesSurcharge == null)
                 return "State whether the structural action already includes foundation weight, backfill and surcharge (no double counting).";
             if (!NonNeg(i.Surcharge)) return "Surcharge must be ≥ 0.";
