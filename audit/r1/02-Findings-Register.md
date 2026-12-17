@@ -318,7 +318,7 @@ The auditor's reference model is an interpretation of §6.2.5(1), with c·f_ctd 
   - no rigidity, projection-ratio or stiffness criterion exists anywhere in `src/Ksd.Engineering` (search for rigid, projection, slender, applicab, domain);
   - EV-04 Correction Report item 5 states "no rigidity threshold was added".
 - **Evidence:** WP3-B. 17 of 40 sample geometries have a cantilever projection a/h > 2 (up to 4.19). They are designed with the rigid linear pressure without any warning or open item.
-- **Reference:** CES 158 §6.8 (the structural design of spread foundations requires the bearing-pressure distribution to be appropriate to the foundation's flexibility) and EV-03 §6.8. Gate 5 is open.
+- **Reference:** CES 158 §6.8(2): a linear bearing-pressure distribution may be assumed for a **stiff** foundation. §6.8(3): for a **flexible** foundation the pressure is derived from a beam or raft on a deforming continuum or springs. KSD has no criterion for which case applies (gate 5 is open).
 - **Recommendation:** add a PO-defined domain criterion (for example a/h, or a relative stiffness K_r). Outside it, use NotVerified with an open item.
 - **R1 blocking:** yes (gate 5).
 

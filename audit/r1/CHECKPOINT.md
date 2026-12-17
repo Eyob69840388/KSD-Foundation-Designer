@@ -31,7 +31,7 @@ The overnight session updates this file after each work package. A resumed sessi
 | WP5 | Code parameters: the Controlled Parameter Register P01..P40 against the CES texts (recommended values versus NDP) | DONE: all TEST values equal CES recommended values; P10 0.5 supported; s_max 2h/250 observation (evidence/wp5-parameter-verification.md) |
 | WP6 | Requirements recovery: FD01–FD05 search; the requirement-ID trace | DONE: FD01–05 not recoverable; ID index recovered (evidence/wp6-requirements-recovery.md) |
 | WP8 | Extra: EQU/UPL and GT02 oracle; F02 eccentric; regression rerun | DONE: 15/15 agree; regression 574 at 9e8ecda (evidence/wp8-equilibrium.md) |
-| WP7 | Morning consolidated report `audit/r1/08-Overnight-Report.md`; commit; push | at the end |
+| WP7 | Morning consolidated report `audit/r1/08-Overnight-Report.md`; commit; push | DRAFT written; finalize at stop |
 
 ## Log
 
@@ -40,3 +40,4 @@ The overnight session updates this file after each work package. A resumed sessi
 - 19:28Z: WP4 done; fetch shows no new developer commits (origin/research/ev-04c-r02@9e8ecda).
 - 19:30Z: WP5, WP6 done; WP8 added.
 - 19:36Z: WP8 done; DR-01 (ed33a69) done; findings addendum 016–019.
+- 19:36Z: morning report drafted; waiting for W01/W02 corrective commits.
