@@ -16,6 +16,11 @@ A.fyd S500 accidental (gs=1.0)                                      500.0
 B.As,min C30/37 b1000 d500 (mm2)                                    754.0                    expected 754.0 tol 1e-09  PASS
 B.As,min C25/30 b1000 d500 (mm2)                                    676.0                    expected 676.0 tol 1e-09  PASS
 B.As,min C20/25 b1000 d500 (mm2)                                    650.0                    expected 650.0 tol 1e-09  PASS
+B.As,min[formula] C30/37 b1000 d500 (mm2)                           753.0817199923912        expected 753.0817199923912 tol 1e-09  PASS
+B.As,min[formula] C25/30 b1000 d500 (mm2)                           666.8906192039118        expected 666.8906192039118 tol 1e-09  PASS
+B.As,min[formula] C20/25 b1000 d500 (mm2)                           650.0                    expected 650.0 tol 1e-09  PASS
+B.As,min[formula] C25/30 b3000 d532 (mm2)                           2128.7148564988865       expected 2128.71 tol 0.005  PASS
+B.As,min[table] C25/30 b3000 d532 (mm2)                             2157.792                 expected 2157.79 tol 0.005  PASS
 B.d outer T16 h600 c60 (mm)                                         532                      expected 532 tol 0  PASS
 B.d inner T16 h600 c60 (mm)                                         516                      expected 516 tol 0  PASS
 B.bar count W3000 c60 T16@150 = floor(2864/150)+1                   20                       expected 20 tol 0  PASS
@@ -116,4 +121,4 @@ EV02.T04 below base (zw=2.0) total W (kN)                           278.20799999
 EV02.T04 below base (zw=2.0) uplift U (kN)                          0.0                      
 EV02.T04 below base (zw=2.0) effective formulation (kN)             278.20799999999997       expected 278.20799999999997 tol 1e-09  PASS
 
-115 values, 59 expectation checks PASS, 0 FAIL
+120 values, 64 expectation checks PASS, 0 FAIL

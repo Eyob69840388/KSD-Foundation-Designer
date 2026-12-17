@@ -22,7 +22,7 @@
 | W03 | SDK pin, LangVersion pin, Reverse fix, `.gitattributes`, integrity tests | CI-3, CI-9 | **DONE** | `bb38044` |
 | W04 | Eccentric punching: methodology, candidate implementation (inactive), independent benchmarks | gate 4 | TODO | |
 | W05 | Analytical applicability criteria and verification | gate 5 | TODO | |
-| W06 | A_s,min benchmark against the engine, f_ctm basis recorded | CI-8, AUD-R1-007 | TODO | |
+| W06 | A_s,min benchmark against the engine, f_ctm basis recorded | CI-8, AUD-R1-007 | DONE | |
 | W07 | Solutions (PO decision) for unmapped combinations, γ_G,inf, crack combination type, pedestal weight | CI-5, 6, 7, 10 | TODO | |
 | W08 | RC04 Method B: remaining verification | gate 7, AUD-R1-014 | TODO | |
 | W09 | Recover FD01–FD05 requirements (IDs) | CI-11, AUD-R1-015 | TODO | |
@@ -30,7 +30,7 @@
 
 ## Current
 
-W06 (quick), then W04.
+W04 (eccentric punching methodology, inactive candidate + benchmarks).
 
 ## Tests
 
@@ -38,6 +38,7 @@ W06 (quick), then W04.
 - After W03: **579 passed**, 0 failed, 0 skipped.
 - After W01: **589 passed** (+10).
 - After W02: **597 passed** (+8). Delta probe (`tools/r1-delta-probe`, `evidence/r1-corrections/probe-after-W02.md`): D2 BLOCKED (joint tension); A3-RC09 v_Rdi 4.488 unchanged. Audit probe: D1 is BLOCKED in all three cases; A4 is unchanged at U 0.8226791529 (`evidence/r1-corrections/probe-after-W01.md`).
+- After W06: **601 passed** (+4 tests, of which one is a 4-case theory: Core 367). EV-04 benchmark script: 120 values, 64 PASS, 0 FAIL (formula rows added; table rows kept as diagnostic).
 
 ## Blockers / notes
 

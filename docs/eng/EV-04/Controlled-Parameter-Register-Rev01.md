@@ -90,3 +90,13 @@ New engineer inputs (`DetailingInput`), with no profile value:
 - `EffectiveConcreteModulusGPa`: already used by RC11. Method B also uses it for the cracked elastic lever arm. Without it, E_cm = 22((f_ck+8)/10)^0.3 is used.
 
 Methodology: `docs/eng/EV-04/EV-04C-I01-RC04-Method-B-Implementation.md`.
+
+## Note — f_ctm basis for A_s,min (R1 audit CI-8 / AUD-R1-007, 2026-12-17)
+
+- Engine basis (unchanged, verified): f_ctm = 0.30·f_ck^(2/3) (CES 149 Table 3.1 expression for ≤ C50/60);
+  A_s,min = max(P39·f_ctm/f_yk, P40)·b_t·d with P39 = 0.26, P40 = 0.0013 (both still PendingVerification).
+- The earlier EV-04 benchmark rows used tabulated f_ctm (e.g. 2.6 MPa for C25/30). They are retained only as
+  diagnostic `B.As,min[table]` rows. The formula rows `B.As,min[formula]` are the regression basis
+  (C25/30, b 3000, d 532: 2128.71 mm² formula vs 2157.79 mm² table, Δ 1.35 %).
+- Using the tabulated f_ctm instead of the formula is a **PO decision**, not a numerical correction.
+  The engine is not changed pending that decision. Regression: tests/Ksd.Core.Tests/R1Audit_MinimumReinforcementTests.cs.

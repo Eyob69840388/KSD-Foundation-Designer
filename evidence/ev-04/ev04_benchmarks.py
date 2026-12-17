@@ -22,9 +22,22 @@ rec("A.fyd S500", 500 / 1.15, 434.782608695652, 1e-9)
 rec("A.fyd S500 accidental (gs=1.0)", 500 / 1.0)
 
 # ---------------- B minimum steel (EV-03 §3)
+# R1 audit CI-8 / AUD-R1-007: the three rows below use TABULATED f_ctm (CES 149 Table 3.1 rounded values). They are kept as
+# the historical EV-04 rows but are NOT the engine basis: the engine (Detailing.ReinforcementLimits) uses the Table 3.1
+# formula f_ctm = 0.30 f_ck^(2/3) (f_ck <= C50/60). The formula-basis rows (B.As,min[formula] ...) follow and are the ones
+# checked against engine output by tests/Ksd.Core.Tests/R1Audit_MinimumReinforcementTests.cs. Table vs formula is a PO
+# national-choice decision (recorded in docs/eng/EV-04/Controlled-Parameter-Register-Rev01.md, f_ctm basis note).
 for g, exp in (("C30/37", 754.0), ("C25/30", 676.0), ("C20/25", 650.0)):
     rho = max(0.26 * fctm[g] / 500, 0.0013)
     rec(f"B.As,min {g} b1000 d500 (mm2)", rho * 1000 * 500, exp, 1e-9)
+# formula basis (engine basis): f_ctm = 0.30 f_ck^(2/3); expected values are independent closed forms
+def fctm_formula(f): return 0.30 * f ** (2.0 / 3.0)
+for g, exp in (("C30/37", 0.26 * 0.30 * 30 ** (2 / 3) / 500 * 1000 * 500), ("C25/30", 0.26 * 0.30 * 25 ** (2 / 3) / 500 * 1000 * 500), ("C20/25", 0.0013 * 1000 * 500)):
+    rho = max(0.26 * fctm_formula(fck[g]) / 500, 0.0013)
+    rec(f"B.As,min[formula] {g} b1000 d500 (mm2)", rho * 1000 * 500, exp, 1e-9, "engine basis (f_ctm formula)")
+# audit probe D3: C25/30, b 3000, d 532 -> 2128.71 mm2 (formula) vs 2157.79 (tabulated 2.6 MPa)
+rec("B.As,min[formula] C25/30 b3000 d532 (mm2)", max(0.26 * fctm_formula(25) / 500, 0.0013) * 3000 * 532, 2128.71, 0.005, "audit D3 formula value (2 dp)")
+rec("B.As,min[table] C25/30 b3000 d532 (mm2)", max(0.26 * 2.6 / 500, 0.0013) * 3000 * 532, 2157.79, 0.005, "tabulated basis: NOT the engine basis")
 rec("B.d outer T16 h600 c60 (mm)", 600 - 60 - 8, 532, 0)
 rec("B.d inner T16 h600 c60 (mm)", 600 - 60 - 16 - 8, 516, 0)
 def nbars(width, c, phi, s): return math.floor((width - 2 * c - phi) / s) + 1
