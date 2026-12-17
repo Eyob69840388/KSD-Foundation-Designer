@@ -21,7 +21,7 @@
 | W02 | RC09 joint stress (N, Mx, My biaxial), tension gives c = 0 or BLOCKED, starter-bar open item | CI-2, AUD-R1-002 | **DONE** (engineering decision ED-1 below) | (see git log `R1-W02`) |
 | W03 | SDK pin, LangVersion pin, Reverse fix, `.gitattributes`, integrity tests | CI-3, CI-9 | **DONE** | `bb38044` |
 | W04 | Eccentric punching: methodology, candidate implementation (inactive), independent benchmarks | gate 4 | DONE (candidate inactive; gate 4 open) | |
-| W05 | Analytical applicability criteria and verification | gate 5 | TODO | |
+| W05 | Analytical applicability criteria and verification | gate 5 | DONE (candidate inactive; gate 5 open) | |
 | W06 | A_s,min benchmark against the engine, f_ctm basis recorded | CI-8, AUD-R1-007 | DONE | |
 | W07 | Solutions (PO decision) for unmapped combinations, γ_G,inf, crack combination type, pedestal weight | CI-5, 6, 7, 10 | TODO | |
 | W08 | RC04 Method B: remaining verification | gate 7, AUD-R1-014 | TODO | |
@@ -30,7 +30,7 @@
 
 ## Current
 
-W05 (analytical applicability criteria, gate 5).
+W07 (favourable permanent, unmapped combinations, crack combination type, pedestal weight).
 
 ## Tests
 
@@ -39,6 +39,7 @@ W05 (analytical applicability criteria, gate 5).
 - After W01: **589 passed** (+10).
 - After W02: **597 passed** (+8). Delta probe (`tools/r1-delta-probe`, `evidence/r1-corrections/probe-after-W02.md`): D2 BLOCKED (joint tension); A3-RC09 v_Rdi 4.488 unchanged. Audit probe: D1 is BLOCKED in all three cases; A4 is unchanged at U 0.8226791529 (`evidence/r1-corrections/probe-after-W01.md`).
 - After W04: **616 passed** (Core 382). The eccentric punching candidate reproduces oracle D1 U 0.8501/1.0346/1.0542 within 1e-3; RC06 stays BLOCKED. Decisions EP-1…EP-6 are in docs/eng/R1-corrections/W04-Eccentric-Punching-Methodology.md.
+- After W05: **620 passed** (Core 386). Winkler-plate diagnostic: rigid-method face moment conservative in all 48 cases; peak pressure up to 6.3 % under-estimated at overhang/h ≤ 2. Decisions AC-1…AC-4.
 - After W06: **601 passed** (+4 tests, of which one is a 4-case theory: Core 367). EV-04 benchmark script: 120 values, 64 PASS, 0 FAIL (formula rows added; table rows kept as diagnostic).
 
 ## Blockers / notes
