@@ -134,6 +134,10 @@ namespace Ksd.Engineering.Pipeline
         /// v_Edi = H/A_i; v_Rdi = c·f_ctd + μ·σ_n + ρ·f_yd·μ with σ_n = N/A_i ≤ 0.6 f_cd; c, μ = P31, P32 for the declared roughness.
         /// The upper limit 0.5·ν·f_cd uses ν = P41·(1 − f_ck/P42) (Batch 07 PM finding); with all parameters resolved the final basis is used.
         /// Tension across the joint (N ≤ 0) is outside the R1 domain (BLOCKED).
+        /// R1 audit CI-2 (AUD-R1-002): the joint stress is solved from N and the interface moments M_x, M_y (compression only, biaxial).
+        /// Compressed throughout: unchanged (A_i, c, σ_n = N/A_i). Partly in tension (resultant inside the joint): c = 0 and the
+        /// compressed area A_comp carries H and N (σ_n = N/A_comp, v_Edi = H/A_comp). Resultant on or outside the joint: BLOCKED
+        /// (starter-bar tension and anchorage not verified in R1). Declared starter steel is not counted (anchorage not verified).
         /// </summary>
         public static CalculationRecord InterfaceShear(LoadAccountingResult loads, PointAction action, ColumnFootprint col, Stress fck,
             DetailingInput det, InterfaceShearInput ii, CodeProfile profile)
@@ -161,15 +165,39 @@ namespace Ksd.Engineering.Pipeline
                 return new CalculationRecord(CheckResult.Evaluate(InterfaceShearCheckId, null, null, CheckBasis.Screening,
                     missingInputs: new[] { "interface roughness category with provenance (RC09)" }), lc, loc, t);
             double fcd = p["P01"] * fck.Megapascal / profile.ValueOf("P03")!.Value;
-            double sigmaN = Math.Min(N * 1000 / ai, 0.6 * fcd), As = Math.Max(0, ii.CrossingSteelAreaMm2 ?? 0), rho = As / ai;
-            double vRdi0 = p["P31"] * b.Fctd + p["P32"] * sigmaN + rho * b.Fyd * p["P32"];
+
+            // R1 audit CI-2 (AUD-R1-002): joint normal stress from N and the interface moments (both directions), compression only.
+            var ia = ConcentricPunching.InterfaceAction(loads, col);
+            double mxI = ia.M.KNm.X, myI = ia.M.KNm.Y;
+            var joint = Contact.RigidContactSolver.Solve(Contact.RectangularContactInput.FromResultantAtBaseCentroid(col.Cx, col.Cy,
+                new PointAction(ia.At, new ForceVector(0, 0, -N), ia.M, "interface")));
+            double ex = Math.Abs(myI) / N, ey = Math.Abs(mxI) / N, kern = ex / col.Cx.Metre + ey / col.Cy.Metre;
+            t.Add(new TraceEntry("M_x,int", mxI, "kN·m", "moment at the support–footing joint (slab top), r × F from the imported action", "R1 audit CI-2"));
+            t.Add(new TraceEntry("M_y,int", myI, "kN·m", "moment at the support–footing joint (slab top)", "R1 audit CI-2"));
+            t.Add(new TraceEntry("e_x/c_x + e_y/c_y", kern, "-", $"e_x = |M_y|/N = {ex:R} m, e_y = |M_x|/N = {ey:R} m; ≤ 1/6: joint compressed throughout (biaxial kern)", "R1 audit CI-2"));
+            if (joint.Status != Contact.ContactStatus.FullContact && joint.Status != Contact.ContactStatus.PartialContact)
+                return Blocked($"Joint tension: the resultant of N and the interface moments lies on or outside the support–footing joint " +
+                               $"(e_x = {ex:R} m, e_y = {ey:R} m; {joint.Status}). Equilibrium needs tension in the starter bars, whose tension and anchorage " +
+                               "check is not available in R1 (open item: starter bars not verified). RC09 BLOCKED (R1 audit CI-2).", t);
+            bool open = joint.Status == Contact.ContactStatus.PartialContact;
+            double aComp = open ? joint.ContactArea.SquareMetre * 1e6 : ai;            // mm²: compressed part of the joint
+            double cEff = open ? 0 : p["P31"];                                          // CES 149 §6.2.5(1): c f_ctd = 0 where the joint is in tension
+            double hEff = vEdi * ai / aComp;                                            // shear transferred by the compressed zone only
+            if (open)
+                t.Add(new TraceEntry("A_comp", aComp, "mm²", $"compressed part of the joint (compression-only solution, {joint.ContactFraction:P1} of A_i); c = 0 because part of the joint is in tension", "CES 149 §6.2.5(1); R1 audit CI-2"));
+            double sigmaN = Math.Min(N * 1000 / aComp, 0.6 * fcd), AsDecl = Math.Max(0, ii.CrossingSteelAreaMm2 ?? 0), rho = 0;
+            if (AsDecl > 0)
+                t.Add(new TraceEntry("A_s,declared", AsDecl, "mm²", "declared starter (crossing) steel NOT counted: starter-bar anchorage and tension are not verified in R1 (open item)", "R1 audit CI-2"));
+            double vRdi0 = cEff * b.Fctd + p["P32"] * sigmaN + rho * b.Fyd * p["P32"];
             double nu = p["P41"] * (1 - fck.Megapascal / p["P42"]), vMax = 0.5 * nu * fcd, vRdi = Math.Min(vRdi0, vMax);
+            vEdi = hEff;
+            t.Add(new TraceEntry("v_Edi,joint", vEdi, "MPa", open ? "H/A_comp (compressed zone only)" : "H/A_i", "CES 149 §6.2.5(1); R1 audit CI-2"));
             t.Add(new TraceEntry("roughness", 0, "-", ii.RoughnessCategory + "; " + ii.RoughnessProvenance, "RC09 input"));
             string Src(string id) => profile.ProfileId + " " + (keys.TryGetValue(id, out var k) ? ParameterTable.Label(id, k) + " (table v" + profile.GetTable(id).Version + ")" : id);
-            t.Add(new TraceEntry("c", p["P31"], "-", "cohesion factor (P31)", Src("P31")));
+            t.Add(new TraceEntry("c", cEff, "-", open ? "cohesion factor taken as 0 (joint partly in tension)" : "cohesion factor (P31)", Src("P31")));
             t.Add(new TraceEntry("mu", p["P32"], "-", "friction factor (P32)", Src("P32")));
-            t.Add(new TraceEntry("sigma_n", sigmaN, "MPa", "min(N/A_i, 0.6 f_cd)", "CES 149 §6.2.5(1)"));
-            t.Add(new TraceEntry("rho", rho, "-", "A_s/A_i (α = 90°)", "CES 149 §6.2.5(1)"));
+            t.Add(new TraceEntry("sigma_n", sigmaN, "MPa", open ? "min(N/A_comp, 0.6 f_cd)" : "min(N/A_i, 0.6 f_cd)", "CES 149 §6.2.5(1)"));
+            t.Add(new TraceEntry("rho", rho, "-", "A_s/A_i (α = 90°); 0: starter steel not counted (R1 audit CI-2)", "CES 149 §6.2.5(1)"));
             t.Add(new TraceEntry("v_Rdi,0", vRdi0, "MPa", "c·f_ctd + μσ_n + ρ f_yd μ", "CES 149 Eq. 6.25"));
             t.Add(new TraceEntry("nu", nu, "-", "P41·(1 − f_ck/P42)", "CES 149 Eq. 6.6N"));
             t.Add(new TraceEntry("v_Rdi,max", vMax, "MPa", "0.5·ν·f_cd", "CES 149 Eq. 6.25 (limit)"));

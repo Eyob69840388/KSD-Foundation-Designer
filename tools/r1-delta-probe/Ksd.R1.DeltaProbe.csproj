@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Developer-owned COPY of audit/r1/probe (R1 corrective programme). The auditor's probe and oracle are not modified.
+       Differences from audit/r1/probe/Program.cs are listed in tools/r1-delta-probe/README.md. Not part of the product solution. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\audit\r1\oracle\Ksd.Audit.Oracle.csproj" />
+    <ProjectReference Include="..\..\src\Ksd.Domain\Ksd.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Ksd.Engineering\Ksd.Engineering.csproj" />
+    <ProjectReference Include="..\..\src\Ksd.Abstractions\Ksd.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Ksd.Integration\Ksd.Integration.csproj" />
+    <ProjectReference Include="..\..\src\Ksd.Presentation\Ksd.Presentation.csproj" />
+  </ItemGroup>
+</Project>

@@ -279,13 +279,30 @@ namespace Ksd.Core.Tests
             var ci = B5.C04("ULS-2", 2000, 1.35, hx: 150, my: 300);
             var ii = new InterfaceShearInput { RoughnessCategory = "rough", RoughnessProvenance = "spec 03 30 00" };
             var r = RestrictedDomain.InterfaceShear(uls, ci.StructuralAction, B3.Col(0.6), B5.C30, B7.Fctk(new DetailingInput()), ii, B7.Profile);
-            // v_Edi = 150 000/360 000 = 0.41667; v_Rdi = 0.45·1.13333 + 0.7·min(2 000 000/360 000, 10.2) = 0.51 + 3.88889
-            B5.Near(0.416667, r.Value("v_Edi"), 1e-6);
-            B5.Near(0.51 + 0.7 * 2000000.0 / 360000, r.Value("v_Rdi,0"), 1e-6);
-            // ν = 0.6(1 − 30/250) = 0.528; v_Rdi,max = 0.5·0.528·17 = 4.488 > 4.39889, so v_Rdi = v_Rdi,0 (test-profile candidates)
+            // R1 audit CI-2 (AUD-R1-002): this action (H 150 at the founding plane, M_y 300) gives M_y = 300 − 0.6·150 = 210 kN·m at the joint
+            // (slab top), e = 210/2000 = 0.105 m > c/6 = 0.100 m: the joint is partly in tension. The Batch 07 full-area values
+            // (σ_n = N/A_i, c·f_ctd over A_i: v_Rdi 4.39889) assumed a compression field that does not exist (the audit's defect).
+            // Corrected: compressed length 3(0.3 − 0.105) = 0.585 m, A_comp = 0.585·0.6 = 351 000 mm²; c = 0;
+            // σ_n = 2 000 000/351 000 = 5.69801 MPa (< 0.6 f_cd = 10.2); v_Rdi,0 = 0.7·5.69801 = 3.98860; v_Edi = 150 000/351 000 = 0.42735.
+            B5.Near(0.416667, r.Value("v_Edi"), 1e-6);                      // H/A_i is still reported
+            B5.Near(210, r.Value("M_y,int"), 1e-9);
+            B5.Near(351000, r.Value("A_comp"), 1e-6);
+            B5.Near(0, r.Value("c"), 0);
+            B5.Near(0.7 * 2000000.0 / 351000, r.Value("v_Rdi,0"), 1e-6);
+            // ν = 0.6(1 − 30/250) = 0.528; v_Rdi,max = 0.5·0.528·17 = 4.488 > 3.98860, so v_Rdi = v_Rdi,0 (test-profile candidates)
             B5.Near(4.488, r.Value("v_Rdi,max"), 1e-6);
-            B5.Near(0.51 + 0.7 * 2000000.0 / 360000, r.Value("v_Rdi"), 1e-6);
+            B5.Near(0.7 * 2000000.0 / 351000, r.Value("v_Rdi"), 1e-6);
+            B5.Near(150000.0 / 351000, r.Value("v_Edi,joint"), 1e-9);
+            B5.Near((150000.0 / 351000) / (0.7 * 2000000.0 / 351000), r.Result.Utilization!.Value.Value, 1e-9);
             Assert.Equal(CheckStatus.Pass, r.Result.Status);              // RC09 maximum resistance limit completed (Batch 08)
+
+            // The Batch 07 full-area hand calculation still holds where the joint is compressed throughout:
+            // M_y = 240 − 0.6·150 = 150 kN·m at the joint, e = 0.075 m ≤ c/6 → v_Rdi = 0.45·1.13333 + 0.7·2 000 000/360 000 = 4.39889, v_Edi 0.41667
+            var full = FoundationLoadAccounting.Evaluate(B5.C04("ULS-2", 2000, 1.35, hx: 150, my: 240));
+            var rf = RestrictedDomain.InterfaceShear(full, B5.C04("ULS-2", 2000, 1.35, hx: 150, my: 240).StructuralAction, B3.Col(0.6), B5.C30, B7.Fctk(new DetailingInput()), ii, B7.Profile);
+            B5.Near(0.51 + 0.7 * 2000000.0 / 360000, rf.Value("v_Rdi"), 1e-6);
+            B5.Near(0.416667, rf.Value("v_Edi,joint"), 1e-6);
+            Assert.Equal(CheckStatus.Pass, rf.Result.Status);
             Assert.Equal(CheckStatus.Blocked, RestrictedDomain.InterfaceShear(uls, ci.StructuralAction, B3.Col(0.6), B5.C30, B7.Fctk(new DetailingInput()), ii, B3.Seed).Result.Status);
         }
 

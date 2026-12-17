@@ -18,7 +18,7 @@
 | ID | Item | Audit ref | Status | Commit |
 |---|---|---|---|---|
 | W01 | Punching scope gate: interface moments and H lever, Mx/My/H-only tests | CI-1, AUD-R1-001 | **DONE** | (see git log `R1-W01`) |
-| W02 | RC09 joint stress (N, Mx, My biaxial), tension gives c = 0 or BLOCKED, starter-bar open item | CI-2, AUD-R1-002 | TODO | |
+| W02 | RC09 joint stress (N, Mx, My biaxial), tension gives c = 0 or BLOCKED, starter-bar open item | CI-2, AUD-R1-002 | **DONE** (engineering decision ED-1 below) | (see git log `R1-W02`) |
 | W03 | SDK pin, LangVersion pin, Reverse fix, `.gitattributes`, integrity tests | CI-3, CI-9 | **DONE** | `bb38044` |
 | W04 | Eccentric punching: methodology, candidate implementation (inactive), independent benchmarks | gate 4 | TODO | |
 | W05 | Analytical applicability criteria and verification | gate 5 | TODO | |
@@ -30,15 +30,19 @@
 
 ## Current
 
-W02.
+W06 (quick), then W04.
 
 ## Tests
 
 - Baseline: 574.
 - After W03: **579 passed**, 0 failed, 0 skipped.
-- After W01: **589 passed** (+10). Audit probe: D1 is BLOCKED in all three cases; A4 is unchanged at U 0.8226791529 (`evidence/r1-corrections/probe-after-W01.md`).
+- After W01: **589 passed** (+10).
+- After W02: **597 passed** (+8). Delta probe (`tools/r1-delta-probe`, `evidence/r1-corrections/probe-after-W02.md`): D2 BLOCKED (joint tension); A3-RC09 v_Rdi 4.488 unchanged. Audit probe: D1 is BLOCKED in all three cases; A4 is unchanged at U 0.8226791529 (`evidence/r1-corrections/probe-after-W01.md`).
 
 ## Blockers / notes
+
+- **ED-1 (engineering decision, RC09).** The audit expects row 8.8 to stay at U 0.10445, on the premise "M = 0 at the interface". The probe's row 8.8 action (H 75 and M 270, stated at the founding plane) gives M_y = 225 kN·m at the joint, so e = 0.107 m > c/6 and the joint is partly in tension. The corrected method (c = 0, compressed zone A_comp = 111 429 mm²) keeps v_Rdi = 4.488 but gives U = 0.14997. With M truly 0 at the interface, 0.10445 is reproduced exactly (test). The PM/auditor must confirm the compressed-zone basis (v_Edi = H/A_comp).
+- **The auditor's probe stops at D2** after CI-2, because it reads `sigma_n` from a BLOCKED record. A developer copy, `tools/r1-delta-probe` (one-line change, documented), is used for the delta.
 
 - **Native work for the morning** (not tonight): the R02 diagnostics D0a–D6, and NA-01…NA-11 (`audit/r1/07-Native-ETABS-Acceptance.md`).
 - **Continuation (configured, existing subscription only):**
