@@ -1,0 +1,262 @@
+# KSD-FD R1: consolidated audit findings register
+
+- **Audit:** KSD-FD-R1 independent engineering and software audit (F01 isolated column footings, F02 isolated rectangular wall footings).
+- **Audited baseline:** `origin/research/ev-04c-r02` at **9e8ecda6af4efd2b47de913f3b3aa84a79fa3a18** (2026-12-11).
+- **Code under test:** 12f2c68144332db5ca084e92f94d5e14658a817f (EV-04C-R02). Commits 923cf6d and 9e8ecda change documents only.
+- **Applies to every finding:** each one was observed at 9e8ecda; no developer commit after 9e8ecda exists (checked by `git fetch` on 2026-12-17).
+- **Evidence:** `audit/r1/evidence/probe-results.md`, produced by `audit/r1/probe`, which runs the unmodified engine. The independent oracle is `audit/r1/oracle`.
+
+**Kind of finding:**
+- **V** (verified): reproduced by running the engine, or established by reading code against the cited reference.
+- **H** (hypothesis): plausible but not established.
+- **R** (recommendation).
+
+## Summary
+
+| ID | Sev. | Kind | Title | R1 blocking |
+|---|---|---|---|---|
+| AUD-R1-001 | **HIGH** | V | Concentric-punching scope gate uses base first moments only; a column moment cancelled at the base by H·h yields a false check-level PASS | **Yes** |
+| AUD-R1-002 | **HIGH** | V | RC09 column–footing interface shear: full-area σ_n and cohesion with the resultant outside the joint; false PASS; no starter-bar tension check | **Yes** |
+| AUD-R1-003 | **HIGH** | V (from committed evidence) | Live ETABS session protection not established: the output-selection transaction changes in-memory state that it does not restore; the read path depends on GUI display selection | **Yes** (already release gate 9) |
+| AUD-R1-004 | MEDIUM | V | Unmapped ETABS combinations are silently excluded and the import is still `Complete` | PO decision |
+| AUD-R1-005 | MEDIUM | V (behaviour) / H (consequence) | GT02 sliding and other resistances use the combination's single permanent factor; no favourable-permanent (γ_G,inf) guard | PO / engineering decision |
+| AUD-R1-006 | MEDIUM | V | Build not reproducible: no SDK pin; the test project fails to compile on .NET SDK 11 (CS0023) | **Yes** (low effort) |
+| AUD-R1-007 | MEDIUM | V | EV-04 A_s,min benchmark is self-referential (tabulated f_ctm) and does not test the engine (formula f_ctm); 1.35 % difference | No (correct the evidence) |
+| AUD-R1-008 | MEDIUM | V | The output-selection authorization is self-attested: any .EDB path and hash can be registered, including a real model | Conditional (exclude from release package) |
+| AUD-R1-009 | MEDIUM | V | The pending EV-04C-R02 Windows procedure is adequate for diagnosis, but not sufficient for native acceptance | No for running it; yes for native acceptance |
+| AUD-R1-010 | LOW | V | Evidence files have no line-ending protection (no `.gitattributes`); Windows checkouts break the recorded SHA-256 | No |
+| AUD-R1-011 | LOW | V | Crack width (RC11) is checked for every SLS combination, not the quasi-permanent one (conservative) | PO decision |
+| AUD-R1-012 | LOW | V | Stem or pedestal weight between the founding level and a support above the slab is omitted, while the backfill is stem-deducted | No |
+| AUD-R1-013 | OBSERVATION | V | No footing can reach a final PASS at this baseline (candidate sets unapproved; RC03/RC10/GT03 permanently screening; seismic bearing mandatory without a "no seismic situation" declaration) | **Yes** (release gate) |
+| AUD-R1-014 | OBSERVATION | V | RC04 Method A eligibility (l_bd(f_yd) + d) is a conservative interpretation of Figure 6.3; this is open PO gate 7 | PO decision |
+| AUD-R1-015 | OBSERVATION | — | FD01–FD05 Rev04 requirement documents are not in the repository or the audit environment (audit limitation) | No |
+
+**Positive verification:** 48 quantities agree with the independent oracle. They cover reaction transfer, rotated import, rigid contact, row 8.8, concentric punching and F02. See `03-Verification-Evidence.md`.
+
+---
+
+## AUD-R1-001: concentric-punching scope gate ignores the column moment at the slab interface (HIGH, verified)
+
+- **Affected requirement:** RC06 concentric punching. The scope is concentric loading only; eccentric punching is blocked pending release gate 4 (ADV-01 Rev03 + A1; EV-03 RC06).
+- **Source:** `src/Ksd.Engineering/RcChecks.cs`, `ConcentricPunching.Evaluate`. The scope gate tests the base first moments `Qx`/`Qy` against TOL-T01. `FootingPipeline.cs` lines 173–176 call it.
+- **Engineering reference:**
+  - CES 149:2015 §6.4.3(3), Eq. 6.51: β = 1 + k·(M_Ed/V_Ed)·u₁/W₁. Here M_Ed is the moment transferred from the column to the slab.
+  - §6.4.4(2): the reduced V_Ed,red inside the control perimeter.
+- **Evidence:** probe D1 (`probe-results.md` §D1). Column action at the slab top (z = 0.6 m): H = 150 kN, M_top = −90 kN·m.
+  - The base moment is −90 + 0.6·150 = 0, so the engine treats the case as concentric.
+  - The moment transferred to the slab at the column face is 90 kN·m.
+
+| N (kN) | Oracle U (Eq. 6.51, k = 0.6, minimum over a) | Engine U | Engine status |
+|---|---|---|---|
+| 2100 (M_top 45, H 75) | 0.8501 | 0.8227 | PASS |
+| 2500 | **1.0346** | 0.9796 | **PASS** |
+| 2550 | **1.0542** | 0.9993 | **PASS** |
+
+- **Expected behaviour:**
+  - The concentric scope gate tests the moment transferred at the column–slab interface (the column-top moment, in both directions) as well as the base first moments.
+  - Any non-zero moment there (beyond TOL-T01) routes to the eccentric path, which is BLOCKED until gate 4.
+- **Actual behaviour:** the check reports PASS (U < 1) where Eq. 6.51 gives U > 1. This is a check-level false PASS. Today it is masked at summary level only because the candidate check sets are unapproved (AUD-R1-013).
+- **Recommended correction:**
+  - Evaluate the scope gate on the support action transferred to the slab top: M at z = slab top, and H.
+  - Block when |M| or |H|·(lever) is non-zero.
+  - Record the interface moment in the trace.
+  - Do not use the base resultant moment for this decision.
+- **Required acceptance test:** an engine test with the D1 fixture.
+  - N = 2550, H = 150 at z = 0.6, M_top = −90 must give RC06 BLOCKED (eccentric).
+  - With M_top = 0 and H = 0 it must stay concentric with U equal to the oracle's 0.8227 at N = 2100.
+  - Add a symmetric Mx variant.
+- **R1 release-blocking:** **Yes.**
+
+## AUD-R1-002: RC09 interface shear ignores the moment distribution at the joint (HIGH, verified)
+
+- **Affected requirement:** RC09 column–footing interface shear transfer (restricted domain, EV-03 / EV-04).
+- **Source:** `src/Ksd.Engineering/RestrictedDomain.cs`, interface-shear check:
+  - σ_n = min(N/A_i, 0.6 f_cd);
+  - v_Edi = H/A_i;
+  - cohesion c·f_ctd over the full A_i;
+  - A_s crossing taken as 0 unless declared.
+- **Engineering reference:**
+  - CES 149 §6.2.5(1), Eq. 6.25: v_Rdi = c f_ctd + μ σ_n + ρ f_yd(μ sin α + cos α) ≤ 0.5 ν f_cd.
+  - σ_n is the minimum external normal stress across the interface. Where the interface is in tension, c f_ctd is taken as 0.
+- **Evidence:** probe D2.
+  - Inputs: N = 600 kN, M = 150 kN·m, H = 60 kN on a 0.4 × 0.4 m column; e = 0.25 m > c/2 = 0.20 m.
+  - The resultant lies outside the interface: part of the joint is in tension, and no compression-only stress field exists without the starter bars.
+  - Engine: **PASS, U = 0.122**, σ_n = 3.75 MPa (N/A_i), v_Rdi = 3.08 MPa.
+- **Expected behaviour:**
+  - Either BLOCKED when the column moment produces tension at the joint, or an evaluation over the compression zone only, with c = 0 where the joint is in tension.
+  - The starter bars are then checked for the tension (anchorage into the footing and lap with the column bars).
+- **Actual behaviour:** the check reports PASS on a full-area compression assumption that does not exist. No starter-bar (dowel) tension or anchorage check exists in R1.
+- **Recommended correction:**
+  - Compute the joint stress state from N and M (linear, compression only).
+  - Block when e > c/6 (tension at the joint) unless the starters are declared and checked; alternatively, use the compressed area only and set c = 0 when any tension exists.
+  - Add a starter-bar tension and anchorage check, or block it as an open item with a clear message.
+- **Required acceptance test:**
+  - The D2 fixture gives BLOCKED (or FAIL) with a reason naming joint tension.
+  - With M = 0 the current value is reproduced (row 8.8: v_Rdi = 4.488, U = 0.10445).
+- **R1 release-blocking:** **Yes.**
+
+## AUD-R1-003: live ETABS session protection not established (HIGH, verified from committed evidence)
+
+- **Affected requirement:** the standing rule "never modify real models" and the protection requirements of FD-03 (as stated in P0/EV-04 documents); release gate 9.
+- **Source:**
+  - `src/Ksd.Infrastructure.Etabs/EtabsSourceReader.OutputSelection.cs`;
+  - the transaction in `Ksd.Application`;
+  - `tools/Ksd.Etabs.Extract`.
+- **Engineering / software reference:** EV-04C-I02 evidence (`evidence/ev-04/windows-i02/README.md`) and EV-04C-R02 investigation §3.
+- **Evidence:**
+  - I02 R3 restored the API flags and "verified" them by read-back. R4 then showed that the Show Tables selection changed from 0/3 to 3/3 cases and from 0/3 to 2/3 combos.
+  - ETABS then asked to save on close.
+  - Later reads changed behaviour: the baseline read returned rc 1, and later reads returned rc 0 with 5 rows.
+  - The auditor checked the committed snapshots: the blob SHA-256 values match the recorded values (c18ede30…, b5f33691…).
+  - The raw values match row 3.3. The auditor re-derived the transfer (A1, 1e-9).
+- **Expected behaviour:**
+  - Reading reactions leaves the user's ETABS session and saved file in their prior state.
+  - Alternatively, it operates only on an isolated copy (option C).
+- **Actual behaviour:**
+  - The in-memory state is changed and not restored.
+  - The protection JSON states that "full in-memory model state" is NOT covered.
+  - Without a transaction, the production read returns rc 1 when the GUI display selection is empty, so completeness depends on GUI state. Mapped combinations with no rows do block the import (verified in `ReactionImport.cs` lines 189–190).
+- **Recommended correction:**
+  - Implement option C: a tool-made copy of the whole saved model folder, opened in a separate instance, extracted from and discarded.
+  - Add the behavioural restoration check (repeat the baseline read and compare rc and names) as R02 proposes.
+  - Do not ship the transaction against user sessions.
+- **Required acceptance test:** native, see `07-Native-ETABS-Acceptance.md` NA-01 to NA-06.
+- **R1 release-blocking:** **Yes.**
+
+## AUD-R1-004: unmapped combinations silently excluded (MEDIUM, verified)
+
+- **Affected requirement:** reaction completeness for import (EV-01; Batch 06).
+- **Source:** `src/Ksd.Integration/ReactionImport.cs`, lines 214–215 (`Excluded` findings only) and line 141 (`Complete` ignores `Excluded`).
+- **Evidence:** probe D4. Three linear combinations exist and one is mapped. The result is `Complete = True`, `Blocked = False`, with two `Excluded` findings. Test `Batch06_ReactionImportTests.cs:110` confirms this as designed behaviour.
+- **Expected behaviour:** the engineer explicitly confirms that every source combination not mapped is not a design combination for this footing. Alternatively, the report and the design summary state the excluded combinations prominently, and the footing cannot be signed off until they are acknowledged.
+- **Actual behaviour:** an omitted governing combination produces no open item.
+- **Recommended correction:** add a per-footing "unmapped combinations acknowledged" declaration, with names. Without it, keep an open item on the summary.
+- **Required acceptance test:** importing with unmapped linear combinations gives `ImportComplete` false or an open item, until the acknowledgment is recorded.
+- **R1 release-blocking:** PO decision. The auditor recommends it before release.
+
+## AUD-R1-005: single permanent factor per combination, also for resistances (MEDIUM, verified behaviour; consequence is a hypothesis)
+
+- **Affected requirement:** GT02 sliding, plus the vertical resistance terms in EQU/UPL (ES EN 1990 Annex A1, Table A1.2; CES 158 §6.5.3).
+- **Source:** `src/Ksd.Engineering/LoadAccounting.cs` applies `PermanentFactor` to the foundation weight and the backfill. `Geotechnical.cs` sliding uses V′ from the same combination. No favourable or unfavourable split exists anywhere (grep for "favourable": none in `src`).
+- **Evidence:**
+  - Row 8.8 ULS (γ = 1.35): V′ = 2475.58 kN, giving U = 0.07574 (verified).
+  - With γ_G,inf = 1.0 on the foundation weight and backfill: V′ = 2378.21 kN, giving U = 0.07885, which is 4.1 % higher.
+  - The structural reaction itself is also factored by the ETABS combination.
+- **Expected behaviour:** for sliding resistance, the stabilising permanent actions use γ_G,inf, or the program verifies that a favourable-permanent ULS combination is mapped for each footing.
+- **Actual behaviour:** correctness depends wholly on the engineer mapping suitable combinations (for example 1.0G + 1.5Q_H). This is not checked or reported.
+- **Recommended correction:** do one of these:
+  - add the γ_G,inf variant for the resistance side of GT02;
+  - require at least one mapped ULS combination flagged "favourable permanent" for GT02;
+  - state the rule in the report.
+- **Required acceptance test:** row 8.8 with a favourable flag gives U = 75/(2378.208·0.4) = 0.078838.
+- **R1 release-blocking:** PO / engineering decision.
+
+## AUD-R1-006: build not reproducible across SDKs (MEDIUM, verified)
+
+- **Source:** no `global.json` in the repository. `tests/Ksd.Core.Tests/Batch08_SizingGroupingTests.cs:434` (`ms.Reverse()` binds to the C# 14 span in-place `Reverse`, which returns `void`).
+- **Evidence:**
+  - With .NET SDK 11.0.100 (machine default): error CS0023, so `Ksd.Core.Tests` does not build.
+  - With SDK 8.0.428 pinned outside the repository: 0 errors, and 574/574 tests pass.
+- **Expected behaviour:** the solution builds and tests identically on the release toolchain.
+- **Recommended correction:** add `global.json` (SDK 8.0.x, `rollForward: latestFeature`) and `LangVersion` per project. Replace `ms.Reverse()` with `Enumerable.Reverse(ms)`. This is a test change for the developer, not the auditor.
+- **Required acceptance test:** a clean clone builds and passes 574 tests with the pinned SDK on a machine where SDK 11 is the default.
+- **R1 release-blocking:** **Yes** (trivial effort).
+
+## AUD-R1-007: A_s,min benchmark evidence does not test the engine (MEDIUM, verified)
+
+- **Source:**
+  - `evidence/ev-04/ev04_benchmarks.py` uses tabulated f_ctm (C25/30: 2.6 MPa) and compares against its own hard-coded targets.
+  - The engine (`Detailing.ReinforcementLimits`) uses f_ctm = 0.30 f_ck^(2/3) (2.565 MPa for C25/30).
+- **Reference:** CES 149 Table 3.1 (f_ctm formula; the tabulated values are rounded) and §9.2.1.1 Eq. 9.1N.
+- **Evidence:** probe D3 (3 m width, d = 532 mm, C25/30). The engine gives 2128.71 mm², the formula oracle gives 2128.71 (agrees), and the table basis gives 2157.79 (1.35 % higher).
+- **Expected behaviour:** the benchmark evidence states the f_ctm basis and is checked against engine output.
+- **Actual behaviour:** the evidence claims agreement that it never tested. The engine is consistent with the formula, which is acceptable.
+- **Recommended correction:**
+  - Regenerate the B.As,min benchmark with the formula basis, run it against the engine, or both.
+  - Record the f_ctm basis in the parameter register.
+  - The PO decides table versus formula as a national-choice item.
+- **Required acceptance test:** the engine-driven benchmark reproduces 2128.71 mm² (formula) or the PO-selected basis.
+- **R1 release-blocking:** No.
+
+## AUD-R1-008: output-selection authorization is self-attested (MEDIUM, verified)
+
+- **Source:** `src/Ksd.Abstractions/OutputSelectionContracts.cs`, `OutputSelectionAuthorization.Create` and `Matches`.
+- **Evidence:** the gate checks that the environment variable equals "1", that the path is an absolute .EDB path, and that the hash matches the saved file. Nothing distinguishes a disposable copy from a real project model: the operator's registration is the only control.
+- **Expected behaviour:** for any non-test use, the tool itself creates the disposable copy, so the registered path can never be the user's model. Otherwise, the feature is absent from release builds.
+- **Recommended correction:**
+  - Exclude `Ksd.Etabs.Extract` transaction and diagnose modes from the release package (build flag), and keep the architecture audit.
+  - In option C, derive the registration from a copy the tool made.
+- **Required acceptance test:**
+  - A release package audit shows that no `SetCaseSelectedForOutput`/`SetComboSelectedForOutput` call site is reachable.
+  - Registering the source path of the user's open model is refused under option C.
+- **R1 release-blocking:** Conditional. Yes if the extractor modes ship with R1.
+
+## AUD-R1-009: adequacy of the pending EV-04C-R02 Windows diagnostic procedure (MEDIUM, verified by review)
+
+- **Source:** `docs/dev/EV-04/WINDOWS-DIAGNOSTIC-PROMPT-EV-04C-R02.md`, including the PM amendments of 2026-12-10.
+- **Assessment:** the procedure is sound for its stated purpose, discriminating H1–H3:
+  - independent fresh copies;
+  - a genuine no-interaction control (D0a);
+  - a GUI-only control (D0b);
+  - a KSD read-only control (D1);
+  - single-variable steps (D2–D4);
+  - a results-portability check (D5b);
+  - an option C feasibility check (D6);
+  - observation and hypothesis kept separate.
+- **Gaps:**
+  1. One run per diagnostic (n = 1). D1 and D3 should run twice on independent copies, because H1 rests on one session.
+  2. D6 proves feasibility with an operator-made copy. It is not acceptance of an implemented option C: copy creation, attach by PID, discard and refusal of the original are not yet implemented.
+  3. No staleness control: option C represents the saved model, so the source .EDB must be unchanged since the last analysis, and no unsaved edits may exist. No check or disclosure is specified.
+  4. Reaction completeness is exercised on one support and two linear combinations only. Not covered: multiple supports, rotated local axes (must be refused), envelope combinations, multi-step or nonlinear output (must be refused), and unit systems other than N-mm.
+  5. Single-instance enforcement: with two ETABS processes, what happens is not tested in R02 (it is in earlier P0 rows).
+- **Recommended correction:** run the R02 procedure as authorized. Add items 1–5 to the native acceptance set (`07-Native-ETABS-Acceptance.md`) instead of extending tonight's procedure.
+- **R1 release-blocking:** No for running R02. Yes for native acceptance completeness.
+
+## AUD-R1-010: evidence line-ending integrity (LOW, verified)
+
+- **Evidence:**
+  - `row8/B06-reactions-20261208T180740Z.json`: the committed blob hash c18ede30… equals the recorded snapshot hash.
+  - The Windows working-tree copy (core.autocrlf = true) hashes to d4224b17….
+- **Recommended correction:** add `.gitattributes` with `evidence/** -text` (or `binary` for JSON evidence).
+- **R1 release-blocking:** No.
+
+## AUD-R1-011: crack width checked for every SLS combination (LOW, verified)
+
+- **Source:** `Detailing.Crack`, which runs for each SLS combination (`FootingPipeline.cs:197`).
+- **Reference:** CES 149 §7.3.1(5) and Table 7.1N. w_max applies to the quasi-permanent combination for reinforced concrete.
+- **Evidence:**
+  - Row 8.8 RC11 X+ under SLS1: w_k = 0.4017 mm > 0.3 mm, so FAIL (the oracle agrees to 1e-9).
+  - If SLS1 is a characteristic combination, the check is conservative.
+- **Recommended correction:** tag each SLS combination as characteristic, frequent or quasi-permanent, and apply RC11 to the quasi-permanent combinations only (PO decision).
+- **R1 release-blocking:** PO decision (conservative as is).
+
+## AUD-R1-012: stem or pedestal self-weight omitted (LOW, verified)
+
+- **Source:** `LoadAccounting.cs`. The backfill is deducted over the stem footprint, but the stem or pedestal concrete between the slab top and a support above it is not added. The code assumes the structural action includes it.
+- **Evidence:** for a 0.4 × 0.4 m stem, 0.9 m high, the omitted weight is 3.6 kN characteristic, which is 0.2 % of N′ for row 8.8.
+- **Recommended correction:** add it when the support is above the slab top, or require a declaration that the ETABS model includes the pedestal.
+- **R1 release-blocking:** No.
+
+## AUD-R1-013: no footing can reach a final PASS (OBSERVATION, verified)
+
+- **Source:**
+  - `CandidateCheckSets` F01/F02 have `approved: false`.
+  - RC03 (`Flexure`), RC10 and GT03 always return the Screening basis.
+  - GT01-BEARING-SEISMIC is mandatory, and no declaration exists for "no seismic design situation".
+- **Evidence:**
+  - Row 8.8 summary verdict: `Blocked`.
+  - I02 R8 production review: "BLOCKED - CALCULATED FAIL", with no PASS among 17 rows.
+- **Meaning:** false PASS is presently latent, not live. R1 cannot yet deliver a verified design. Approving the candidate sets would activate AUD-R1-001 and AUD-R1-002 as live false PASSes.
+- **R1 release-blocking:** **Yes.** It is the sum of open gates 1–8 and 10–12.
+
+## AUD-R1-014: RC04 Method A eligibility interpretation (OBSERVATION)
+
+- **Evidence:** row 8.8 X+: l_bd + d = 1214 mm > l_avail = 708 mm, so A_sl = 0 and the v_min branch applies; U = 1.0203 (verified to 1e-9).
+- **Assessment:** CES 149 Figure 6.3 requires the bars to extend at least l_bd + d beyond the section. Using l_bd at f_yd is conservative; Method B (actual stress) depends on the RC12 PASS.
+- **Status:** open PO decision, gate 7. No defect.
+
+## AUD-R1-015: requirement baseline documents unavailable (OBSERVATION, audit limitation)
+
+- **Evidence:** FD01–FD05 Rev04 are referenced but are not in the repository or the audit environment.
+- **Effect:** the compliance matrix is traced to ADV-01 Rev03 + A1, EV-01…EV-04C, the Controlled-Parameter-Register Rev01 and the R1 status register.
+- **Recommended correction:** commit the FD requirement IDs (text not needed if confidential) so that compliance can be traced.

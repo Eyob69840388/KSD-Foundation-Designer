@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- KSD-FD-AUDITOR probe: runs the PRODUCTION engine (unmodified) on audit fixtures and compares with the independent oracle. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\oracle\Ksd.Audit.Oracle.csproj" />
+    <ProjectReference Include="..\..\..\src\Ksd.Domain\Ksd.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\Ksd.Engineering\Ksd.Engineering.csproj" />
+    <ProjectReference Include="..\..\..\src\Ksd.Abstractions\Ksd.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\src\Ksd.Integration\Ksd.Integration.csproj" />
+    <ProjectReference Include="..\..\..\src\Ksd.Presentation\Ksd.Presentation.csproj" />
+  </ItemGroup>
+</Project>
