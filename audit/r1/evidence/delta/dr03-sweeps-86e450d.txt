@@ -1,0 +1,4 @@
+wp1 @86e450d: **Totals:** 40 PASS, 0 FAIL (oracle disagreement), 0 OBSERVED.
+wp3 @86e450d: **Totals:** 12 PASS, 0 FAIL (oracle disagreement), 1 OBSERVED.
+wp4 @86e450d: **Totals:** 872 PASS, 0 FAIL (oracle disagreement), 1 OBSERVED.
+wp8 @86e450d: **Totals:** 15 PASS, 0 FAIL (oracle disagreement), 0 OBSERVED.

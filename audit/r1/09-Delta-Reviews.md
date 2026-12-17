@@ -85,3 +85,129 @@ Evidence: `evidence/delta/dr02-*`.
 **Residual observations (not defects of W01):**
 1. **Availability (links to AUD-R1-016 and gate 4).** Real ETABS reactions almost always carry a non-zero column moment or shear, so concentric RC06 now BLOCKS for practically every imported footing. RC06 can deliver a verified result only after the eccentric method (gate 4) is approved.
 2. **Support below the slab top.** Moving an action applied at the founding plane to the slab top assumes that the action belongs to the column at the slab top. This is conservative here, because any H blocks.
+
+## DR-03: `dev/r1-audit-corrections` @ 86e450d (W02, W04–W10)
+
+| | |
+|---|---|
+| Reviewed | 2026-12-17, 20:21–20:40Z |
+| Range | 89ed5a1..86e450d |
+| Audit files | `git diff a4e07aa 86e450d -- audit` is empty |
+
+### Commits reviewed
+
+| Commit | Package | Subject |
+|---|---|---|
+| d6ebfbf | W02 | RC09 joint stress |
+| edc7d9d | W06 | A_s,min benchmarks |
+| 941aad9 | W04 | Eccentric punching candidate (inactive) |
+| 2bf7836 | W05 | Applicability candidate (inactive) and plate study |
+| 88d01ed | W07 | Opt-in γ_G,inf and stem weight |
+| 4ff03b0 | W08 | Method B production-status guard |
+| 1c19ddf | W09 | FD-01…05 Rev04 identifier index |
+| 86e450d | W10 | Developer morning report and delta probe |
+
+### Regression
+
+**628 passed**, 0 failed, 0 skipped (Core 393, P0 107, Persistence 31, Presentation 67, Reporting 30).
+
+### Changes to existing tests
+
+1. **`Batch07_EngineeringCompletionTests.cs` (W02): expected values changed.** This is a **legitimate correction**:
+   - The fixture action (H 150 at the founding plane, M_y 300) gives 210 kN·m at the joint, so e = 0.105 > c/6. The old full-area values encoded the AUD-R1-002 defect.
+   - The new values agree with my independent reference (c = 0; A_comp = 3(c/2 − e)·c; σ_n = N/A_comp).
+   - The original full-area values are kept and re-asserted for a compressed-joint variant (M_y 240, e = 0.075 ≤ c/6).
+   - No tolerance changed.
+2. **`EV04C_MethodBTests.cs` (W08):** additive.
+3. **`R1Audit_BuildAndEvidenceIntegrityTests.cs` (W09):** additive.
+
+### W02: RC09 (CI-2, AUD-R1-002)
+
+**Method:**
+- Joint stress is taken from N and the biaxial interface moments, via the verified compression-only solver on the c_x × c_y joint.
+- Compressed throughout: unchanged.
+- Partly in tension: c = 0, with A_comp, σ_n = N/A_comp ≤ 0.6 f_cd and v_Edi = H/A_comp.
+- Resultant on or outside the joint: **BLOCKED**, with a starter-bar open item.
+- Declared starter steel is no longer counted (ρ = 0). This is conservative, because anchorage is not verified.
+
+**Auditor acceptance probe WP9-W02 (J0–J6, defined before the fix):** **7/7 MET** at 86e450d. At baseline, 2/7 were MET.
+- J2–J6 have U equal to the reference H/(μN), or are BLOCKED (J4, e = c·0.625).
+- D2 (e = 0.25 m > c/2) is now **BLOCKED**.
+
+**Row 8.8 (A3-RC09-U):**
+- The engine's U changed from 0.10445 to 0.1499725764.
+- Independent calculation:
+  - M_y,int = 270 − 0.6·75 = 225 kN·m;
+  - e = 0.10714 m > c/6;
+  - A_comp = 0.111429 m²;
+  - σ_n capped at 10.2 MPa;
+  - v_Rdi = 4.488 MPa;
+  - v_Edi = 0.67308 MPa;
+  - **U = 0.1499725764, an exact match.**
+- The auditor's earlier criterion wrongly cited row 8.8 as a compressed joint. The probe oracle row is corrected (probe `Program.cs`, A3 block, annotated DR-03), and the old basis is kept as the observation A3-RC09-old.
+
+**Expected oracle disagreements:** WP2-F2 and F4 disagree with the old WP2 oracle rows, which count ρ·f_yd·μ. This follows from the deliberate, conservative exclusion of starter steel. It is not a defect.
+
+**Disposition: AUD-R1-002 CLOSED at d6ebfbf** for the joint-tension and moment defect. Residual: see AUD-R1-020 (minimum normal force basis), which is not addressed.
+
+### W04: eccentric punching candidate (gate 4)
+
+**Inactive:** no `src` file references it.
+
+**Independent comparison:** `probe-w04`, an auditor oracle with an independent Table 6.1 interpolation and a 200 000-point search. Inputs: the WP1 evaluable cases × 4 moment sets (M_y, M_x, biaxial, mixed sign) at the slab top, with full contact.
+- **72/72 agree** (relative difference ≤ 1e-11; a* agrees).
+- M = 0 control: the candidate equals the engine RC06 and the oracle exactly.
+
+**Method decisions remain PO items (EP-1…EP-6).** Observation: EP-6 includes H only through the caller's moment, whereas the W01 gate BLOCKS on any interface H (H·t/2). The two must be reconciled before activation.
+
+### W05: applicability candidate (gate 5)
+
+**Inactive.** AC-1 (projection/h) and AC-2 (K_r) have caller-supplied limits.
+
+The developer's Winkler-plate study (diagnostic, not independently re-run) reports M_face/M_rigid ≥ 0.984 for overhang/h ≤ 2.0 and ≥ 0.938 at ≤ 3.0. This is consistent with AUD-R1-017's a/h > 2 concern.
+
+Gate 5 and AUD-R1-017 stay OPEN (PO limits needed).
+
+### W06: A_s,min (CI-8, AUD-R1-007)
+
+- Formula-basis benchmark rows were added. They reproduce the audit D3 value, 2128.71 mm².
+- The tabulated rows are kept and labelled as not the engine basis.
+- The new tests compare against the engine.
+
+**AUD-R1-007 CLOSED at edc7d9d** (evidence consistency). The table-versus-formula choice remains a PO national-choice item. The D3-table row stays a by-design disagreement.
+
+### W07: PO solutions (CI-5/6/7/10)
+
+- **γ_G,inf (GT02 resistance side) and stem weight:** both are **opt-in properties, null by default**. All default-path probes are identical (WP8 15/15, A3 rows unchanged except RC09).
+- **Code check of the opt-in formula:** dV = Σ W_k(γ_G − γ_G,inf) over the KSD-added foundation and backfill weights. This matches §2.4.7 practice. Validation rejects γ_G,inf > γ_G.
+- **Status:** AUD-R1-004, -005, -011 and -012 stay **OPEN, pending PO decision**. Solutions are prepared but not active.
+
+### W08: Method B guard (gate 7, AUD-R1-014)
+
+- New test: with P33/P34 at production status (PendingVerification), RC12 is BLOCKED and Method B never applies.
+- RC04 S550 gives U 1.0366403521773264, the Method A result.
+- This is consistent with WP4 (872/872). **AUD-R1-014 CLOSED (observation answered)**. Gate 7 still needs PO parameter activation.
+
+### W09: requirement index (CI-11, AUD-R1-015)
+
+- Identifiers and truncated first lines are taken from the owner's specification repository (not CES text). SHA-256 values are recorded.
+- Independent cross-check: all **19/19** SRS/ARC/ETD/VVS identifiers cited in `src` exist in the index.
+- **AUD-R1-015 CLOSED** for traceability. Full requirement-by-requirement verification is outside this window.
+
+### W10
+
+The developer's own report and delta probe were read as data only. My conclusions come from the independent runs above.
+
+### Evidence
+
+`evidence/delta/dr03-*`:
+
+| Run | Result |
+|---|---|
+| main | 48 / 4 (D1 ×3, NaN by design; D3-table by design) / 14 |
+| WP1 | 40/40 |
+| WP3 | 12/12 |
+| WP4 | 872/872 |
+| WP8 | 15/15 |
+| WP9 | W01 8/8; W02 7/7 |
+| W04 | 72/72 |

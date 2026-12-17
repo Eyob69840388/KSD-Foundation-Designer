@@ -16,20 +16,20 @@
 | ID | Sev. | Kind | Title | R1 blocking |
 |---|---|---|---|---|
 | AUD-R1-001 | **HIGH** | V | Concentric-punching scope gate uses base first moments only; a column moment cancelled at the base by H·h yields a false check-level PASS | **CLOSED at 89ed5a1** (DR-02) |
-| AUD-R1-002 | **HIGH** | V | RC09 column–footing interface shear: full-area σ_n and cohesion with the resultant outside the joint; false PASS; no starter-bar tension check | **Yes** |
+| AUD-R1-002 | **HIGH** | V | RC09 column–footing interface shear: full-area σ_n and cohesion with the resultant outside the joint; false PASS; no starter-bar tension check | **CLOSED at d6ebfbf** (DR-03); residual AUD-R1-020 |
 | AUD-R1-003 | **HIGH** | V (from committed evidence) | Live ETABS session protection not established: the output-selection transaction changes in-memory state that it does not restore; the read path depends on GUI display selection | **Yes** (already release gate 9) |
 | AUD-R1-004 | MEDIUM | V | Unmapped ETABS combinations are silently excluded and the import is still `Complete` | PO decision |
 | AUD-R1-005 | MEDIUM | V (behaviour) / H (consequence) | GT02 sliding and other resistances use the combination's single permanent factor; no favourable-permanent (γ_G,inf) guard | PO / engineering decision |
-| AUD-R1-006 | MEDIUM | V | Build not reproducible: no SDK pin; the test project fails to compile on .NET SDK 11 (CS0023) | **Yes** (low effort) |
-| AUD-R1-007 | MEDIUM | V | EV-04 A_s,min benchmark is self-referential (tabulated f_ctm) and does not test the engine (formula f_ctm); 1.35 % difference | No (correct the evidence) |
+| AUD-R1-006 | MEDIUM | V | Build not reproducible: no SDK pin; the test project fails to compile on .NET SDK 11 (CS0023) | **CLOSED at bb38044** (DR-01) |
+| AUD-R1-007 | MEDIUM | V | EV-04 A_s,min benchmark is self-referential (tabulated f_ctm) and does not test the engine (formula f_ctm); 1.35 % difference | **CLOSED at edc7d9d** (DR-03) |
 | AUD-R1-008 | MEDIUM | V | The output-selection authorization is self-attested: any .EDB path and hash can be registered, including a real model | Conditional (exclude from release package) |
 | AUD-R1-009 | MEDIUM | V | The pending EV-04C-R02 Windows procedure is adequate for diagnosis, but not sufficient for native acceptance | No for running it; yes for native acceptance |
-| AUD-R1-010 | LOW | V | Evidence files have no line-ending protection (no `.gitattributes`); Windows checkouts break the recorded SHA-256 | No |
+| AUD-R1-010 | LOW | V | Evidence files have no line-ending protection (no `.gitattributes`); Windows checkouts break the recorded SHA-256 | **CLOSED at bb38044** (DR-01) |
 | AUD-R1-011 | LOW | V | Crack width (RC11) is checked for every SLS combination, not the quasi-permanent one (conservative) | PO decision |
 | AUD-R1-012 | LOW | V | Stem or pedestal weight between the founding level and a support above the slab is omitted, while the backfill is stem-deducted | No |
 | AUD-R1-013 | OBSERVATION | V | No footing can reach a final PASS at this baseline (candidate sets unapproved; RC03/RC10/GT03 permanently screening; seismic bearing mandatory without a "no seismic situation" declaration) | **Yes** (release gate) |
-| AUD-R1-014 | OBSERVATION | V | RC04 Method A eligibility (l_bd(f_yd) + d) is a conservative interpretation of Figure 6.3; this is open PO gate 7 | PO decision |
-| AUD-R1-015 | OBSERVATION | — | FD01–FD05 Rev04 requirement documents are not in the repository or the audit environment (audit limitation) | No |
+| AUD-R1-014 | OBSERVATION | V | RC04 Method A eligibility (l_bd(f_yd) + d) is a conservative interpretation of Figure 6.3; this is open PO gate 7 | **CLOSED at 4ff03b0** (DR-03); gate 7 parameters remain PO |
+| AUD-R1-015 | OBSERVATION | — | FD01–FD05 Rev04 requirement documents are not in the repository or the audit environment (audit limitation) | **CLOSED at 1c19ddf** (DR-03) |
 
 **Positive verification:** 48 quantities agree with the independent oracle. They cover reaction transfer, rotated import, rigid contact, row 8.8, concentric punching and F02. See `03-Verification-Evidence.md`.
 
@@ -348,3 +348,33 @@ These results are independent and agree with the engine:
 | WP4 | RC04 Method B, including 132 cases where eligibility changes V_Rd,c | 872/872 |
 | WP8 | EQU, UPL, biaxial GT02 | 15/15 |
 | Regression | Baseline suite | 574/574 at 9e8ecda; 579/579 at ed33a69 |
+
+## Addendum 2: delta review DR-03 (`dev/r1-audit-corrections` @ 86e450d)
+
+### Status changes
+
+| ID | Status | Commit | Basis |
+|---|---|---|---|
+| AUD-R1-002 | **CLOSED** (joint tension and moment) | d6ebfbf | WP9-W02 7/7; row 8.8 independently recomputed (U 0.1499725764); D2 BLOCKED |
+| AUD-R1-007 | **CLOSED** (evidence basis) | edc7d9d | Formula-basis benchmarks; table vs formula remains a PO choice |
+| AUD-R1-014 | **CLOSED** (observation answered) | 4ff03b0 | Guard test: P33/P34 pending → RC12 BLOCKED → Method A only |
+| AUD-R1-015 | **CLOSED** (ID traceability) | 1c19ddf | 19/19 cited IDs present |
+| AUD-R1-004, -005, -011, -012 | **OPEN** (PO decision) | 88d01ed | Solutions prepared, opt-in, default unchanged |
+| AUD-R1-016, -017 | **OPEN** | — | Gate 4 candidate verified 72/72 but inactive; gate 5 limits pending PO |
+
+### AUD-R1-020: RC09 normal-stress basis is the combination's N, not the minimum concurrent N (MEDIUM, verified quantitatively; partly hypothesis)
+
+- **Source:** `RestrictedDomain.InterfaceShear` @ 86e450d. σ_n = N/A_i (or N/A_comp), where N is the column force of the same ULS combination.
+- **Reference:** CES 149 §6.2.5(1): σ_n is "the stress per unit area caused by the minimum external normal force across the interface that can act simultaneously with the shear force".
+- **Evidence:**
+  - WP2: for the same permanent column load, γ_G = 1.0 instead of 1.35 raises U by 21.3 %.
+  - After W02, when the joint is partly in tension, U = H/(μN), so U is directly proportional to 1/N.
+- **Hypothesis:** whether a mapped combination set always includes a favourable-permanent (γ_G,inf) variant that carries the same H. This depends on the ETABS combinations selected and is not enforced (W07's γ_G,inf applies only to the GT02 resistance side).
+- **Recommendation (PO):** either require a γ_G,inf = 1.0 companion combination for RC09, or evaluate RC09 with N_min = N − (γ_G − γ_G,inf)·G_k, and record the decision.
+- **R1 blocking:** yes, for RC09 to become a Final PASS (gate 1/2 family). It is not a false-PASS path while the P31/P32 rows are TEST-ONLY.
+
+### AUD-R1-021: punching interface-H treatment differs between the W01 gate and the W04 candidate (OBSERVATION)
+
+- **W01:** any interface H beyond TOL-T01 BLOCKS (H·t/2).
+- **W04 EP-6:** the candidate includes H only through the caller's moment.
+- This must be reconciled before the candidate is activated.

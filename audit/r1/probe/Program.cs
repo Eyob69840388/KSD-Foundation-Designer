@@ -217,7 +217,12 @@ static class P
         // RC10, RC09
         Row("A3-RC10", "RC10 F_Rdu = A_c0 f_cd (kN)", 0.16 * fcd * 1000, Rec(r88, Detailing.LocalBearingCheckId, "ULS1", "").Value("F_Rdu"), 1e-9, "EV-04 2720");
         {
-            double vEdi = 75e3 / 0.16e6, sn = Math.Min(2100e3 / 0.16e6, 0.6 * fcd), v0 = 0.40 * O.Mat.Fctd(2.0) + 0.7 * sn, vmax = 0.5 * 0.6 * (1 - 30.0 / 250) * fcd;
+            // Overnight correction (DR-03): joint stress at the slab top. M_y,int = 270 − 0.6·75 = 225 kN·m (action at the founding plane);
+            // e = 225/2100 = 0.1071 m > c/6: partly in tension → c = 0, compressed length 3(c/2 − e), σ_n = N/A_comp ≤ 0.6 f_cd (CES 149 §6.2.5(1)).
+            // The baseline row used the full area A_i (the AUD-R1-002 defect basis); that value is kept in the A3-RC09-old observation.
+            double eJ = (270 - 0.6 * 75) / 2100; bool full = eJ <= 0.4 / 6; double aC = full ? 0.16e6 : 3 * (0.2 - eJ) * 0.4 * 1e6;
+            double vEdi = 75e3 / aC, sn = Math.Min(2100e3 / aC, 0.6 * fcd), v0 = (full ? 0.40 * O.Mat.Fctd(2.0) : 0) + 0.7 * sn, vmax = 0.5 * 0.6 * (1 - 30.0 / 250) * fcd;
+            Obs("A3-RC09-old", "baseline full-area basis (defect)", $"v_Edi = H/A_i = {75e3 / 0.16e6:0.####} MPa, U = {(75e3 / 0.16e6) / vmax:0.#####} (9e8ecda engine 0.10445)");
             var rc09 = Rec(r88, RestrictedDomain.InterfaceShearCheckId, "ULS1", "");
             Row("A3-RC09", "RC09 v_Rdi = min(c f_ctd + μσ_n, 0.5νf_cd) (MPa)", Math.Min(v0, vmax), rc09.Value("v_Rdi"), 1e-9);
             Row("A3-RC09-U", "RC09 U = v_Edi/v_Rdi", vEdi / Math.Min(v0, vmax), rc09.Result.Utilization!.Value.Value, 1e-9);
@@ -266,7 +271,8 @@ static class P
         var mD2 = Model(30, new FootingCombination(Load("SLS1", 1.0, Act(0, 0, 500, 0)), DesignSituation.SLS), new FootingCombination(Load("ULS1", 1.35, Act(0.6, 60, 600, 150)), DesignSituation.ULS));
         var rD2 = mD2.Design();
         var g9 = Rec(rD2, RestrictedDomain.InterfaceShearCheckId, "ULS1", "");
-        Obs("D2-eng", "engine RC09", $"status {g9.Result.Status}, U = {g9.Result.Utilization?.Value:R}, σ_n = {g9.Value("sigma_n"):R} MPa (N/A_i over the full 0.4×0.4 interface), v_Rdi = {g9.Value("v_Rdi"):R} MPa");
+        string TV(string s) => g9.Trace.Any(t => t.Symbol == s) ? g9.Value(s).ToString("R") : "— (not evaluated)";
+        Obs("D2-eng", "engine RC09", $"status {g9.Result.Status}, U = {g9.Result.Utilization?.Value:R}, σ_n = {TV("sigma_n")} MPa, v_Rdi = {TV("v_Rdi")} MPa; reason: {g9.Result.Reason}");
         Obs("D2-oracle", "oracle", "e = M/N = 150/600 = 0.25 m > c/2 = 0.20 m: the resultant lies outside the interface; no compression-only stress field exists on the joint, so c·f_ctd over A_i and μ·N/A_i over A_i are not available. A_s,crossing is undeclared (0). RC09 must be BLOCKED or evaluated on the compression zone with the tension in the starters.");
 
         // ------------------------------------------------------------ D3 A_s,min: formula vs table f_ctm
