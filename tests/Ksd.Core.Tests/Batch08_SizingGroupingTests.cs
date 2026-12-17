@@ -431,7 +431,7 @@ namespace Ksd.Core.Tests
         {
             var ms = new[] { Member(B8.F01("A", 0.5, 1500, ("ULS", 2100))), Member(B8.F01("B", 0.5, 1450, ("ULS", 2030))) };
             var x = FootingGrouper.Group(ms, new GroupingPreferences());
-            var y = FootingGrouper.Group(ms.Reverse().ToArray(), new GroupingPreferences());
+            var y = FootingGrouper.Group(Enumerable.Reverse(ms).ToArray(), new GroupingPreferences());   // CI-3: explicit LINQ Reverse (C# 14 binds ms.Reverse() to the in-place span overload)
             Assert.Equal(x.Groups.Select(g => g.Id + ":" + string.Join(",", g.MemberRefs) + ":" + g.Common?.Id), y.Groups.Select(g => g.Id + ":" + string.Join(",", g.MemberRefs) + ":" + g.Common?.Id));
         }
     }

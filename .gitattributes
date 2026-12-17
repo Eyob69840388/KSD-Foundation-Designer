@@ -1,0 +1,5 @@
+# CI-9 / AUD-R1-010: evidence files are hashed byte-for-byte (SHA-256 recorded in reports).
+# Never convert line endings on checkout or commit, on any platform (core.autocrlf is ignored for these paths).
+evidence/** -text
+audit/**/evidence/** -text
+*.json.sha256 -text
