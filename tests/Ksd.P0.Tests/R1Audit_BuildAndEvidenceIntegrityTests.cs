@@ -48,5 +48,16 @@ namespace Ksd.P0.Tests
             var actual = BitConverter.ToString(h.ComputeHash(File.ReadAllBytes(Path.Combine(Repo.Root(), rel)))).Replace("-", "").ToLowerInvariant();
             Assert.Equal(sha, actual);
         }
+    
+        [Fact]
+        public void FD01_to_FD05_Rev04_requirement_index_is_committed_with_all_identifiers()   // R1 audit CI-11 (AUD-R1-015)
+        {
+            var t = Read("docs/requirements/FD01-FD05-Rev04-Requirement-Index.md");
+            foreach (var (prefix, n) in new[] { ("SRS-", 27), ("ARC-", 18), ("ETD-", 23), ("VVS-", 3) })
+                for (int k = 1; k <= n; k++) Assert.Contains($"| {prefix}{k:00} |", t);
+            foreach (var id in new[] { "AC01", "GT01", "GT02", "GT03" }.Concat(Enumerable.Range(1, 13).Select(k => $"RC{k:00}")))
+                Assert.Contains($"| {id} |", t);
+            Assert.Contains("bc4a2e79918bbdc3b6ac6b5ae6cc08694a2a3d13fe3258a64193ca5ff34ab80e", t);   // FD-05 Rev04 source hash
+        }
     }
 }
