@@ -73,6 +73,23 @@ static class P
     static int Main(string[] args)
     {
         string outPath = args.Length > 0 ? args[0] : "probe-results.md";
+        if (args.Length > 1)
+        {
+            Md.AppendLine($"# KSD-FD R1 overnight audit: {args[1]} (engine baseline 9e8ecda / code 12f2c68)");
+            Md.AppendLine();
+            Md.AppendLine($"Generated {DateTime.UtcNow:yyyy-MM-dd HH:mm}Z by `audit/r1/probe {args[1]}`; TEST-ONLY profile `{TestProfile.ProfileId}` (numerical verification only).");
+            switch (args[1])
+            {
+                case "wp1": Wp1.Run(Md, Row, Obs); break;
+                case "wp2": Wp2.Run(Md, Row, Obs); break;
+                case "wp3": Wp3.Run(Md, Row, Obs); break;
+                case "wp4": Wp4.Run(Md, Row, Obs); break;
+                default: throw new ArgumentException("unknown work package " + args[1]);
+            }
+            Md.AppendLine(); Md.AppendLine($"**Totals:** {pass} PASS, {fail} FAIL (oracle disagreement), {info} OBSERVED.");
+            File.WriteAllText(outPath, Md.ToString()); Console.WriteLine(Md.ToString());
+            return 0;
+        }
         Md.AppendLine("# KSD-FD R1 audit: engine vs independent oracle (probe results)");
         Md.AppendLine();
         Md.AppendLine($"Generated {DateTime.UtcNow:yyyy-MM-dd HH:mm}Z by `audit/r1/probe` against the unmodified production engine. Profile: `{TestProfile.ProfileId}` {TestProfile.Version} (TEST-ONLY candidate values; numerical verification only). Oracle: `audit/r1/oracle` (no KSD references).");
