@@ -26,11 +26,11 @@
 | W07 | Solutions (PO decision) for unmapped combinations, γ_G,inf, crack combination type, pedestal weight | CI-5, 6, 7, 10 | DONE (CI-6/CI-10 opt-in; CI-5/CI-7 specified; PO decisions) | |
 | W08 | RC04 Method B: remaining verification | gate 7, AUD-R1-014 | DONE (guard test + gate analysis; gate 7 open) | |
 | W09 | Recover FD01–FD05 requirements (IDs) | CI-11, AUD-R1-015 | DONE (index committed; docs found in the owner's docs repo) | |
-| W10 | Full regression, audit probe delta run, Batch 11B readiness preparation (not execution), morning report, frozen refs on #8 | — | TODO | |
+| W10 | Full regression, audit probe delta run, Batch 11B readiness preparation (not execution), morning report, frozen refs on #8 | — | DONE (report docs/dev/R1-Corrections-Morning-Report.md; posted on #8) | |
 
 ## Current
 
-W10 (final regression, delta probe, morning report, auditor references).
+ALL WORK PACKAGES DONE. Awaiting PM/PO decisions and the auditor's delta re-audit. Hourly resume disabled.
 
 ## Tests
 
@@ -43,6 +43,7 @@ W10 (final regression, delta probe, morning report, auditor references).
 - After W07: **626 passed** (Core 392). CI-6 row 8.8 favourable gives GT02 U = 0.0788409 (the audit prints 0.078838, a 3e-6 slip); CI-10 stem 3.6 kN. Defaults unchanged.
 - After W08: **627 passed** (Core 393). Production-status P33/P34 → RC12 BLOCKED → Method A (S550 U 1.03664).
 - After W09: **628 passed** (P0 107). FD01–FD05 Rev04 found in `ksd-foundation-docs.` (d798d4d); 88 identifiers indexed with source SHA-256.
+- Final: **628 passed**, 0 failed, 0 skipped. Delta probe `evidence/r1-corrections/probe-final.md`: 47/5/13 (all 5 expected: D1×3 BLOCKED, ED-1, D3-table).
 - After W06: **601 passed** (+4 tests, of which one is a 4-case theory: Core 367). EV-04 benchmark script: 120 values, 64 PASS, 0 FAIL (formula rows added; table rows kept as diagnostic).
 
 ## Blockers / notes
