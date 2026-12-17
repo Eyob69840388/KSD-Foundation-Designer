@@ -6,6 +6,7 @@ using Ksd.Domain.CodeProfiles;
 using Ksd.Domain.Tolerances;
 using Ksd.Domain.Units;
 using Ksd.Engineering.Loads;
+using Ksd.Engineering.Actions;
 
 namespace Ksd.Engineering.Concrete
 {
@@ -512,6 +513,9 @@ namespace Ksd.Engineering.Concrete
             {
                 new TraceEntry("N_imported", Nimp, "kN", "imported vertical structural action", "imported combination"),
                 new TraceEntry("V_Ed", N, "kN", "column force = N_imported − included design weights (foundation, backfill, surcharge)", "FD-03 ETD-02 (no double counting)"),
+                new TraceEntry("M_x,int", InterfaceAction(loads, col).M.KNm.X, "kN·m", "column moment at the column–slab interface (slab top), r × F from the imported action; within TOL-T01 of 0 for concentric scope", "CES 149 §6.4.3(3); R1 audit CI-1"),
+                new TraceEntry("M_y,int", InterfaceAction(loads, col).M.KNm.Y, "kN·m", "column moment at the column–slab interface (slab top)", "CES 149 §6.4.3(3); R1 audit CI-1"),
+                new TraceEntry("H_int", Math.Sqrt(Math.Pow(InterfaceAction(loads, col).F.KN.X, 2) + Math.Pow(InterfaceAction(loads, col).F.KN.Y, 2)), "kN", "horizontal force at the interface; within TOL-T01 of 0 for concentric scope", "R1 audit CI-1"),
                 new TraceEntry("d", dmm, "mm", $"(dx + dy)/2 = ({reo.DX.Millimetre:R} + {reo.DY.Millimetre:R})/2", "CES 149 §6.4.2 / Eq. 6.38"),
                 new TraceEntry("rho_x", rhoX, "-", $"{reo.AsX:R}/(1000·{reo.DX.Millimetre:R})", "uniform bottom bars (width averaging c + 3d each side is uniform)"),
                 new TraceEntry("rho_y", rhoY, "-", $"{reo.AsY:R}/(1000·{reo.DY.Millimetre:R})", "CES 149 §6.4.4(1)"),
@@ -551,6 +555,10 @@ namespace Ksd.Engineering.Concrete
             return vEd / (vBase * 2 * dM / aM);
         }
 
+        /// <summary>R1 audit CI-1: the imported structural action transferred (r × F) to the column centroid at the slab top.</summary>
+        public static PointAction InterfaceAction(LoadAccountingResult loads, ColumnFootprint col) =>
+            LoadTransfer.TransferTo(loads.StructuralAction, new Point3(col.X0.Metre, col.Y0.Metre, loads.Thickness.Metre));
+
         private static string? ScopeBlock(LoadAccountingResult loads, ColumnFootprint col, SlabReinforcement reo, Stress fck)
         {
             string? invalid = Params.ValidateInputs(loads, col, reo, fck);
@@ -559,6 +567,18 @@ namespace Ksd.Engineering.Concrete
             bool ZeroLen(Length l) => ToleranceRegistry.Compare("TOL-T01", l, Length.Metres(0)).Outcome == ComparisonOutcome.Within;
             if (!Zero(loads.ContactInput!.Qx) || !Zero(loads.ContactInput.Qy))
                 return "Eccentric loading (non-zero first moments at the base): eccentric punching (Eq. 6.51) is outside this concentric screening.";
+            // R1 audit CI-1 (AUD-R1-001): decide "concentric" from the action at the column–slab interface (column centroid, slab top).
+            // A column moment can be cancelled at the base by H·h (zero base first moments) while the slab still receives it.
+            var ia = InterfaceAction(loads, col);
+            bool ZeroF(double kn) => ToleranceRegistry.Compare("TOL-T01", Force.Kilonewtons(kn), Force.Kilonewtons(0)).Outcome == ComparisonOutcome.Within;
+            double mx = ia.M.KNm.X, my = ia.M.KNm.Y, hx = ia.F.KN.X, hy = ia.F.KN.Y;
+            if (!Zero(Moment.KilonewtonMetres(mx)) || !Zero(Moment.KilonewtonMetres(my)))
+                return $"Eccentric loading at the column–slab interface (M_x = {mx:R} kN·m, M_y = {my:R} kN·m at the slab top): moment transfer to the slab " +
+                       "requires eccentric punching (CES 149 Eq. 6.51), which is BLOCKED pending gate 4; outside this concentric screening (R1 audit CI-1).";
+            if (!ZeroF(hx) || !ZeroF(hy))
+                return $"Horizontal force at the column–slab interface (H_x = {hx:R} kN, H_y = {hy:R} kN) produces a moment H·(t/2) = " +
+                       $"{Math.Sqrt(hx * hx + hy * hy) * loads.Thickness.Metre / 2:R} kN·m about the slab mid-depth: eccentric punching (CES 149 Eq. 6.51) is " +
+                       "BLOCKED pending gate 4; outside this concentric screening (R1 audit CI-1).";
             if (!ZeroLen(col.X0) || !ZeroLen(col.Y0))
                 return "Loaded area is not at the base centroid: outside concentric screening.";
             double d = (reo.DX.Metre + reo.DY.Metre) / 2;

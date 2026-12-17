@@ -143,6 +143,12 @@ namespace Ksd.Engineering.Loads
         public double ColumnLoadKN { get; internal set; }
         public Length L { get; internal set; }
         public Length B { get; internal set; }
+        /// <summary>
+        /// R1 audit CI-1: the imported structural action exactly as supplied (design values, its own point). Used to derive the
+        /// action at the column–slab interface (slab top), which decides the punching scope (CES 149 §6.4.3(3): the moment
+        /// transferred from the column to the slab, not the base resultant).
+        /// </summary>
+        public PointAction StructuralAction { get; internal set; }
 
         /// <summary>
         /// Integral of the STRUCTURAL net upward pressure (gross total reaction − actual distributed downward
@@ -224,7 +230,7 @@ namespace Ksd.Engineering.Loads
         public static LoadAccountingResult Evaluate(FoundationLoadInput i)
         {
             if (i == null) throw new ArgumentNullException(nameof(i));
-            var r = new LoadAccountingResult { LoadCaseId = i.LoadCaseId, L = i.L, B = i.B, Stem = i.Stem, Thickness = i.Thickness };
+            var r = new LoadAccountingResult { LoadCaseId = i.LoadCaseId, L = i.L, B = i.B, Stem = i.Stem, Thickness = i.Thickness, StructuralAction = i.StructuralAction };
             string? err = Validate(i);
             if (err != null) { r.Detail = err; return r; }
 

@@ -17,7 +17,7 @@
 
 | ID | Item | Audit ref | Status | Commit |
 |---|---|---|---|---|
-| W01 | Punching scope gate: interface moments and H lever, Mx/My/H-only tests | CI-1, AUD-R1-001 | TODO | |
+| W01 | Punching scope gate: interface moments and H lever, Mx/My/H-only tests | CI-1, AUD-R1-001 | **DONE** | (see git log `R1-W01`) |
 | W02 | RC09 joint stress (N, Mx, My biaxial), tension gives c = 0 or BLOCKED, starter-bar open item | CI-2, AUD-R1-002 | TODO | |
 | W03 | SDK pin, LangVersion pin, Reverse fix, `.gitattributes`, integrity tests | CI-3, CI-9 | **DONE** | `bb38044` |
 | W04 | Eccentric punching: methodology, candidate implementation (inactive), independent benchmarks | gate 4 | TODO | |
@@ -30,12 +30,13 @@
 
 ## Current
 
-W01.
+W02.
 
 ## Tests
 
 - Baseline: 574.
 - After W03: **579 passed**, 0 failed, 0 skipped.
+- After W01: **589 passed** (+10). Audit probe: D1 is BLOCKED in all three cases; A4 is unchanged at U 0.8226791529 (`evidence/r1-corrections/probe-after-W01.md`).
 
 ## Blockers / notes
 
