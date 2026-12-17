@@ -27,7 +27,7 @@ The overnight session updates this file after each work package. A resumed sessi
 | WP1 | Punching: parametric sweep of concentric RC06 against the brute-force oracle (rectangular columns, edge-near perimeters, k-factor, d-averaging) | DONE: 40/40 agree; 22 BLOCKED by the edge rule (evidence/wp1-punching-sweep.md) |
 | WP2 | Interface shear RC09: declared starters, H-only, two-way moments; code review of the A_s crossing path | DONE: formula agrees; M ignored; minimum-N basis missing (evidence/wp2-interface-shear.md) |
 | WP3 | Analytical applicability: the rigid-footing and domain gates in the code against references (gate 5) | DONE: signs agree; no rigidity gate; 17/40 with a/h > 2 (evidence/wp3-domain-and-signs.md) |
-| WP4 | RC04 Method B: an independent shifted-envelope oracle, compared with the engine where RC12 passes | pending |
+| WP4 | RC04 Method B: an independent shifted-envelope oracle, compared with the engine where RC12 passes | DONE: 872/872 agree; Method B changes V_Rd,c in 132 of 293 cases (evidence/wp4-rc04-method-b.md) |
 | WP5 | Code parameters: the Controlled Parameter Register P01..P40 against the CES texts (recommended values versus NDP) | pending |
 | WP6 | Requirements recovery: FD01–FD05 search; the requirement-ID trace | pending |
 | WP7 | Morning consolidated report `audit/r1/08-Overnight-Report.md`; commit; push | at the end |
@@ -36,3 +36,4 @@ The overnight session updates this file after each work package. A resumed sessi
 
 - 19:22Z: checkpoint created; no corrective commits.
 - 19:26Z: WP1–WP3 done; no corrective commits.
+- 19:28Z: WP4 done; fetch shows no new developer commits (origin/research/ev-04c-r02@9e8ecda).
