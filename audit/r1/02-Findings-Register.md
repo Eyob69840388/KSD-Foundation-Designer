@@ -260,3 +260,91 @@
 - **Evidence:** FD01–FD05 Rev04 are referenced but are not in the repository or the audit environment.
 - **Effect:** the compliance matrix is traced to ADV-01 Rev03 + A1, EV-01…EV-04C, the Controlled-Parameter-Register Rev01 and the R1 status register.
 - **Recommended correction:** commit the FD requirement IDs (text not needed if confidential) so that compliance can be traced.
+
+---
+
+# Addendum: overnight 2026-12-17/18
+
+All new findings were observed at baseline 9e8ecda (code 12f2c68). They are unchanged at ed33a69, because no engine source changed.
+
+## Status changes
+
+| ID | New status | Evidence |
+|---|---|---|
+| AUD-R1-006 | **CLOSED** at bb38044 (`dev/r1-audit-corrections`) | `09-Delta-Reviews.md` DR-01: SDK 11 builds with 0 errors; the negative control reproduces CS0023; 579/579 pass |
+| AUD-R1-010 | **CLOSED** at bb38044 | DR-01: `-text` on evidence; the Windows checkout hash equals the recorded c18ede30… |
+| AUD-R1-002 | **Severity confirmed HIGH, scope extended** | See the WP2 extension below |
+
+### AUD-R1-002 extension (verified, WP2)
+
+**Final basis.** RC09 is evaluated on the **Final** basis (`RestrictedDomain.cs:177`, "final basis; gate applies parameter (row) status"), not as Screening. Once the P31/P32 rows and the candidate sets are activated, its PASS becomes a final PASS.
+
+**Moment does not enter.** The engine U is constant at 0.1216 for M = 0…200 kN·m (N 600, H 60, c 0.4).
+
+The auditor's reference model is an interpretation of §6.2.5(1), with c·f_ctd = 0 under tension:
+
+| e | Reference U | Ratio to engine U |
+|---|---|---|
+| c/4 | 0.1429 | ×1.18 |
+| 0.375c | 0.2228 | ×1.83 |
+| ≥ c/2 | no compression-only equilibrium | engine still PASS |
+
+**Normal-force basis (hypothesis about the governing companion action).** σ_n is taken from the same factored combination (γ_G 1.35). CES 149 §6.2.5(1) uses the minimum normal force acting with the shear. With γ_G,inf = 1.0 on the same permanent column load, U is 21.3 % higher (0.2534 against 0.2089).
+
+**Evidence:** `evidence/wp2-interface-shear.md`.
+
+## New findings
+
+| ID | Sev. | Kind | Title | R1 blocking |
+|---|---|---|---|---|
+| AUD-R1-016 | MEDIUM | V | RC06 is BLOCKED whenever a 2d perimeter reaches a free edge, so punching cannot be verified for most compact footings | Yes for a verified design (gate 4/5 family); PO decision |
+| AUD-R1-017 | MEDIUM | V | No rigid-base applicability gate: the linear contact pressure is applied to any geometry without a warning | Yes (gate 5) |
+| AUD-R1-018 | LOW | V | s_max = min(3h, 400) everywhere; CES 149 §9.3.1.1(3) gives 2h ≤ 250 mm in areas of concentrated load or maximum moment | PO decision |
+| AUD-R1-019 | OBSERVATION | V | Parameter evidence: P10 = 0.5 is supported by the CES 149 Note; A_s,min (P39/P40) is a beam rule applied to footings | Input to gate 1 |
+
+### AUD-R1-016: RC06 edge block covers most compact footings (MEDIUM, verified)
+
+- **Source:** `src/Ksd.Engineering/RcChecks.cs`, `ConcentricPunching.ScopeBlock`. The check is BLOCKED if c/2 + 2d > L/2 (or B/2).
+- **Reference:** CES 149 §6.4.4(2) checks control perimeters within 2d of the column face. Perimeters outside the footing do not exist, and the code gives no explicit edge rule for footings.
+- **Evidence:** WP1 sweep. 22 of 40 practical geometries are BLOCKED; examples are 2.6 × 2.78 × 0.7 m with a 0.5 m column, and 3.4 × 3.4 × 0.9 m. All 18 evaluated geometries agree with the oracle to 1e-11. The geometries that can be evaluated are almost exactly those with a/h > 2 (WP3-B), where the rigid-base model is least reliable (AUD-R1-017).
+- **Expected behaviour (recommendation):** evaluate a ∈ (0, min(2d, clearance to the edge)], with the relief over the truncated area. Alternatively, record PO-approved reasoning that the edge-reaching case is governed by one-way shear, and treat it as NotApplicable with that justification.
+- **Actual behaviour:** BLOCKED (correct fail-safe), so no verified design is possible for these footings.
+- **Required acceptance test:** EDGE-IN and EDGE-OUT from WP1 (L = 2.498 against 2.494 m): the documented behaviour on each side of the boundary.
+- **R1 blocking:** yes, for any claim that R1 verifies punching of practical compact footings. PO decision.
+
+### AUD-R1-017: no analytical-domain (rigidity) gate (MEDIUM, verified)
+
+- **Source:**
+  - no rigidity, projection-ratio or stiffness criterion exists anywhere in `src/Ksd.Engineering` (search for rigid, projection, slender, applicab, domain);
+  - EV-04 Correction Report item 5 states "no rigidity threshold was added".
+- **Evidence:** WP3-B. 17 of 40 sample geometries have a cantilever projection a/h > 2 (up to 4.19). They are designed with the rigid linear pressure without any warning or open item.
+- **Reference:** CES 158 §6.8 (the structural design of spread foundations requires the bearing-pressure distribution to be appropriate to the foundation's flexibility) and EV-03 §6.8. Gate 5 is open.
+- **Recommendation:** add a PO-defined domain criterion (for example a/h, or a relative stiffness K_r). Outside it, use NotVerified with an open item.
+- **R1 blocking:** yes (gate 5).
+
+### AUD-R1-018: maximum bar spacing in the concentrated-load area (LOW, verified)
+
+- **Source:** `Detailing.Spacing` (`Detailing.cs:328`): s_max = min(P23·h, P24) with 3.0 and 400.
+- **Reference:** CES 149 §9.3.1.1(3). The principal reinforcement limit becomes 2h ≤ 250 mm "in areas with concentrated loads or areas of maximum moment".
+- **Mitigation:** generated layouts are capped at 250 mm (`ProjectSpacingMaxMm`). Declared layouts up to 300–400 mm would pass RC12-SPACING.
+- **Recommendation:** the PO decides whether §9.3.1.1(3) applies to footings under a column. If it does, add the 2h/250 limit for the bars crossing the column zone.
+
+### AUD-R1-019: parameter evidence (OBSERVATION)
+
+- All TEST-ONLY values equal the CES recommended values (`evidence/wp5-parameter-verification.md`).
+- The CES 149:2015 copy recommends v_Rd,max = 0.5 ν f_cd, which supports P10 = 0.5 (PD-1).
+- A_s,min (Eq. 9.1N) is given for beams; applying it to footings is a project assumption.
+- CES 158 gives no national design-approach selection (PD-2).
+
+## Positive overnight verification
+
+These results are independent and agree with the engine:
+
+| WP | Scope | Comparisons |
+|---|---|---|
+| WP1 | Punching sweep | 40/40 |
+| WP2-A | RC09 formula | 4/4 |
+| WP3-A | Sign conventions | 12/12 |
+| WP4 | RC04 Method B, including 132 cases where eligibility changes V_Rd,c | 872/872 |
+| WP8 | EQU, UPL, biaxial GT02 | 15/15 |
+| Regression | Baseline suite | 574/574 at 9e8ecda; 579/579 at ed33a69 |

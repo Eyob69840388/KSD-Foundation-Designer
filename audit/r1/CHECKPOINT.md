@@ -5,7 +5,7 @@ The overnight session updates this file after each work package. A resumed sessi
 - **Overnight window:** 2026-12-17 22:20 EAT to **2026-12-18 07:00 EAT** (04:00Z). At the stop time the session writes the morning report and stops.
 - **Audit branch:** `audit/r1-independent-acceptance`. Initial audit commit: a4e07aa.
 - **Audited baseline:** 9e8ecda (code 12f2c68).
-- **Corrective commits seen:** none. The last `git fetch` was 2026-12-17 19:22Z.
+- **Corrective commits seen:** `dev/r1-audit-corrections` @ ed33a69 (W03, code bb38044): delta review DR-01, CI-3 and CI-9 CLOSED. W01 and W02 are pending on the developer side; re-check on every tick.
 
 ## Rules (unchanged from the PM brief)
 
@@ -30,7 +30,7 @@ The overnight session updates this file after each work package. A resumed sessi
 | WP4 | RC04 Method B: an independent shifted-envelope oracle, compared with the engine where RC12 passes | DONE: 872/872 agree; Method B changes V_Rd,c in 132 of 293 cases (evidence/wp4-rc04-method-b.md) |
 | WP5 | Code parameters: the Controlled Parameter Register P01..P40 against the CES texts (recommended values versus NDP) | DONE: all TEST values equal CES recommended values; P10 0.5 supported; s_max 2h/250 observation (evidence/wp5-parameter-verification.md) |
 | WP6 | Requirements recovery: FD01–FD05 search; the requirement-ID trace | DONE: FD01–05 not recoverable; ID index recovered (evidence/wp6-requirements-recovery.md) |
-| WP8 | Extra: EQU/UPL and GT02 oracle; F02 eccentric; regression rerun | pending |
+| WP8 | Extra: EQU/UPL and GT02 oracle; F02 eccentric; regression rerun | DONE: 15/15 agree; regression 574 at 9e8ecda (evidence/wp8-equilibrium.md) |
 | WP7 | Morning consolidated report `audit/r1/08-Overnight-Report.md`; commit; push | at the end |
 
 ## Log
@@ -39,3 +39,4 @@ The overnight session updates this file after each work package. A resumed sessi
 - 19:26Z: WP1–WP3 done; no corrective commits.
 - 19:28Z: WP4 done; fetch shows no new developer commits (origin/research/ev-04c-r02@9e8ecda).
 - 19:30Z: WP5, WP6 done; WP8 added.
+- 19:36Z: WP8 done; DR-01 (ed33a69) done; findings addendum 016–019.
