@@ -15,7 +15,7 @@
 
 | ID | Sev. | Kind | Title | R1 blocking |
 |---|---|---|---|---|
-| AUD-R1-001 | **HIGH** | V | Concentric-punching scope gate uses base first moments only; a column moment cancelled at the base by H·h yields a false check-level PASS | **Yes** |
+| AUD-R1-001 | **HIGH** | V | Concentric-punching scope gate uses base first moments only; a column moment cancelled at the base by H·h yields a false check-level PASS | **CLOSED at 89ed5a1** (DR-02) |
 | AUD-R1-002 | **HIGH** | V | RC09 column–footing interface shear: full-area σ_n and cohesion with the resultant outside the joint; false PASS; no starter-bar tension check | **Yes** |
 | AUD-R1-003 | **HIGH** | V (from committed evidence) | Live ETABS session protection not established: the output-selection transaction changes in-memory state that it does not restore; the read path depends on GUI display selection | **Yes** (already release gate 9) |
 | AUD-R1-004 | MEDIUM | V | Unmapped ETABS combinations are silently excluded and the import is still `Complete` | PO decision |

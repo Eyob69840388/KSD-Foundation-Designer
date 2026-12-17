@@ -83,6 +83,7 @@ static class P
                 case "wp1": Wp1.Run(Md, Row, Obs); break;
                 case "wp2": Wp2.Run(Md, Row, Obs); break;
                 case "wp3": Wp3.Run(Md, Row, Obs); break;
+                case "wp9": Wp9.Run(Md, Row, Obs); break;
                 case "wp8": Wp8.Run(Md, Row, Obs); break;
                 case "wp4": Wp4.Run(Md, Row, Obs); break;
                 default: throw new ArgumentException("unknown work package " + args[1]);

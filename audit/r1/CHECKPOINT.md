@@ -5,7 +5,7 @@ The overnight session updates this file after each work package. A resumed sessi
 - **Overnight window:** 2026-12-17 22:20 EAT to **2026-12-18 07:00 EAT** (04:00Z). At the stop time the session writes the morning report and stops.
 - **Audit branch:** `audit/r1-independent-acceptance`. Initial audit commit: a4e07aa.
 - **Audited baseline:** 9e8ecda (code 12f2c68).
-- **Corrective commits seen:** `dev/r1-audit-corrections` @ ed33a69 (W03, code bb38044): delta review DR-01, CI-3 and CI-9 CLOSED. W01 and W02 are pending on the developer side; re-check on every tick.
+- **Corrective commits seen:** `dev/r1-audit-corrections`: ed33a69 (W03; DR-01; CI-3 and CI-9 CLOSED); 89ed5a1 (W01; DR-02; AUD-R1-001 CLOSED). Next expected: W02 (AUD-R1-002). Re-check on every tick.
 
 ## Rules (unchanged from the PM brief)
 
@@ -41,3 +41,4 @@ The overnight session updates this file after each work package. A resumed sessi
 - 19:30Z: WP5, WP6 done; WP8 added.
 - 19:36Z: WP8 done; DR-01 (ed33a69) done; findings addendum 016–019.
 - 19:36Z: morning report drafted; waiting for W01/W02 corrective commits.
+- 19:39Z: DR-02 (89ed5a1, W01) done: AUD-R1-001 CLOSED; WP9 probe added. Waiting for W02.

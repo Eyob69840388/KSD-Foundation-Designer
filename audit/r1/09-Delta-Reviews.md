@@ -48,3 +48,40 @@ Each delta review is tied to an exact commit. A later commit on the same branch 
 - A clone checked out before `.gitattributes` existed keeps CRLF copies until it is re-checked-out. This is operator guidance, not a defect.
 
 **Still open (no corrective commit yet):** AUD-R1-001, -002, -003, -004, -005, -007, -008, -009, -011, -012, plus the overnight findings AUD-R1-016 to -019.
+
+## DR-02: `dev/r1-audit-corrections` @ 89ed5a1 (W01: CI-1, AUD-R1-001)
+
+| | |
+|---|---|
+| Reviewed | 2026-12-17, about 19:45Z |
+| Commit | 89ed5a1e4991c66058348eb5d973f89ef5fa0a41 "R1-W01 (CI-1, AUD-R1-001): punching scope decided at the column-slab interface". Parent: ed33a69. |
+| Audit files | Unchanged (`git diff a4e07aa 89ed5a1 -- audit` is empty) |
+| Source changed | `LoadAccounting.cs` exposes the imported `StructuralAction`. `RcChecks.cs`: `ConcentricPunching.InterfaceAction` (r × F to the column centroid at the slab top), new scope-gate rules (interface M_x/M_y beyond TOL-T01 → BLOCKED; interface H beyond TOL-T01 → BLOCKED), and trace entries M_x,int, M_y,int, H_int. |
+| Tests | +10 (`R1Audit_PunchingScopeTests`). No existing test changed. |
+
+### Code review
+
+- **Transfer:** `LoadTransfer.TransferTo` uses the same r × F that was independently verified in probe A1 and WP3.
+- **Interface point:** (X0, Y0, h), i.e. the slab top in the footing frame (founding plane z = 0). This is consistent with the import frame (`FoundingLevelZ`).
+- **H at the interface:** blocked, even with zero interface moment. This is conservative: H·t/2 acts about the slab mid-depth.
+- **Ordering:** the existing gates (base first moments, centroid, edge, stem) are unchanged.
+
+### Verification (independent)
+
+| Check | Result |
+|---|---|
+| Full regression at 89ed5a1 | **589 passed**, 0 failed, 0 skipped (Core 355, P0 106, Persistence 31, Presentation 67, Reporting 30) |
+| Audit probe (unmodified oracle) | D1 (N 2100/2500/2550): RC06 **BLOCKED** (the probe's numeric D1 rows show NaN by design); A4 U = 0.8226791529, unchanged; all other rows identical |
+| WP9-W01 discriminating cases (auditor-defined) | **8/8 MET** at 89ed5a1. At baseline 9e8ecda, 3/8 NOT MET: M_x/H_y cancelled at the base; H-only at the founding plane; the imported route with a 30° rotation and a support 0.6 m above the founding level. |
+| TOL-T01 boundary | M = 1e-7 kN·m is evaluated; M = 1e-3 kN·m is BLOCKED (floor 1e-6 kN·m) |
+| Non-regression sweeps | WP1 40/40; WP2 and WP3 unchanged; WP4 872/872; WP8 15/15 |
+
+Evidence: `evidence/delta/dr02-*`.
+
+### Disposition
+
+**AUD-R1-001: CLOSED at 89ed5a1.** The false PASS path is removed by routing to BLOCKED.
+
+**Residual observations (not defects of W01):**
+1. **Availability (links to AUD-R1-016 and gate 4).** Real ETABS reactions almost always carry a non-zero column moment or shear, so concentric RC06 now BLOCKS for practically every imported footing. RC06 can deliver a verified result only after the eccentric method (gate 4) is approved.
+2. **Support below the slab top.** Moving an action applied at the founding plane to the slab top assumes that the action belongs to the column at the slab top. This is conservative here, because any H blocks.
