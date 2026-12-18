@@ -201,9 +201,13 @@ namespace Ksd.Engineering.Pipeline
                 return Blocked($"Joint tension: the resultant of N and the interface moments lies on or outside the support–footing joint " +
                                $"(e_x = {ex:R} m, e_y = {ey:R} m; {joint.Status}). Equilibrium needs tension in the starter bars, whose tension and anchorage " +
                                "check is not available in R1 (open item: starter bars not verified). RC09 BLOCKED (R1 audit CI-2).", t);
-            bool open = joint.Status == Contact.ContactStatus.PartialContact;
+            // AUD-R1-024: with the permanent part not declared, the state of a joint that carries a moment is not decided with the combination's N.
+            // N_min ≤ N_comb, so the joint may be open although it is closed under N_comb. "No moment" is decided with TOL-T01.
+            bool HasMoment(double m) => Ksd.Domain.Tolerances.ToleranceRegistry.Compare("TOL-T01", Moment.KilonewtonMetres(m), Moment.KilonewtonMetres(0)).Outcome != Ksd.Domain.Tolerances.ComparisonOutcome.Within;
+            bool stateUnknown = !nMinKnown && (HasMoment(mxI) || HasMoment(myI));
+            bool open = !stateUnknown && joint.Status == Contact.ContactStatus.PartialContact;
             double aComp = open ? joint.ContactArea.SquareMetre * 1e6 : ai;            // mm²: compressed part of the joint
-            double cEff = open ? 0 : p["P31"];                                          // CES 149 §6.2.5(1): c f_ctd = 0 where the joint is in tension
+            double cEff = open || stateUnknown ? 0 : p["P31"];                          // CES 149 §6.2.5(1): c f_ctd = 0 where the joint is in tension
             double hEff = vEdi * ai / aComp;                                            // shear transferred by the compressed zone only
             if (open)
                 t.Add(new TraceEntry("A_comp", aComp, "mm²", $"compressed part of the joint (compression-only solution, {joint.ContactFraction:P1} of A_i); c = 0 because part of the joint is in tension", "CES 149 §6.2.5(1); R1 audit CI-2"));
@@ -216,7 +220,7 @@ namespace Ksd.Engineering.Pipeline
             t.Add(new TraceEntry("v_Edi,joint", vEdi, "MPa", open ? "H/A_comp (compressed zone only)" : "H/A_i", "CES 149 §6.2.5(1); R1 audit CI-2"));
             t.Add(new TraceEntry("roughness", 0, "-", ii.RoughnessCategory + "; " + ii.RoughnessProvenance, "RC09 input"));
             string Src(string id) => profile.ProfileId + " " + (keys.TryGetValue(id, out var k) ? ParameterTable.Label(id, k) + " (table v" + profile.GetTable(id).Version + ")" : id);
-            t.Add(new TraceEntry("c", cEff, "-", open ? "cohesion factor taken as 0 (joint partly in tension)" : "cohesion factor (P31)", Src("P31")));
+            t.Add(new TraceEntry("c", cEff, "-", open ? "cohesion factor taken as 0 (joint partly in tension)" : stateUnknown ? "cohesion factor taken as 0 (joint state under the minimum normal force not known, AUD-R1-024)" : "cohesion factor (P31)", Src("P31")));
             t.Add(new TraceEntry("mu", p["P32"], "-", "friction factor (P32)", Src("P32")));
             t.Add(new TraceEntry("sigma_n", sigmaN, "MPa", !nMinKnown ? "0: minimum normal force not known (see N_min)"
                 : open ? "min(N_min/A_comp, 0.6 f_cd)" : "min(N_min/A_i, 0.6 f_cd)", minN));
@@ -225,9 +229,9 @@ namespace Ksd.Engineering.Pipeline
             t.Add(new TraceEntry("nu", nu, "-", "P41·(1 − f_ck/P42)", "CES 149 Eq. 6.6N"));
             t.Add(new TraceEntry("v_Rdi,max", vMax, "MPa", "0.5·ν·f_cd", "CES 149 Eq. 6.25 (limit)"));
             t.Add(new TraceEntry("v_Rdi", vRdi, "MPa", "min(v_Rdi,0, 0.5·ν·f_cd)", "CES 149 §6.2.5(1)"));
-            if (!nMinKnown && open)
-                return Blocked("No verified interface resistance: the joint is partly in tension (c = 0) and the minimum normal force acting with the shear is not known " +
-                               "(σ_n = 0). Supply the permanent part of the column force with its source for this combination (CES 149 §6.2.5(1); AUD-R1-020).", t);
+            if (stateUnknown)
+                return Blocked("No verified interface resistance: the joint carries a moment and the minimum normal force acting with the shear is not known, so it is not shown that " +
+                               "the joint stays closed (c = 0, σ_n = 0; AUD-R1-024). Supply the permanent part of the column force with its source for this combination (CES 149 §6.2.5(1); AUD-R1-020).", t);
             return new CalculationRecord(CheckResult.Evaluate(InterfaceShearCheckId, vEdi, vRdi).WithParameterKeys(keys), lc, loc, t);   // final basis; gate applies parameter (row) status
         }
     }

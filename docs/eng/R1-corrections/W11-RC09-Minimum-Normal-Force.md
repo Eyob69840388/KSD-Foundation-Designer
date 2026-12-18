@@ -22,8 +22,8 @@ G_k is the characteristic permanent column force at the joint, without foundatio
 ## Interpretations for the PM and auditor to confirm
 
 1. **Known split:** N_min also replaces N in the joint-stress solution, with the combination's moments unreduced. A joint that is closed under N can therefore open (c = 0) or be BLOCKED under N_min.
-2. **Unknown split:** only the σ_n term is set to 0, as directed. The joint state, and so whether c·f_ctd counts, is still found with the combination's N.
-3. **Unknown split and an open joint:** c = 0 and σ_n = 0 leave no resistance. The result is BLOCKED with a request for the permanent part. This also applies when H = 0.
+2. **Unknown split:** superseded on 2026-12-18 by AUD-R1-024 (below).
+3. **Unknown split and an open joint:** superseded on 2026-12-18 by AUD-R1-024 (below).
 
 ## Effect
 
@@ -42,3 +42,23 @@ A sweep over N, H, moments, γ_G and G_k/N compares the new result with the prev
 - **No expected value or tolerance changed.** The joint-mechanics cases in `R1Audit_InterfaceShearTests` and the Batch 07 hand calculation now state N as permanent in a γ_G = 1.0 combination, so N_min = N. Only their inputs changed.
 - **Delta probe:** 46 / 6 / 13 (was 47 / 5 / 13), in `evidence/r1-corrections/probe-after-AUD-020.md`. Row A3-RC09 (v_Rdi) is the new disagreement, 4.488 against 0. A3-RC09-U already disagreed (ED-1) and is now BLOCKED.
 - **Probe tool:** the developer copy prints NaN for a BLOCKED RC09 instead of throwing. The auditor's own probe reads the same utilisation without a null check, so it needs a similar change.
+
+## AUD-R1-024: permanent part not declared (R1-N1)
+
+The joint state is no longer decided with the combination's N when G_k is not declared. N_min can be lower than N, so a joint that is closed under N may be open.
+
+| Interface moment | RC09 without a declared G_k |
+|---|---|
+| Any (about either axis, above TOL-T01) | BLOCKED, with a request for the permanent part |
+| None | Only c·f_ctd counts (σ_n = 0), as before |
+
+- The moment is taken at the joint, so H at the founding plane counts through H·h.
+- G_k given without a source counts as not declared.
+- **Auditor's DR-05 part B:** the 36 actions with a moment were PASS and are now BLOCKED. The 9 actions without a moment keep 0.271992, 0.543983 and 0.815975. Results with a declared split are unchanged.
+- **Never less conservative:** the change only turns evaluated results into BLOCKED, or leaves them as they were.
+- **Order of reasons:** if the roughness category is missing, RC09 still reports NOT VERIFIED with that request first, as before. It gives no utilisation in that case.
+- **Tests:** `tests/Ksd.Core.Tests/R1Audit_UndeclaredSplitTests.cs`.
+
+**Question for the PO (raised by the auditor):** with no moment, c·f_ctd alone can still give a PASS. That assumes N_min > 0, which is not shown when G_k is not declared (variable uplift could govern).
+
+**Consequence:** every imported combination with a moment at the joint is now BLOCKED in RC09 until G_k is supplied. See `W12-Gk-From-ETABS.md`.
