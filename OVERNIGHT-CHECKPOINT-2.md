@@ -16,8 +16,8 @@ Build and tests are therefore run one project at a time (`-m:1 -nr:false -p:UseS
 |---|---|---|---|
 | N1 AUD-R1-024, RC09 with undeclared split | DONE | `5c152ad` | 694 passed, 0 failed, 0 skipped |
 | N2 AUD-R1-022, RC10 and the joint moment | DONE | `8cda4f5` | 708 passed, 0 failed, 0 skipped |
-| N3 W12 design note, G_k from ETABS | DONE | commit "R1-N3" | no code change |
-| N4 Gate 4 candidate v2 (inactive) | TODO | | |
+| N3 W12 design note, G_k from ETABS | DONE | `1b7ef75` | no code change |
+| N4 Gate 4 candidate v2 (inactive) | DONE | commit "R1-N4" | 727 passed, 0 failed, 0 skipped |
 | N5 Full regression and evidence | TODO | | |
 | N6 Morning report | TODO | | |
 
@@ -30,3 +30,8 @@ Build and tests are therefore run one project at a time (`-m:1 -nr:false -p:UseS
 5. (N3) Approve `RespCombo.GetCaseList` to check γ_G per permanent case, or engineer confirmation only in the interim?
 6. (N3) May manual G_k entry (storage, screen, report) go ahead before CI-4?
 7. (N3, PO) Which case types count as permanent (prestress, settlement, permanent earth pressure)?
+8. (N4) Perimeter near an edge: keep both shapes (offset line and straight lines of Fig. 6.15) with the higher U?
+9. (N4, PO) Accept the soil-pressure deduction (D3)? Without it U has no upper limit at the corners (24 of 160 cases).
+10. (N4) Soil moment opposing M_Ed is added. Confirm.
+11. (N4) Which β rule applies to cut perimeters with moment (Table 6.1 with a linear sum, or §6.4.3(4)-(5))?
+12. (N4) Edge-reinforcement flag: open item or BLOCK? And β for RC07 must be decided before activation.

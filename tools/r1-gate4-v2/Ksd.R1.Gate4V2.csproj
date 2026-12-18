@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Analysis-only tool for docs/eng/R1-corrections/W13-Gate4-Candidate-v2.md. Not part of the product solution; changes no production behaviour. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Ksd.Engineering\Ksd.Engineering.csproj" />
+    <ProjectReference Include="..\..\src\Ksd.Presentation\Ksd.Presentation.csproj" />
+  </ItemGroup>
+</Project>
