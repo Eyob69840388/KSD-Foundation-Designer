@@ -18,8 +18,8 @@ Build and tests are therefore run one project at a time (`-m:1 -nr:false -p:UseS
 | N2 AUD-R1-022, RC10 and the joint moment | DONE | `8cda4f5` | 708 passed, 0 failed, 0 skipped |
 | N3 W12 design note, G_k from ETABS | DONE | `1b7ef75` | no code change |
 | N4 Gate 4 candidate v2 (inactive) | DONE | `90a7658` | 727 passed, 0 failed, 0 skipped |
-| N5 Full regression and evidence | DONE | commit "R1-N5" | 727 passed, 0 failed, 0 skipped |
-| N6 Morning report | TODO | | |
+| N5 Full regression and evidence | DONE | `399fcb6` | 727 passed, 0 failed, 0 skipped |
+| N6 Morning report | DONE | commit "R1-N6" | documents only |
 
 ## Questions for the PM
 
@@ -35,3 +35,5 @@ Build and tests are therefore run one project at a time (`-m:1 -nr:false -p:UseS
 10. (N4) Soil moment opposing M_Ed is added. Confirm.
 11. (N4) Which β rule applies to cut perimeters with moment (Table 6.1 with a linear sum, or §6.4.3(4)-(5))?
 12. (N4) Edge-reinforcement flag: open item or BLOCK? And β for RC07 must be decided before activation.
+
+All items are DONE. The hourly task is removed. Stopped for PM review.
