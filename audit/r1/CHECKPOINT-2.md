@@ -4,7 +4,7 @@
 |---|---|
 | Hard stop | 07:30 EAT (04:30 UTC) on 2026-12-19. Morning report at or after 07:00 EAT. |
 | Resume | Hourly task in the audit session, plus a one-time 07:02 EAT report trigger. Both exist only while that session is open. |
-| Last reviewed developer head | 1b7ef75 (DR-06) |
+| Last reviewed developer head | 045b7dd (DR-08) |
 | Audit head at start | 35b39e5 (the brief expected 9210e96; 35b39e5 is the auditor's own "DR-06 not run" entry) |
 | CES repository | Checked 2026-12-18 18:05Z: still empty. All clause opinions: **EN text only, CES wording NOT CONFIRMED**. |
 | Limits | No ETABS, no merge, no production authorization, no edits to dev/* or research/*. |
@@ -16,3 +16,4 @@
 - Backlog item: `probe-ref`, reference answers for R1-N1, N2 and N4 fixed before any of those commits exist. Also checks opinion B against the exact Figure 6.15 shapes, which `probe-std` only approximated. Source written; run pending on memory.
 - Note: G7-6 in the developer's W08 asks for an auditor-owned Method B benchmark. It already exists: WP4 (872/872, 2026-12-17) and S550 in `10-Standards-Opinions.md`.
 - 18:26Z: DR-06 (N1, N2, N3 @ 1b7ef75) done. 708/708; RC09 400/400; RC10 400/400. AUD-R1-022 closed (basis provisional), 024 partly closed, new 025. Next: DR-07 for N4 (90a7658).
+- 18:36Z: DR-07 (N4 @ 90a7658) and DR-08 (N5, N6 @ 045b7dd) done. 727/727; candidate v2 4404/4404, inactive. New AUD-R1-026 (LOW). All of N1 to N6 reviewed; the developer reports being stopped for PM review. Next: hourly check for new commits, then the report at 07:00 EAT.

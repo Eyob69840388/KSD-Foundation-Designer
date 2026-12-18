@@ -1,0 +1,23 @@
+Regression at 90a7658, clean clone, one project at a time (Windows, SDK 8.0.428, ETABS stub build)
+Passed! - Failed: 0, Passed: 492, Skipped: 0, Total: 492, Duration: 58 s - Ksd.Core.Tests.dll (net8.0)
+Passed! - Failed: 0, Passed: 107, Skipped: 0, Total: 107, Duration: 166 ms - Ksd.P0.Tests.dll (net8.0)
+Passed! - Failed: 0, Passed: 31, Skipped: 0, Total: 31, Duration: 2 s - Ksd.Persistence.Tests.dll (net8.0)
+Passed! - Failed: 0, Passed: 67, Skipped: 0, Total: 67, Duration: 22 s - Ksd.Presentation.Tests.dll (net8.0)
+Passed! - Failed: 0, Passed: 30, Skipped: 0, Total: 30, Duration: 16 s - Ksd.Reporting.Tests.dll (net8.0)
+
+Auditor probes at 90a7658, unchanged fixtures (no permanent split declared)
+main: **Totals:** 45 PASS, 7 FAIL (oracle disagreement), 14 OBSERVED.
+wp1: **Totals:** 40 PASS, 0 FAIL (oracle disagreement), 0 OBSERVED.
+wp2: **Totals:** 0 PASS, 5 FAIL (oracle disagreement), 2 OBSERVED.
+wp3: **Totals:** 12 PASS, 0 FAIL (oracle disagreement), 1 OBSERVED.
+wp4: **Totals:** 872 PASS, 0 FAIL (oracle disagreement), 1 OBSERVED.
+wp8: **Totals:** 15 PASS, 0 FAIL (oracle disagreement), 0 OBSERVED.
+w04: **Totals:** 72 agree, 0 disagree, 0 out of scope.
+dr04: **Totals.** RC09: 21 agree, 99 disagree of 120 (full 18, partial 81, outside 21; 0.6 f_cd cap governing 74); worst rel. diff of agreeing rows 0.0E+0; max oracle equilibrium residual 9.7E-14. Control: an axis-swapped oracle is told apart from the engine in 24 of 99 cases.
+dr05: **Totals.** A: 274 agree, 26 disagree of 300 (expected BLOCKED 62; split unknown 100; variable uplift 61); worst rel. diff 1.2E-11. Control: the old full-N basis differs from the engine in 254 of 300.
+wp9: W01 8/8 MET; W02 J0 and J1 NOT MET, J2-J6 MET (as at e54f422)
+
+Disagreements explained:
+- main: one new, A3-RC10 (expects the former A_c0 f_cd = 2720 kN; intended change of AUD-R1-022). The other six are as in DR-05.
+- wp2, dr04, wp9 J0/J1: expect the basis before AUD-R1-020, as in DR-05.
+- dr05: all 26 rows have the split not declared, carry a joint moment, and are now BLOCKED (intended change of AUD-R1-024).

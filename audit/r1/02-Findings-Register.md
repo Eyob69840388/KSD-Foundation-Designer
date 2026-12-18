@@ -472,3 +472,23 @@ AGENTS.md says "Do not put AI model identifiers in commits, code or docs". All 1
 - **Why it matters:** under interim option 4b the engineer would rely on these statements, because nothing checks the factor against the model.
 - **Recommended correction:** state that an error in G_k has no safe direction in general. Require a complete and confirmed case list, and the exact factor for each case. Prefer option 4a. Under 4b, show G_k, N_var and N_min, and give a warning when N_var < 0.
 - **Required acceptance test:** the two examples above give a finding or the correct N_min.
+
+## Addendum 7: delta reviews DR-07 and DR-08 (`dev/r1-audit-corrections` @ 045b7dd)
+
+| ID | Status | Commit | Basis |
+|---|---|---|---|
+| AUD-R1-016 | **OPEN** (gate 4). Candidate v2 numerically verified, inactive. Production BLOCK unchanged. | 90a7658 | Auditor search 4404/4404 |
+| AUD-R1-021 | **OPEN** (PO to approve EP-6). Implemented only in the inactive candidate, as recommended. | 90a7658 | Same |
+| AUD-R1-023 | Observation; no new occurrence in e54f422..045b7dd | — | Seven commit messages read |
+
+| ID | Sev. | Kind | Title | R1 blocking |
+|---|---|---|---|---|
+| AUD-R1-026 | LOW | V | Gate 4 candidate v2 does not evaluate the one-edge and corner perimeters of Figure 6.15 | Before activation of the candidate only |
+
+### AUD-R1-026: one-edge and corner perimeters missing in candidate v2 (LOW, verified; inactive code)
+
+- **Source:** `EccentricPunchingCandidateV2.cs` @ 90a7658. It evaluates the offset line cut at the edge, and straight lines across the full width. W13 describes these as the Figure 6.15 shapes.
+- **Reference:** EN 1992-1-1 §6.4.2(4), Figure 6.15. The figure shows a perimeter that runs to **one** edge with the other sides closed, and one that runs to the **two edges of a corner**. EN text only, CES wording NOT CONFIRMED.
+- **Evidence** (concentric load): the missing shapes give a higher U in **5 of 600** narrow footings, by up to **7.9 %**, and in 0 of the 40-case sweep. No verdict changes in these sets.
+- **Limit of the evidence:** concentric only. With moment, these perimeters are not symmetric, and the standard's rules for edge columns (§6.4.3(4)–(5)) may apply. That was not evaluated.
+- **Recommended correction:** add both shapes, or state in W13 that they are left out, with a justification approved by the PM.

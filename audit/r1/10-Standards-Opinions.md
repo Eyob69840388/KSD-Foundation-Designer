@@ -158,3 +158,5 @@ The numbers in section B used the rounded perimeter clipped at the edge. Figure 
 | 600 narrow footings | 459 (clipped shape: 471) | 18 (clipped shape: 86) |
 
 **The verdicts are unchanged.** An inside-only search is right for the sweep but not as a general rule. In all 18 verdict changes one-way shear at d also fails, here without counting any bars. The two shapes also differ in which straight cuts they include, so the counts should not be compared as if they were the same check.
+
+**Correction (DR-07).** The count of 471 in section B came from too coarse an arc division (400 points). With exact arc limits it is **470**, as the developer reported. The developer also reports 85 instead of 86 for "inside PASS, cut FAIL"; that second figure was not recomputed separately. No conclusion changes.

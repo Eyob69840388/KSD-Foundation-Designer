@@ -358,3 +358,71 @@ Native ETABS; CES wording; the other auditor probes at this head (rerun in DR-07
 ### Evidence
 
 `evidence/delta/dr06-joint-1b7ef75.md`, `dr06-reruns-1b7ef75.txt`, `ref-n1-n2-n4-e54f422.md`; `probe-dr06`, `probe-ref`.
+
+## DR-07: `dev/r1-audit-corrections` @ 90a7658 (R1-N4, gate 4 candidate v2, inactive)
+
+| | |
+|---|---|
+| Reviewed | 2026-12-18 |
+| Range | 1b7ef75..90a7658 |
+| Engine source changed | One new file, `EccentricPunchingCandidateV2.cs`. Nothing else under `src`. |
+| Existing tests | None changed. One new test file. |
+| Commit messages | No AI model name |
+
+### Regression
+
+**727 passed**, 0 failed, 0 skipped (Core 492, P0 107, Persistence 31, Presentation 67, Reporting 30). That is 708 + 19.
+
+### Inactive: confirmed
+
+- No file under `src` other than its own names the class. It has no check ID and returns no CheckResult.
+- Production RC06 is unchanged: `RcChecks.cs` is identical, WP1 gives 40/40 and W04 gives 72/72 as before.
+
+### Numbers: confirmed
+
+The auditor's oracle (`probe-dr07`, own geometry, D2 and D3 as documented in W13) agrees in **4404 of 4404** evaluations, worst relative difference 7.3e-8. The governing type never differs.
+
+| Set | D3 | PASS / FAIL | Inside / edge / corner governs |
+|---|---|---|---|
+| 40-case sweep | either | 36 / 4 | 40 / 0 / 0 |
+| 160 with moment | deducted | 136 / 24 | 160 / 0 / 0 |
+| 160 with moment | kept | 112 / 48 | 136 / 0 / 24 (no upper limit in 24) |
+| 600 narrow, both shapes | either | 346 / 254 | 119 / 481 / 0 |
+| 600 narrow, offset line only | either | 348 / 252 | 130 / 470 / 0 |
+| Rows 3.3 and 8.8 | either | PASS | inside |
+| 300 random actions with H and two-axis moments (new) | deducted | 235 / 65 | 282 / 0 / 18 (no upper limit in 18) |
+| Same | kept | 207 / 93 | 251 / 0 / 49 (no upper limit in 46) |
+
+### Correction to the auditor's own figure
+
+The developer is right: `probe-std` used 400 arc points, which is too coarse. With exact arc limits a cut perimeter governs in **470** of the 600 narrow footings, not 471. No conclusion changes.
+
+### Earlier auditor probes
+
+Rerun at 90a7658. Every disagreement is explained by an intended change of basis (AUD-R1-020, -022, -024); see the reruns file. WP1 40/40, WP3 12/12, WP4 872/872, WP8 15/15, W04 72/72, WP9-W01 8/8.
+
+### Method points for the PO and PM
+
+1. **Not all Figure 6.15 shapes are covered (AUD-R1-026, LOW).** See the register.
+2. **The deduction does not remove every unlimited result.** It removes all 24 in the 160-case set, where H = 0. With H and M of opposite sign, 18 of the 300 random actions still have no upper limit. They are reported as FAIL, which is safe, but W13 should say so.
+3. **Order of D2 and D3.** The candidate picks the larger moment first and then deducts. In 282 bounded cases it is never below equilibrium at mid-depth. Deducting from both moments and keeping the larger result is higher in 11 cases: by at most 0.5 % in 4, and without upper limit in 7. The candidate's order is acceptable.
+4. **D3 is equilibrium, not clause text.** It still needs the PO's decision. EN text only, CES wording NOT CONFIRMED.
+
+### Evidence
+
+`evidence/delta/dr07-candidate-v2-90a7658.md`, `dr07-reruns-90a7658.txt`; `probe-dr07`.
+
+## DR-08: `dev/r1-audit-corrections` @ 045b7dd (R1-N5 evidence, R1-N6 report)
+
+| | |
+|---|---|
+| Reviewed | 2026-12-18 |
+| Range | 90a7658..045b7dd: 399fcb6 (N5), 921ba90 and 045b7dd (N6) |
+| Code and tests | `git diff 90a7658 045b7dd -- src tests tools` is empty, so the DR-07 runs also apply to this head |
+
+- **727 tests: confirmed** by the auditor's own run at 90a7658.
+- **Delta probe 45 / 7:** the auditor's copy gives the same 45 / 7. The only new disagreement is A3-RC10, which expects the former 2720 kN. It is the intended change of AUD-R1-022.
+- **Evidence files:** the three SHA-256 values in the report match the committed files.
+- **Report content:** consistent with DR-06 and DR-07. It states that production behaviour changed only in N1 and N2, which the diff confirms.
+- **Commit messages:** no AI model name in any of the seven commits e54f422..045b7dd.
+- **Not mentioned in the report:** the zero-moment case is listed as a PO question, but not as an open part of AUD-R1-024. The W12 statements in AUD-R1-025 were found after the report was written.
