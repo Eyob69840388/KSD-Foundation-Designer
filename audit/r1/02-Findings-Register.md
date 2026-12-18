@@ -525,3 +525,13 @@ Matrix items A12 and A25 rested on a few fixtures. `probe-fx` checks 600 random 
 - **Oracle note:** my first run left out two rules, minimum steel in U (EN 1992-1-1 §9.2.1.1(1)) and the steel yield condition. I added both after reading the engine, with my own arithmetic. They are standard rules, but they were not predicted independently.
 - **Not exercised:** hogging (top steel), partial contact, and the wide bar spacing branch of §7.3.4(3), which needs a spacing above 5(c + φ/2), at least 330 mm here.
 - EN text only, CES wording NOT CONFIRMED. No new finding.
+
+## Addendum 10: RC03 and RC11 in partial contact, with hogging (045b7dd)
+
+Closes the three "not exercised" items of addendum 9. `probe-hog`: 600 random footings with one-axis eccentricity, 475 in partial contact at ULS and 392 at SLS. Evidence: `evidence/rc03-rc11-partial-contact-045b7dd.md`.
+
+- **RC03 and RC11 agree in every section**, sagging and hogging, including 301 uses of the wide bar spacing branch of §7.3.4(3).
+- **Hogging without top steel** is never passed: RC03 156/156 and RC11 133/133 return NOT VERIFIED and name the missing top reinforcement.
+- **Basis:** branch choice follows the equivalent spacing W/n, as in the engine, not the declared spacing.
+- **Still not exercised:** partial contact with eccentricity about both axes.
+- EN text only, CES wording NOT CONFIRMED. No new finding.
