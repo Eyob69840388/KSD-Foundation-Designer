@@ -143,6 +143,24 @@ namespace Ksd.Engineering.Pipeline
         /// replaces N in the joint solution, with the combination's moments unreduced. Not known: the σ_n term is 0; the joint state (c or
         /// c = 0) is still the one found with N. If nothing is left to resist the shear (c = 0 and σ_n = 0) the check is BLOCKED.
         /// </summary>
+        /// <summary>Compression-only stress state of the support–footing joint under N (kN) and the interface moments; shared by RC09 and RC10 (AUD-R1-002, AUD-R1-022).</summary>
+        internal static Contact.ContactResult JointStress(PointAction interfaceAction, ColumnFootprint col, double n) =>
+            Contact.RigidContactSolver.Solve(Contact.RectangularContactInput.FromResultantAtBaseCentroid(col.Cx, col.Cy,
+                new PointAction(interfaceAction.At, new ForceVector(0, 0, -n), interfaceAction.M, "interface")));
+
+        internal static bool HasMoment(PointAction a) => new[] { a.M.KNm.X, a.M.KNm.Y }.Any(m =>
+            Ksd.Domain.Tolerances.ToleranceRegistry.Compare("TOL-T01", Moment.KilonewtonMetres(m), Moment.KilonewtonMetres(0)).Outcome != Ksd.Domain.Tolerances.ComparisonOutcome.Within);
+
+        /// <summary>AUD-R1-020: the permanent part of the column force is declared with its source.</summary>
+        internal static bool PermanentPartDeclared(LoadAccountingResult loads) => loads.ColumnPermanentCharacteristicKN.HasValue && !string.IsNullOrWhiteSpace(loads.ColumnPermanentProvenance);
+
+        /// <summary>AUD-R1-020: min(1, γ_G)·G_k + min(0, N − γ_G·G_k), never above N. Call only when <see cref="PermanentPartDeclared"/>.</summary>
+        internal static double MinimumNormalForce(LoadAccountingResult loads)
+        {
+            double gk = loads.ColumnPermanentCharacteristicKN!.Value, gG = loads.PermanentFactor;
+            return Math.Min(loads.ColumnLoadKN, Math.Min(1.0, gG) * gk + Math.Min(0, loads.ColumnLoadKN - gG * gk));
+        }
+
         public static CalculationRecord InterfaceShear(LoadAccountingResult loads, PointAction action, ColumnFootprint col, Stress fck,
             DetailingInput det, InterfaceShearInput ii, CodeProfile profile)
         {
@@ -191,8 +209,7 @@ namespace Ksd.Engineering.Pipeline
             // R1 audit CI-2 (AUD-R1-002): joint normal stress from N and the interface moments (both directions), compression only.
             var ia = ConcentricPunching.InterfaceAction(loads, col);
             double mxI = ia.M.KNm.X, myI = ia.M.KNm.Y;
-            var joint = Contact.RigidContactSolver.Solve(Contact.RectangularContactInput.FromResultantAtBaseCentroid(col.Cx, col.Cy,
-                new PointAction(ia.At, new ForceVector(0, 0, -N), ia.M, "interface")));
+            var joint = JointStress(ia, col, N);
             double ex = Math.Abs(myI) / N, ey = Math.Abs(mxI) / N, kern = ex / col.Cx.Metre + ey / col.Cy.Metre;
             t.Add(new TraceEntry("M_x,int", mxI, "kN·m", "moment at the support–footing joint (slab top), r × F from the imported action", "R1 audit CI-2"));
             t.Add(new TraceEntry("M_y,int", myI, "kN·m", "moment at the support–footing joint (slab top)", "R1 audit CI-2"));
@@ -203,8 +220,7 @@ namespace Ksd.Engineering.Pipeline
                                "check is not available in R1 (open item: starter bars not verified). RC09 BLOCKED (R1 audit CI-2).", t);
             // AUD-R1-024: with the permanent part not declared, the state of a joint that carries a moment is not decided with the combination's N.
             // N_min ≤ N_comb, so the joint may be open although it is closed under N_comb. "No moment" is decided with TOL-T01.
-            bool HasMoment(double m) => Ksd.Domain.Tolerances.ToleranceRegistry.Compare("TOL-T01", Moment.KilonewtonMetres(m), Moment.KilonewtonMetres(0)).Outcome != Ksd.Domain.Tolerances.ComparisonOutcome.Within;
-            bool stateUnknown = !nMinKnown && (HasMoment(mxI) || HasMoment(myI));
+            bool stateUnknown = !nMinKnown && HasMoment(ia);
             bool open = !stateUnknown && joint.Status == Contact.ContactStatus.PartialContact;
             double aComp = open ? joint.ContactArea.SquareMetre * 1e6 : ai;            // mm²: compressed part of the joint
             double cEff = open || stateUnknown ? 0 : p["P31"];                          // CES 149 §6.2.5(1): c f_ctd = 0 where the joint is in tension

@@ -14,8 +14,8 @@ Build and tests are therefore run one project at a time (`-m:1 -nr:false -p:UseS
 
 | Item | Status | Commit | Tests |
 |---|---|---|---|
-| N1 AUD-R1-024, RC09 with undeclared split | DONE | commit "R1-N1" | 694 passed, 0 failed, 0 skipped |
-| N2 AUD-R1-022, RC10 and the joint moment | TODO | | |
+| N1 AUD-R1-024, RC09 with undeclared split | DONE | `5c152ad` | 694 passed, 0 failed, 0 skipped |
+| N2 AUD-R1-022, RC10 and the joint moment | DONE | commit "R1-N2" | 708 passed, 0 failed, 0 skipped |
 | N3 W12 design note, G_k from ETABS | TODO | | |
 | N4 Gate 4 candidate v2 (inactive) | TODO | | |
 | N5 Full regression and evidence | TODO | | |
@@ -24,3 +24,6 @@ Build and tests are therefore run one project at a time (`-m:1 -nr:false -p:UseS
 ## Questions for the PM
 
 1. (N1, raised by the auditor) With no interface moment and G_k not declared, may c·f_ctd alone give a PASS? It assumes N_min > 0. Kept as directed.
+2. (N2) RC10 evaluates the N_min state as well when G_k is declared, and reports the worse. Confirm.
+3. (N2) With G_k not declared and a moment, RC10 is evaluated with the combination N plus an open item, not BLOCKED. Confirm.
+4. (N2, PO) Confirm min(A_comp, A_eff), and its two-axis form (c_x − 2e_x)(c_y − 2e_y). Decide on the §6.7 enhancement (up to 3·f_cd).
