@@ -492,3 +492,26 @@ AGENTS.md says "Do not put AI model identifiers in commits, code or docs". All 1
 - **Evidence** (concentric load): the missing shapes give a higher U in **5 of 600** narrow footings, by up to **7.9 %**, and in 0 of the 40-case sweep. No verdict changes in these sets.
 - **Limit of the evidence:** concentric only. With moment, these perimeters are not symmetric, and the standard's rules for edge columns (§6.4.3(4)–(5)) may apply. That was not evaluated.
 - **Recommended correction:** add both shapes, or state in W13 that they are left out, with a justification approved by the PM.
+
+## Addendum 8: backlog check, RC04 Method B and RC12 with moments (045b7dd)
+
+WP4 covered Method B for concentric load (with H) on the X+ section only. `probe-mb` adds moments about both axes and all four sections: 600 footings in full contact, 2384 sections, no horizontal force. Evidence: `evidence/method-b-moments-045b7dd.md`.
+
+- **Method A:** 2384/2384 agree.
+- **Method B:** 2379/2384 agree. The other 5 are caused by AUD-R1-027 and are on the safe side. With that effect modelled, 2384/2384 agree.
+- **Effect of accepting P33/P34 (G7-1 and G7-2):** Method B lowers the governing RC04 result in 41 of 600 footings and changes a computed FAIL to PASS in 6. These are random test footings, not project data.
+- This closes the auditor part of gate G7-6. The PO decisions G7-1 and G7-2 stay open.
+
+| ID | Sev. | Kind | Title | R1 blocking |
+|---|---|---|---|---|
+| AUD-R1-027 | LOW | V | RC12 §9.8.2.2 counts the bars twice and can lose one, so its A_s is too small | No (safe side) |
+
+### AUD-R1-027: RC12 bottom-bar anchorage uses fewer bars than the layout has (LOW, verified)
+
+- **Source:** `FootingPipeline.cs` passes the `actual` layout, whose spacing is W/n, to `Detailing.FootingAnchorage`. That calls `Arrange` (`Detailing.cs:473`), which counts bars again from W/n. One bar is lost when W/n is smaller than 2c + φ. A comment in the pipeline says RC12 uses "the same n bars per layer", which is then not true.
+- **Example:** width 3.72 m, Ø12@100, cover 60. The layout has 36 bars. RC12 uses 35 (A_s 3958 instead of 4072 mm²) and still prints "actual bars across the width".
+- **Effect:** RC12 U is too high in 445 of 2384 sections, by up to 10 %. In 22 sections RC12 reports FAIL where the actual bars give PASS. Never on the unsafe side. In 5 sections Method B is therefore not used although its conditions are met.
+- **Other checks:** RC13 and RC12 spacing use the declared layout, and RC03, RC04 and RC06 use A_s per metre. They do not recount.
+- **Pre-existing:** not caused by N1 to N6.
+- **Recommended correction:** pass the declared layout, or the bar count itself, to `FootingAnchorage`.
+- **Required acceptance test:** the example gives A_s 4072 mm² in the RC12 trace. No RC12 result changes where W/n ≥ 2c + φ.
