@@ -5,7 +5,7 @@ The overnight session updates this file after each work package. A resumed sessi
 - **Overnight window:** 2026-12-17 22:20 EAT to **2026-12-18 07:00 EAT** (04:00Z). At the stop time the session writes the morning report and stops.
 - **Audit branch:** `audit/r1-independent-acceptance`. Initial audit commit: a4e07aa.
 - **Audited baseline:** 9e8ecda (code 12f2c68).
-- **Corrective commits seen:** `dev/r1-audit-corrections` up to 86e450d (W01–W10), all delta-reviewed (DR-01, DR-02, DR-03). Re-check on every tick for anything after 86e450d.
+- **Corrective commits seen:** `dev/r1-audit-corrections` up to ae04c7d, all delta-reviewed (DR-01 to DR-04). Re-check for anything after ae04c7d.
 
 ## Rules (unchanged from the PM brief)
 
@@ -47,3 +47,4 @@ The overnight session updates this file after each work package. A resumed sessi
 - 21:22Z: WP0: no new commits after 86e450d. W07 γ_G,inf opt-in numerically verified 5/5 plus a rejection control.
 - 22:21Z: WP0: no new commits (dev branch still at 86e450d). Priority verification is complete; waiting for further commits or 07:00 EAT.
 - 04:22Z: FINAL. Stop time reached; no commits after 86e450d. Morning report finalized. Hourly continuation deleted. Stopped for PM review.
+- 2026-12-18: DR-04 (ae04c7d, document-only delta) done. 628/628. RC09 rectangular/biaxial joints 120/120. New AUD-R1-022 (RC10 ignores the joint moment) and AUD-R1-023.

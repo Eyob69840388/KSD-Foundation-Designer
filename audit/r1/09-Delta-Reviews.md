@@ -226,3 +226,44 @@ Independent statics were run for GT02 with H = (60, 80) kN, N 1500 kN, γ_G 1.35
 | 1.5 (> γ_G) | **BLOCKED** with a validation reason |
 
 Opt-in arithmetic: **5/5 PASS**. Evidence: `evidence/delta/dr03-w04-candidate-vs-oracle-86e450d.md`, W07 section.
+
+## DR-04: `dev/r1-audit-corrections` @ ae04c7d (handoff), and a deeper check of W02
+
+| | |
+|---|---|
+| Reviewed | 2026-12-18 |
+| Range | 86e450d..ae04c7d: one commit, one file (`docs/dev/HANDOFF-CLAUDE.md`, +98 lines) |
+| Code and evidence | `git diff 86e450d ae04c7d -- src tools tests scripts evidence audit` is empty |
+
+### Reruns at ae04c7d (Windows, SDK 8.0.428, ETABS stub build)
+
+- Regression: **628 passed**, 0 failed, 0 skipped.
+- All auditor probes rerun. The totals equal DR-03, and `main`, `wp2`, `wp9` and `w04` are identical to the DR-03 evidence files apart from the generation time.
+- The disagreements are the known ones: main 4 (D1 ×3 BLOCKED, D3-table) and wp2 2 (F2 and F4, starter steel no longer counted).
+
+### W02 on rectangular, biaxially loaded joints
+
+**Gap in DR-03.** The WP9-W02 joints J0–J6 are all square, and the biaxial reference there ignores A_comp and the stress cap. An axis swap or a wrong biaxial A_comp could have passed.
+
+**New oracle** (`probe-dr04`): exact polygon clipping with Newton iteration. It shares no code with the engine or with `audit/r1/oracle`.
+
+**Result: 120/120 agree** (A_comp, U and BLOCKED status; worst relative difference 2.7e-11).
+- 18 joints are fully compressed, 81 partly compressed, and 21 have the resultant outside (all BLOCKED).
+- Actions were applied at both the slab top and the founding plane.
+- Control: an axis-swapped oracle is told apart from the engine in 70 of the 99 evaluated cases.
+
+**AUD-R1-002 stays CLOSED.** The evidence gap is closed.
+
+### ED-1 (RC09 row 8.8)
+
+U = 0.1499725764 is confirmed for the stated action (M_y,int = 225 kN·m). The PASS should not be read as a verified joint: see AUD-R1-022.
+
+### Handoff document
+
+All 13 commit hashes in it resolve. Two statements are out of date:
+1. It gives the audit branch head as `a4e07aa`. The head was already `2884380`.
+2. It lists the delta re-audit as awaited. DR-01 to DR-03 had covered everything up to `86e450d`.
+
+### Evidence
+
+`evidence/delta/dr04-joint-ae04c7d.md`, `evidence/delta/dr04-reruns-ae04c7d.txt`.

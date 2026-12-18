@@ -378,3 +378,36 @@ These results are independent and agree with the engine:
 - **W01:** any interface H beyond TOL-T01 BLOCKS (H·t/2).
 - **W04 EP-6:** the candidate includes H only through the caller's moment.
 - This must be reconciled before the candidate is activated.
+
+## Addendum 3: delta review DR-04 (`dev/r1-audit-corrections` @ ae04c7d)
+
+| ID | Sev. | Kind | Title | R1 blocking |
+|---|---|---|---|---|
+| AUD-R1-022 | MEDIUM | V | RC10 local bearing ignores the joint moment, so the overstress of a partly compressed joint is not reported | Yes, before RC09 or RC10 can be a Final PASS |
+| AUD-R1-023 | OBSERVATION | V | Commit trailers name an AI model, which AGENTS.md forbids | No |
+
+### AUD-R1-022: RC10 does not use the joint stress state that RC09 now uses (MEDIUM, verified)
+
+- **Source:** `Detailing.LocalBearing` (`src/Ksd.Engineering/Detailing.cs:700`). F_Rdu = A_c0·f_cd over the full column footprint. The interface moment is not an input, and neither the trace nor the open items mention it.
+- **Reference:** CES 149 §6.7. The resistance applies to a load uniformly distributed over A_c0, and is reduced where the load is not uniform. Upper limit 3·f_cd·A_c0. (Wording taken from EN 1992-1-1 §6.7; the CES 149 copy was not opened in DR-04 and should be checked.)
+- **Pre-existing:** the behaviour predates W02. W02 makes it visible, because RC09 now computes A_comp and RC10 does not use it.
+- **Evidence** (`evidence/delta/dr04-joint-ae04c7d.md`, part B; column 0.4 × 0.4 m, C30/37, f_cd = 17 MPa):
+
+| Case | e/c | RC10 U (engine) | U on A_comp | U on A_eff = c_y(c_x − 2e) | RC09 |
+|---|---|---|---|---|---|
+| Row 8.8 (N 2100, M_int 225) | 0.268 | 0.772 | 1.109 | 1.663 | PASS, 0.150 |
+| N 2100, M 300 | 0.357 | 0.772 | 1.801 | 2.702 | PASS, 0.244 |
+| N 2600, M 390 | 0.375 | 0.956 | 2.549 | **3.824** | PASS, 0.279 |
+
+- **Meaning:**
+  - RC10 describes its result as conservative because it takes no √(A_c1/A_c0) enhancement. With a joint moment it is not conservative on that same basis.
+  - Row 8.8 may still be adequate on the footing side with the §6.7 enhancement (up to 3·f_cd). That has not been evaluated.
+  - The last case exceeds even 3·f_cd on A_eff, so concrete compression alone cannot carry it. It needs the starter bars, which R1 does not verify. RC09 still reports PASS and RC10 reports U < 1.
+- **Why not HIGH:** RC10 is always Screening (NotVerified), so it cannot give a PASS. The RC09 parameters P31/P32 are TEST-ONLY.
+- **Recommended correction:** evaluate RC10 on the loaded area that is effective under N and the interface moments. Until then, report an open item naming the moment. RC09 should not give a Final PASS for a partly compressed joint unless the joint compression and starter bars are verified.
+- **Required acceptance test:** RC10 U rises with M at constant N. N 2600 / M 390 gives FAIL or BLOCKED. M = 0 keeps the present value (0.772 for N 2100).
+- **Link to ED-1:** the PO should decide ED-1 together with this finding.
+
+### AUD-R1-023: model names in commit trailers (OBSERVATION, verified)
+
+AGENTS.md says "Do not put AI model identifiers in commits, code or docs". All 12 developer commits in `a4e07aa..ae04c7d` and all 12 audit commits in `a4e07aa..2884380` have a trailer that names a model. Recommendation: omit it from now on, or have the PM change the rule. Do not rewrite the history, because the reviews refer to these hashes.
