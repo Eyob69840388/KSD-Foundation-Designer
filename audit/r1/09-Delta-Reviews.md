@@ -315,3 +315,46 @@ Effect on automatic sizing, native ETABS, and the CES clause texts (not opened i
 ### Evidence
 
 `evidence/delta/dr05-minimum-n-e54f422.md`, `dr05-probe-main-e54f422.md`, `dr05-reruns-e54f422.txt`.
+
+## DR-06: `dev/r1-audit-corrections` @ 1b7ef75 (R1-N1 RC09 undeclared split, R1-N2 RC10 joint moment, R1-N3 G_k design note)
+
+| | |
+|---|---|
+| Reviewed | 2026-12-18 |
+| Range | e54f422..1b7ef75: 5c152ad (N1), 8cda4f5 (N2), 1b7ef75 (N3) |
+| Engine source changed | `RestrictedDomain.cs`, `Detailing.cs` (RC10 only), `CodeProfiles.cs` (RC10 description text) |
+| Existing tests | **None changed.** Two new test files. No audit file touched by the developer. |
+| Commit messages | No AI model name |
+
+### Regression
+
+**708 passed**, 0 failed, 0 skipped (Core 473, P0 107, Persistence 31, Presentation 67, Reporting 30). That is 641 + 67.
+
+### N1 (AUD-R1-024): verified for joints with a moment
+
+- Auditor oracle, 400 joints (rectangular, biaxial, γ_G 0.9/1.0/1.35, variable uplift, G_k without a source): **400/400**, worst relative difference 7.7e-10. 145 are expected BLOCKED.
+- Undeclared with a moment: 120 cases, none PASS. All 36 such actions of DR-05 part B are now BLOCKED. Declared results are unchanged.
+- **Zero moment: still open.** 12 of 12 undeclared actions PASS on cohesion alone. Each is BLOCKED when the declared split is G_k = 3N, because variable uplift then makes N_min negative. At γ_G 1.35 this starts at G_k > N/0.35 = 2.86 N. It is unusual, but the missing input is exactly what would reveal it. The developer raised this as a question to the PM.
+
+### N2 (AUD-R1-022): verified
+
+- Auditor oracle, same 400 joints: **400/400**, worst relative difference 5.9e-16; 25 expected BLOCKED, 64 FAIL. Control: the former basis differs from the engine in 320.
+- The DR-04 part B table is reproduced on both bases. The engine reports the higher (A_eff). N 2600 / M 390 is now FAIL (3.82). M = 0 keeps 0.772.
+- **The developer's three readings are sound:** evaluating N_min as well, the two-axis product for A_eff, and evaluating rather than blocking when G_k is not declared. The last is acceptable only because RC10 can never give PASS.
+- The basis stays PROVISIONAL until the PO confirms it. EN text only, CES §6.7 wording NOT CONFIRMED.
+
+### N3 (W12 design note): sound in structure, two statements wrong
+
+The design is right to require engineer confirmation, to reject partial sums, to reject nonlinear cases, and to check γ_G per case (option 4a). Two statements about the safe direction of errors are incorrect. See AUD-R1-025.
+
+### Minor (no finding)
+
+In `RestrictedDomain.cs` the long RC09 summary comment now sits above `JointStress`, so `InterfaceShear` has none. Its sentence that the undeclared joint state is "still the one found with N" is out of date.
+
+### Not checked
+
+Native ETABS; CES wording; the other auditor probes at this head (rerun in DR-07).
+
+### Evidence
+
+`evidence/delta/dr06-joint-1b7ef75.md`, `dr06-reruns-1b7ef75.txt`, `ref-n1-n2-n4-e54f422.md`; `probe-dr06`, `probe-ref`.

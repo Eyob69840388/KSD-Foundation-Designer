@@ -1,0 +1,6 @@
+Regression at 1b7ef75, clean clone, one project at a time (Windows, SDK 8.0.428, ETABS stub build)
+Passed! - Failed: 0, Passed: 473, Skipped: 0, Total: 473, Duration: 1 m - Ksd.Core.Tests.dll (net8.0)
+Passed! - Failed: 0, Passed: 107, Skipped: 0, Total: 107, Duration: 143 ms - Ksd.P0.Tests.dll (net8.0)
+Passed! - Failed: 0, Passed: 31, Skipped: 0, Total: 31, Duration: 18 s - Ksd.Persistence.Tests.dll (net8.0)
+Passed! - Failed: 0, Passed: 67, Skipped: 0, Total: 67, Duration: 22 s - Ksd.Presentation.Tests.dll (net8.0)
+Passed! - Failed: 0, Passed: 30, Skipped: 0, Total: 30, Duration: 26 s - Ksd.Reporting.Tests.dll (net8.0)

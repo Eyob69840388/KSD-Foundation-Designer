@@ -451,3 +451,24 @@ AGENTS.md says "Do not put AI model identifiers in commits, code or docs". All 1
 | AUD-R1-022 (RC10 ignores the joint moment) | **OPEN** | No corrective commit |
 | AUD-R1-024 (undeclared permanent split) | **OPEN** | No corrective commit |
 | CES 149 wording of §6.2.5(1), §6.4.2(4)–(5), §6.4.4(2), §6.7, §9.8.2.2(3) | **NOT CONFIRMED** | The CES repository is still empty. The opinions in `10-Standards-Opinions.md` and the §6.7 reference in AUD-R1-022 rest on EN 1992-1-1. |
+
+## Addendum 6: delta review DR-06 (`dev/r1-audit-corrections` @ 1b7ef75)
+
+| ID | Status | Commit | Basis |
+|---|---|---|---|
+| AUD-R1-022 | **CLOSED** as a code defect. The area basis is PROVISIONAL until the PO confirms it; CES §6.7 NOT CONFIRMED. | 8cda4f5 | Auditor oracle 400/400 |
+| AUD-R1-024 | **PARTLY CLOSED**: closed for joints with a moment. **OPEN** for zero moment (cohesion-only PASS). | 5c152ad | Auditor oracle 400/400; zero-moment table in DR-06 |
+| AUD-R1-023 | Observation; no new occurrence in N1 to N3 | — | Commit messages read |
+
+| ID | Sev. | Kind | Title | R1 blocking |
+|---|---|---|---|---|
+| AUD-R1-025 | MEDIUM | V | W12 G_k design note calls two kinds of G_k error conservative when they are not | Yes, before G_k import or entry is implemented |
+
+### AUD-R1-025: wrong safe direction for G_k errors (MEDIUM, verified; design document only)
+
+- **Source:** `docs/eng/R1-corrections/W12-Gk-From-ETABS.md` @ 1b7ef75, sections 1 and 4.
+- **Statement 1:** "A missed permanent case gives a lower G_k, which is conservative for RC09." **Wrong when the variable load is uplift.** For N < γ_G·G_k with γ_G > 1, N_min = N − (γ_G − 1)·G_k, so a lower G_k raises N_min. Example (γ_G 1.35, H 60): N 600, true G_k 1200 gives N_min 180 and U 0.301. Entering G_k 600 gives N_min 390 and U 0.173. A missed permanent case that itself acts upward raises G_k, which is also not conservative.
+- **Statement 2:** an actual factor lower than γ_G is "Conservative". **Wrong when the actual factor is below 1.** Example: N 1500, G_k 1000, confirmed γ_G 1.0, actual 0.9. The engine uses N_min 1000; the correct value is 900.
+- **Why it matters:** under interim option 4b the engineer would rely on these statements, because nothing checks the factor against the model.
+- **Recommended correction:** state that an error in G_k has no safe direction in general. Require a complete and confirmed case list, and the exact factor for each case. Prefer option 4a. Under 4b, show G_k, N_var and N_min, and give a warning when N_var < 0.
+- **Required acceptance test:** the two examples above give a finding or the correct N_min.

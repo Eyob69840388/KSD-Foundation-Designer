@@ -146,3 +146,15 @@ The W01 gate, which BLOCKS on any H, is consistent with this until the eccentric
 | AUD-R1-021 | OPEN. Recommendation given for EP-6. |
 
 Nothing here authorizes production use. ETABS was not used, and no developer branch was changed.
+
+## Addendum, 2026-12-18: opinion B checked against the exact Figure 6.15 shape
+
+The numbers in section B used the rounded perimeter clipped at the edge. Figure 6.15 instead runs the perimeter straight and square to the edge, which is shorter. I repeated the concentric check with that shape (`probe-ref`, evidence `delta/ref-n1-n2-n4-e54f422.md`).
+
+| Set | Edge or corner perimeter governs | Inside PASS but edge or corner FAIL |
+|---|---|---|
+| 22 compact cases of the 40-case sweep | **0** (unchanged) | 0 |
+| Other 18 cases | 0 | 0 |
+| 600 narrow footings | 459 (clipped shape: 471) | 18 (clipped shape: 86) |
+
+**The verdicts are unchanged.** An inside-only search is right for the sweep but not as a general rule. In all 18 verdict changes one-way shear at d also fails, here without counting any bars. The two shapes also differ in which straight cuts they include, so the counts should not be compared as if they were the same check.
