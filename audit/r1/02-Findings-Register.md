@@ -441,3 +441,13 @@ AGENTS.md says "Do not put AI model identifiers in commits, code or docs". All 1
 - **Limits of the evidence:** the declared cases keep the full moment while N is reduced, as the engine does. That is conservative where part of the moment comes from the same variable load. The P31/P32 values are TEST-ONLY.
 - **Recommended correction:** without a declared split, do not count c·f_ctd when the joint carries a moment: return BLOCKED with the existing request for G_k. The PO should also decide whether cohesion alone may give a PASS with M = 0, since that still assumes N_min > 0.
 - **Required acceptance test:** N 1000, H 20, M 60 without G_k is not PASS. For any action, the undeclared result is never PASS where a declared split of the same N is BLOCKED.
+
+## Addendum 5: status check, 2026-12-18 (no delta review)
+
+**DR-06 was requested for `e54f422..<new head>` but NOT RUN: there is no new commit.** `dev/r1-audit-corrections` is still at e54f422 on the remote, no other developer branch has moved, and the W12 G_k design note does not exist on any branch.
+
+| Item | Status | Basis |
+|---|---|---|
+| AUD-R1-022 (RC10 ignores the joint moment) | **OPEN** | No corrective commit |
+| AUD-R1-024 (undeclared permanent split) | **OPEN** | No corrective commit |
+| CES 149 wording of §6.2.5(1), §6.4.2(4)–(5), §6.4.4(2), §6.7, §9.8.2.2(3) | **NOT CONFIRMED** | The CES repository is still empty. The opinions in `10-Standards-Opinions.md` and the §6.7 reference in AUD-R1-022 rest on EN 1992-1-1. |

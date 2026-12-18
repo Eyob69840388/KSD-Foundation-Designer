@@ -50,3 +50,4 @@ The overnight session updates this file after each work package. A resumed sessi
 - 2026-12-18: DR-04 (ae04c7d, document-only delta) done. 628/628. RC09 rectangular/biaxial joints 120/120. New AUD-R1-022 (RC10 ignores the joint moment) and AUD-R1-023.
 - 2026-12-18: DR-05 (e54f422, W11a and W11b) done. 641/641. Minimum-N rule 300/300 with a declared split; new AUD-R1-024 (undeclared split). Gate 4 study figures reproduced.
 - 2026-12-18: 10-Standards-Opinions.md (G7-1, AUD-R1-016, AUD-R1-021) done on EN 1992-1-1; the CES repository is empty, so the CES wording is unconfirmed. Stopped for PM review.
+- 2026-12-18: DR-06 requested but NOT RUN: no commit after e54f422, no W12 note. CES repository still empty: clause wording NOT CONFIRMED. AUD-R1-022 and -024 stay OPEN.
