@@ -267,3 +267,51 @@ All 13 commit hashes in it resolve. Two statements are out of date:
 ### Evidence
 
 `evidence/delta/dr04-joint-ae04c7d.md`, `evidence/delta/dr04-reruns-ae04c7d.txt`.
+
+## DR-05: `dev/r1-audit-corrections` @ e54f422 (W11a RC09 minimum normal force, W11b gate 4 study)
+
+| | |
+|---|---|
+| Reviewed | 2026-12-18 |
+| Range | ae04c7d..e54f422: d3ee968 (W11a), e54f422 (W11b) |
+| Engine source changed | `LoadAccounting.cs` (two optional inputs), `RestrictedDomain.cs` (RC09 only) |
+| Audit files | Unchanged by the developer |
+
+### Regression
+
+**641 passed**, 0 failed, 0 skipped (Core 406, P0 107, Persistence 31, Presentation 67, Reporting 30). That is 628 + 13 new tests.
+
+### Changes to existing tests
+
+`Batch07_EngineeringCompletionTests.cs` and `R1Audit_InterfaceShearTests.cs`: **inputs changed, expected values and tolerances unchanged.** The fixtures now state N as wholly permanent in a γ_G = 1.0 combination, so N_min = N. This is legitimate: they test joint mechanics, and the N_min rule has its own tests.
+
+### W11a: RC09 with the minimum normal force (AUD-R1-020)
+
+**Declared split: verified.** The auditor's oracle (`probe-dr05`) agrees in **300/300** joints, worst relative difference 1.2e-11. They cover rectangular joints, biaxial moments, γ_G 0.9/1.0/1.35, variable uplift, and G_k given without a source (treated as unknown). 62 of them are expected BLOCKED. Control: the old full-N basis differs from the engine in 254 of 300.
+
+**Joint mechanics unchanged.** With N declared permanent, the DR-04 probe still gives 120/120 and WP9-W02 gives 7/7.
+
+**Undeclared split: not conservative in all cases.** See AUD-R1-024.
+
+**Probes on the old basis.** Without a declared split, main A3-RC09 and A3-RC09-U, WP2, WP9-W02 J0/J1 and DR-04 disagree. This is the intended change of basis, not a defect. The main probe needed a null check, because row 8.8 RC09 is now BLOCKED.
+
+**Row 8.8 and ED-1.** RC09 is now BLOCKED because the split is not declared. If N were wholly permanent, U would be 0.2516 (engine and oracle agree). The ED-1 values 0.10445 and 0.14997 no longer apply.
+
+**Availability.** The ETABS import and the user interface do not supply G_k, as the developer states. Every imported combination therefore takes the undeclared path.
+
+### W11b: gate 4 study (analysis only)
+
+Nothing in `src` changed. All checked figures were reproduced by the auditor's own brute force (60 000 points), **including the 80 biaxial cases that the study did not compare**:
+- 18 and 40 concentric verdicts; 72 and 160 with moment; the same PASS/FAIL split;
+- 22 and 88 newly evaluated cases, none governed at the inside limit; highest U 0.6029 and 0.7190;
+- all 15 values in the AUD-R1-021 options table.
+
+The study's main limit stands: perimeters cut by an edge are not checked. The numbers support a decision on AUD-R1-016 but do not make it.
+
+### Not checked
+
+Effect on automatic sizing, native ETABS, and the CES clause texts (not opened in DR-05). The document says the PM directed the rule; that was not verified against issue #8.
+
+### Evidence
+
+`evidence/delta/dr05-minimum-n-e54f422.md`, `dr05-probe-main-e54f422.md`, `dr05-reruns-e54f422.txt`.

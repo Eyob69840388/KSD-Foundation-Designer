@@ -1,0 +1,23 @@
+Regression at e54f422 (Windows, SDK 8.0.428, Release, ETABS stub build)
+Passed!  - Failed:     0, Passed:   107, Skipped:     0, Total:   107, Duration: 5 s - Ksd.P0.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    31, Skipped:     0, Total:    31, Duration: 9 s - Ksd.Persistence.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    67, Skipped:     0, Total:    67, Duration: 29 s - Ksd.Presentation.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    30, Skipped:     0, Total:    30, Duration: 29 s - Ksd.Reporting.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:   406, Skipped:     0, Total:   406, Duration: 49 s - Ksd.Core.Tests.dll (net8.0)
+
+Auditor probes at e54f422, unchanged fixtures (no permanent split declared)
+main (null-safe A3-RC09-U): **Totals:** 46 PASS, 6 FAIL (oracle disagreement), 14 OBSERVED.
+wp1: **Totals:** 40 PASS, 0 FAIL (oracle disagreement), 0 OBSERVED.
+wp2: **Totals:** 0 PASS, 5 FAIL (oracle disagreement), 2 OBSERVED.
+wp3: **Totals:** 12 PASS, 0 FAIL (oracle disagreement), 1 OBSERVED.
+wp4: **Totals:** 872 PASS, 0 FAIL (oracle disagreement), 1 OBSERVED.
+wp8: **Totals:** 15 PASS, 0 FAIL (oracle disagreement), 0 OBSERVED.
+w04: **Totals:** 72 agree, 0 disagree, 0 out of scope.
+dr04: **Totals.** RC09: 21 agree, 99 disagree of 120 (full 18, partial 81, outside 21; 0.6 f_cd cap governing 74); worst rel. diff of agreeing rows 0.0E+0; max oracle equilibrium residual 9.7E-14. Control: an axis-swapped oracle is told apart from the engine in 42 of 99 cases.
+wp9: W01 8/8 MET; W02 J0 and J1 NOT MET (they expect U unchanged at 0.1216; engine 0.8160 with sigma_n = 0), J2-J6 MET
+
+RC09 probes rerun with N declared wholly permanent (gamma_G = 1.0, G_k = N) by this edit of probe/Wp1Punching.cs in a scratch copy:
+  PermanentFactor = lc == "ULS1" ? 1.0 : g, ColumnPermanentCharacteristicKN = n, ColumnPermanentProvenance = "audit: N wholly permanent",
+dr04: **Totals.** RC09: 120 agree, 0 disagree of 120 (full 18, partial 81, outside 21; 0.6 f_cd cap governing 74); worst rel. diff of agreeing rows 2.7E-11; max oracle equilibrium residual 9.7E-14. Control: an axis-swapped oracle is told apart from the engine in 70 of 99 cases.
+wp2: **Totals:** 3 PASS, 2 FAIL (oracle disagreement), 2 OBSERVED. (F2, F4: starter steel not counted, as before)
+wp9-W02: 7/7 MET

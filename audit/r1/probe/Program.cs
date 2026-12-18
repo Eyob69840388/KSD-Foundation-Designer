@@ -225,7 +225,7 @@ static class P
             Obs("A3-RC09-old", "baseline full-area basis (defect)", $"v_Edi = H/A_i = {75e3 / 0.16e6:0.####} MPa, U = {(75e3 / 0.16e6) / vmax:0.#####} (9e8ecda engine 0.10445)");
             var rc09 = Rec(r88, RestrictedDomain.InterfaceShearCheckId, "ULS1", "");
             Row("A3-RC09", "RC09 v_Rdi = min(c f_ctd + μσ_n, 0.5νf_cd) (MPa)", Math.Min(v0, vmax), rc09.Value("v_Rdi"), 1e-9);
-            Row("A3-RC09-U", "RC09 U = v_Edi/v_Rdi", vEdi / Math.Min(v0, vmax), rc09.Result.Utilization!.Value.Value, 1e-9);
+            Row("A3-RC09-U", "RC09 U = v_Edi/v_Rdi", vEdi / Math.Min(v0, vmax), rc09.Result.Utilization?.Value ?? double.NaN, 1e-9, $"engine {rc09.Result.Status}");   // DR-05: RC09 may be BLOCKED (AUD-R1-020)
         }
         Obs("A3-verdict", "row 8.8 summary verdict (engine)", $"{r88.Summary.Verdict}; underlying failures: {string.Join(", ", r88.Summary.Rows.Where(x => x.UnderlyingFailure).Select(x => x.CheckId))}; RC06: {r88[ConcentricPunching.CheckId]!.Governing.Result.Status} ({r88[ConcentricPunching.CheckId]!.Governing.Result.Reason})");
 

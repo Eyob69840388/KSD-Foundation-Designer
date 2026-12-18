@@ -411,3 +411,33 @@ These results are independent and agree with the engine:
 ### AUD-R1-023: model names in commit trailers (OBSERVATION, verified)
 
 AGENTS.md says "Do not put AI model identifiers in commits, code or docs". All 12 developer commits in `a4e07aa..ae04c7d` and all 12 audit commits in `a4e07aa..2884380` have a trailer that names a model. Recommendation: omit it from now on, or have the PM change the rule. Do not rewrite the history, because the reviews refer to these hashes.
+
+## Addendum 4: delta review DR-05 (`dev/r1-audit-corrections` @ e54f422)
+
+| ID | Status | Commit | Basis |
+|---|---|---|---|
+| AUD-R1-020 | **CLOSED** for a declared permanent split; the undeclared path continues as AUD-R1-024 | d3ee968 | Auditor oracle 300/300 |
+| AUD-R1-021 | **OPEN** (PO choice of option 1, 2a or 2b) | e54f422 | Option values reproduced |
+| AUD-R1-016 | **OPEN** (gate 4) | e54f422 | Study figures reproduced; edge-cut perimeters not covered |
+| AUD-R1-022 | **OPEN** | — | `Detailing.cs` unchanged |
+
+| ID | Sev. | Kind | Title | R1 blocking |
+|---|---|---|---|---|
+| AUD-R1-024 | MEDIUM | V | RC09 gives PASS from cohesion when the permanent split is not declared, although the joint may be open under the minimum normal force | Yes, before RC09 can be a Final PASS |
+
+### AUD-R1-024: undeclared split keeps cohesion found with the full factored N (MEDIUM, verified)
+
+- **Source:** `RestrictedDomain.InterfaceShear` @ d3ee968. With no declared G_k, σ_n = 0, but whether the joint is closed (and c·f_ctd counts) is still decided with the combination's N. The developer lists this as interpretation 2 for confirmation.
+- **Reference:** CES 149 §6.2.5(1): c·f_ctd is taken as 0 where σ_n is tensile. The same clause takes σ_n from the minimum concurrent normal force.
+- **Evidence** (`evidence/delta/dr05-minimum-n-e54f422.md`, part B; column 0.4 × 0.4 m, C30/37, γ_G 1.35):
+
+| N, H, M | Not declared | G_k = 0.6 N/γ_G | G_k = 0.4 N/γ_G | G_k = 0.2 N/γ_G |
+|---|---|---|---|---|
+| 1000, 20, 60 | **PASS** 0.272 | PASS 0.064 | BLOCKED | BLOCKED |
+| 1000, 60, 40 | **PASS** 0.816 | PASS 0.193 | PASS 0.289 | BLOCKED |
+
+  All 45 actions tested PASS when the split is not declared. 27 of them are BLOCKED for at least one of the three declared splits.
+- **Meaning:** leaving out an input can turn BLOCKED into PASS. This is the path every imported combination takes today.
+- **Limits of the evidence:** the declared cases keep the full moment while N is reduced, as the engine does. That is conservative where part of the moment comes from the same variable load. The P31/P32 values are TEST-ONLY.
+- **Recommended correction:** without a declared split, do not count c·f_ctd when the joint carries a moment: return BLOCKED with the existing request for G_k. The PO should also decide whether cohesion alone may give a PASS with M = 0, since that still assumes N_min > 0.
+- **Required acceptance test:** N 1000, H 20, M 60 without G_k is not PASS. For any action, the undeclared result is never PASS where a declared split of the same N is BLOCKED.
