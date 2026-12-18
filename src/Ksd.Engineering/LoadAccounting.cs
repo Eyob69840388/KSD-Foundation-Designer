@@ -65,6 +65,15 @@ namespace Ksd.Engineering.Loads
         /// which rule R1 adopts is a PO decision). It never changes the action side, bearing or structural checks.
         /// </summary>
         public double? FavourablePermanentFactor { get; set; }
+        /// <summary>
+        /// AUD-R1-020, optional: characteristic PERMANENT part G_k of the column force at the support–footing joint (kN, compression +),
+        /// excluding foundation, backfill and surcharge weight. With <see cref="PermanentFactor"/> it splits the combination's factored N
+        /// into γ_G·G_k and a variable remainder, so RC09 can use the minimum normal force acting with the shear (CES 149 §6.2.5(1)).
+        /// Null (default) or without provenance: the split is not known and RC09 takes σ_n = 0. Used by RC09 only.
+        /// </summary>
+        public double? ColumnPermanentCharacteristicKN { get; set; }
+        /// <summary>AUD-R1-020: source of <see cref="ColumnPermanentCharacteristicKN"/> (required for it to be used).</summary>
+        public string? ColumnPermanentProvenance { get; set; }
         public double SurchargeFactor { get; set; } = double.NaN;
         public double UpliftFactor { get; set; } = double.NaN;
         public bool? StructuralActionIncludesFoundationWeight { get; set; }
@@ -163,6 +172,10 @@ namespace Ksd.Engineering.Loads
         public PointAction StructuralAction { get; internal set; }
         /// <summary>R1 audit CI-6: opt-in γ_G,inf for the GT02 resistance side (null: not applied).</summary>
         public double? FavourablePermanentFactor { get; internal set; }
+        /// <summary>AUD-R1-020: the combination's permanent factor γ_G, and the declared permanent column force with its source (RC09 only).</summary>
+        public double PermanentFactor { get; internal set; }
+        public double? ColumnPermanentCharacteristicKN { get; internal set; }
+        public string? ColumnPermanentProvenance { get; internal set; }
 
         /// <summary>
         /// Integral of the STRUCTURAL net upward pressure (gross total reaction − actual distributed downward
@@ -245,7 +258,8 @@ namespace Ksd.Engineering.Loads
         public static LoadAccountingResult Evaluate(FoundationLoadInput i)
         {
             if (i == null) throw new ArgumentNullException(nameof(i));
-            var r = new LoadAccountingResult { LoadCaseId = i.LoadCaseId, L = i.L, B = i.B, Stem = i.Stem, Thickness = i.Thickness, StructuralAction = i.StructuralAction, FavourablePermanentFactor = i.FavourablePermanentFactor };
+            var r = new LoadAccountingResult { LoadCaseId = i.LoadCaseId, L = i.L, B = i.B, Stem = i.Stem, Thickness = i.Thickness, StructuralAction = i.StructuralAction, FavourablePermanentFactor = i.FavourablePermanentFactor,
+                PermanentFactor = i.PermanentFactor, ColumnPermanentCharacteristicKN = i.ColumnPermanentCharacteristicKN, ColumnPermanentProvenance = i.ColumnPermanentProvenance };
             string? err = Validate(i);
             if (err != null) { r.Detail = err; return r; }
 
@@ -404,6 +418,8 @@ namespace Ksd.Engineering.Loads
                 if (!NonNeg(f)) return $"Explicit non-negative {n} factor required (from the imported combination).";
             if (i.FavourablePermanentFactor is double gInf && !(NonNeg(gInf) && gInf <= i.PermanentFactor))
                 return "Favourable permanent factor γ_G,inf must be finite, ≥ 0 and not greater than the combination's permanent factor (R1 audit CI-6).";
+            if (i.ColumnPermanentCharacteristicKN is double gk && (double.IsNaN(gk) || double.IsInfinity(gk)))
+                return "Permanent part of the column force must be finite when supplied (AUD-R1-020).";
             if (i.StructuralActionIncludesFoundationWeight == null || i.StructuralActionIncludesBackfill == null || i.StructuralActionIncludesSurcharge == null)
                 return "State whether the structural action already includes foundation weight, backfill and surcharge (no double counting).";
             if (!NonNeg(i.Surcharge)) return "Surcharge must be ≥ 0.";

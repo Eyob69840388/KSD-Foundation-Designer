@@ -201,7 +201,7 @@ static class P
             double vEdi = 75e3 / 0.16e6, sn = Math.Min(2100e3 / 0.16e6, 0.6 * fcd), v0 = 0.40 * O.Mat.Fctd(2.0) + 0.7 * sn, vmax = 0.5 * 0.6 * (1 - 30.0 / 250) * fcd;
             var rc09 = Rec(r88, RestrictedDomain.InterfaceShearCheckId, "ULS1", "");
             Row("A3-RC09", "RC09 v_Rdi = min(c f_ctd + μσ_n, 0.5νf_cd) (MPa)", Math.Min(v0, vmax), rc09.Value("v_Rdi"), 1e-9);
-            Row("A3-RC09-U", "RC09 U = v_Edi/v_Rdi", vEdi / Math.Min(v0, vmax), rc09.Result.Utilization!.Value.Value, 1e-9);
+            Row("A3-RC09-U", "RC09 U = v_Edi/v_Rdi", vEdi / Math.Min(v0, vmax), rc09.Result.Utilization?.Value ?? double.NaN, 1e-9, $"engine {rc09.Result.Status}");   // DELTA-PROBE CHANGE 2: RC09 may be BLOCKED (AUD-R1-020)
         }
         Obs("A3-verdict", "row 8.8 summary verdict (engine)", $"{r88.Summary.Verdict}; underlying failures: {string.Join(", ", r88.Summary.Rows.Where(x => x.UnderlyingFailure).Select(x => x.CheckId))}; RC06: {r88[ConcentricPunching.CheckId]!.Governing.Result.Status} ({r88[ConcentricPunching.CheckId]!.Governing.Result.Reason})");
 
@@ -247,7 +247,7 @@ static class P
         var mD2 = Model(30, new FootingCombination(Load("SLS1", 1.0, Act(0, 0, 500, 0)), DesignSituation.SLS), new FootingCombination(Load("ULS1", 1.35, Act(0.6, 60, 600, 150)), DesignSituation.ULS));
         var rD2 = mD2.Design();
         var g9 = Rec(rD2, RestrictedDomain.InterfaceShearCheckId, "ULS1", "");
-        // DELTA-PROBE CHANGE 1 (only change): a BLOCKED RC09 record has no sigma_n / v_Rdi trace values; report its reason instead of throwing.
+        // DELTA-PROBE CHANGE 1: a BLOCKED RC09 record has no sigma_n / v_Rdi trace values; report its reason instead of throwing.
         if (g9.Result.Status == CheckStatus.Blocked) Obs("D2-eng", "engine RC09", $"status {g9.Result.Status}: {g9.Result.Reason}");
         else Obs("D2-eng", "engine RC09", $"status {g9.Result.Status}, U = {g9.Result.Utilization?.Value:R}, σ_n = {g9.Value("sigma_n"):R} MPa (N/A_i over the full 0.4×0.4 interface), v_Rdi = {g9.Value("v_Rdi"):R} MPa");
         Obs("D2-oracle", "oracle", "e = M/N = 150/600 = 0.25 m > c/2 = 0.20 m: the resultant lies outside the interface; no compression-only stress field exists on the joint, so c·f_ctd over A_i and μ·N/A_i over A_i are not available. A_s,crossing is undeclared (0). RC09 must be BLOCKED or evaluated on the compression zone with the tension in the starters.");

@@ -138,6 +138,10 @@ namespace Ksd.Engineering.Pipeline
         /// Compressed throughout: unchanged (A_i, c, σ_n = N/A_i). Partly in tension (resultant inside the joint): c = 0 and the
         /// compressed area A_comp carries H and N (σ_n = N/A_comp, v_Edi = H/A_comp). Resultant on or outside the joint: BLOCKED
         /// (starter-bar tension and anchorage not verified in R1). Declared starter steel is not counted (anchorage not verified).
+        /// AUD-R1-020: σ_n comes from the MINIMUM normal force acting with the shear, not the combination's factored N. Permanent part G_k known
+        /// (with provenance): N_min = min(1, γ_G)·G_k + min(0, N − γ_G·G_k), i.e. no variable compression but any variable tension; N_min
+        /// replaces N in the joint solution, with the combination's moments unreduced. Not known: the σ_n term is 0; the joint state (c or
+        /// c = 0) is still the one found with N. If nothing is left to resist the shear (c = 0 and σ_n = 0) the check is BLOCKED.
         /// </summary>
         public static CalculationRecord InterfaceShear(LoadAccountingResult loads, PointAction action, ColumnFootprint col, Stress fck,
             DetailingInput det, InterfaceShearInput ii, CodeProfile profile)
@@ -155,6 +159,24 @@ namespace Ksd.Engineering.Pipeline
                 new TraceEntry("v_Edi", vEdi, "MPa", "H/A_i", "CES 149 §6.2.5(1)"),
             };
             if (!(N > 0)) return Blocked("Tension or no compression across the interface: outside the R1 RC09 domain.", t);
+            // AUD-R1-020: minimum normal force that acts simultaneously with the shear (CES 149 §6.2.5(1))
+            const string minN = "CES 149 §6.2.5(1); AUD-R1-020";
+            bool nMinKnown = loads.ColumnPermanentCharacteristicKN.HasValue && !string.IsNullOrWhiteSpace(loads.ColumnPermanentProvenance);
+            t.Add(new TraceEntry("N_comb", N, "kN", "column force of the combination (factored; not used for σ_n)", "imported combination"));
+            if (nMinKnown)
+            {
+                double gk = loads.ColumnPermanentCharacteristicKN!.Value, gG = loads.PermanentFactor, varN = N - gG * gk;
+                double nMin = Math.Min(N, Math.Min(1.0, gG) * gk + Math.Min(0, varN));
+                t.Add(new TraceEntry("G_k", gk, "kN", "characteristic permanent part of the column force: " + loads.ColumnPermanentProvenance, "AUD-R1-020 input"));
+                t.Add(new TraceEntry("N_var", varN, "kN", $"variable part = N_comb − γ_G·G_k (γ_G = {gG:R}); compression is ignored, tension is kept", minN));
+                t.Add(new TraceEntry("N_min", nMin, "kN", "min(1, γ_G)·G_k + min(0, N_var): minimum normal force acting with the shear", minN));
+                if (!(nMin > 0)) return Blocked($"Minimum normal force acting with the shear is not compressive (N_min = {nMin:R} kN): tension across the interface is outside the R1 RC09 domain (AUD-R1-020).", t);
+                N = nMin;
+            }
+            else
+                t.Add(new TraceEntry("N_min", 0, "kN", (loads.ColumnPermanentCharacteristicKN.HasValue
+                    ? "permanent part of the column force supplied without provenance, so not used"
+                    : "permanent/variable split of the column force not known for this combination") + ": no compression is relied on, σ_n term taken as 0", minN));
             if (Detailing.BondOf(profile, fck, det, out var b) is string why) return Blocked(why, t);
             // CR-T1: where the profile holds c/μ as tables, the row is selected by the declared roughness category (no nearest-row fallback)
             var keys = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -185,7 +207,7 @@ namespace Ksd.Engineering.Pipeline
             double hEff = vEdi * ai / aComp;                                            // shear transferred by the compressed zone only
             if (open)
                 t.Add(new TraceEntry("A_comp", aComp, "mm²", $"compressed part of the joint (compression-only solution, {joint.ContactFraction:P1} of A_i); c = 0 because part of the joint is in tension", "CES 149 §6.2.5(1); R1 audit CI-2"));
-            double sigmaN = Math.Min(N * 1000 / aComp, 0.6 * fcd), AsDecl = Math.Max(0, ii.CrossingSteelAreaMm2 ?? 0), rho = 0;
+            double sigmaN = nMinKnown ? Math.Min(N * 1000 / aComp, 0.6 * fcd) : 0, AsDecl = Math.Max(0, ii.CrossingSteelAreaMm2 ?? 0), rho = 0;
             if (AsDecl > 0)
                 t.Add(new TraceEntry("A_s,declared", AsDecl, "mm²", "declared starter (crossing) steel NOT counted: starter-bar anchorage and tension are not verified in R1 (open item)", "R1 audit CI-2"));
             double vRdi0 = cEff * b.Fctd + p["P32"] * sigmaN + rho * b.Fyd * p["P32"];
@@ -196,12 +218,16 @@ namespace Ksd.Engineering.Pipeline
             string Src(string id) => profile.ProfileId + " " + (keys.TryGetValue(id, out var k) ? ParameterTable.Label(id, k) + " (table v" + profile.GetTable(id).Version + ")" : id);
             t.Add(new TraceEntry("c", cEff, "-", open ? "cohesion factor taken as 0 (joint partly in tension)" : "cohesion factor (P31)", Src("P31")));
             t.Add(new TraceEntry("mu", p["P32"], "-", "friction factor (P32)", Src("P32")));
-            t.Add(new TraceEntry("sigma_n", sigmaN, "MPa", open ? "min(N/A_comp, 0.6 f_cd)" : "min(N/A_i, 0.6 f_cd)", "CES 149 §6.2.5(1)"));
+            t.Add(new TraceEntry("sigma_n", sigmaN, "MPa", !nMinKnown ? "0: minimum normal force not known (see N_min)"
+                : open ? "min(N_min/A_comp, 0.6 f_cd)" : "min(N_min/A_i, 0.6 f_cd)", minN));
             t.Add(new TraceEntry("rho", rho, "-", "A_s/A_i (α = 90°); 0: starter steel not counted (R1 audit CI-2)", "CES 149 §6.2.5(1)"));
             t.Add(new TraceEntry("v_Rdi,0", vRdi0, "MPa", "c·f_ctd + μσ_n + ρ f_yd μ", "CES 149 Eq. 6.25"));
             t.Add(new TraceEntry("nu", nu, "-", "P41·(1 − f_ck/P42)", "CES 149 Eq. 6.6N"));
             t.Add(new TraceEntry("v_Rdi,max", vMax, "MPa", "0.5·ν·f_cd", "CES 149 Eq. 6.25 (limit)"));
             t.Add(new TraceEntry("v_Rdi", vRdi, "MPa", "min(v_Rdi,0, 0.5·ν·f_cd)", "CES 149 §6.2.5(1)"));
+            if (!nMinKnown && open)
+                return Blocked("No verified interface resistance: the joint is partly in tension (c = 0) and the minimum normal force acting with the shear is not known " +
+                               "(σ_n = 0). Supply the permanent part of the column force with its source for this combination (CES 149 §6.2.5(1); AUD-R1-020).", t);
             return new CalculationRecord(CheckResult.Evaluate(InterfaceShearCheckId, vEdi, vRdi).WithParameterKeys(keys), lc, loc, t);   // final basis; gate applies parameter (row) status
         }
     }

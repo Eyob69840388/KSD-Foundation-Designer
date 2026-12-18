@@ -12,12 +12,16 @@ namespace Ksd.Core.Tests
     /// compression only). Compressed throughout: unchanged. Partly in tension: c = 0 and the compressed area carries H and N.
     /// Resultant on or outside the joint: BLOCKED (starter bars not verified). Fixture: audit probe geometry, column 0.4 × 0.4 m,
     /// C30/37 (f_cd = 17, 0.6 f_cd = 10.2, ν = 0.528, 0.5 ν f_cd = 4.488), rough joint (TEST-ONLY c 0.40, μ 0.7).
+    /// AUD-R1-020: σ_n now uses the minimum normal force, so these joint-mechanics cases state N as a permanent force in a γ_G = 1.0
+    /// combination (N_min = N). Every expected value is unchanged. The N_min rule itself is in R1Audit_MinimumNormalForceTests.
     /// </summary>
     public sealed class R1Audit_InterfaceShearTests
     {
         private static CalculationRecord Rc09(PointAction uls, double? starters = null)
         {
             var m = R1AuditFixture.Model(uls);
+            var i = m.Combinations[1].Input;
+            i.PermanentFactor = 1.0; i.ColumnPermanentCharacteristicKN = -uls.F.KN.Z; i.ColumnPermanentProvenance = "test: N wholly permanent";
             if (starters != null) m.Interface!.CrossingSteelAreaMm2 = starters;
             return R1AuditFixture.Uls(m.Design(), RestrictedDomain.InterfaceShearCheckId);
         }

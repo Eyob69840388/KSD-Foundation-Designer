@@ -275,7 +275,9 @@ namespace Ksd.Core.Tests
         [Fact]
         public void RC09_interface_shear_hand_calculation()
         {
-            var uls = FoundationLoadAccounting.Evaluate(B5.C04("ULS-2", 2000, 1.35, hx: 150, my: 300));
+            // AUD-R1-020: N is stated as a permanent force in a γ_G = 1.0 combination, so N_min = N = 2000 and the hand calculation is unchanged.
+            static FoundationLoadInput Permanent(FoundationLoadInput x) { x.ColumnPermanentCharacteristicKN = 2000; x.ColumnPermanentProvenance = "test: N wholly permanent"; return x; }
+            var uls = FoundationLoadAccounting.Evaluate(Permanent(B5.C04("ULS-2", 2000, 1.0, hx: 150, my: 300)));
             var ci = B5.C04("ULS-2", 2000, 1.35, hx: 150, my: 300);
             var ii = new InterfaceShearInput { RoughnessCategory = "rough", RoughnessProvenance = "spec 03 30 00" };
             var r = RestrictedDomain.InterfaceShear(uls, ci.StructuralAction, B3.Col(0.6), B5.C30, B7.Fctk(new DetailingInput()), ii, B7.Profile);
@@ -298,7 +300,7 @@ namespace Ksd.Core.Tests
 
             // The Batch 07 full-area hand calculation still holds where the joint is compressed throughout:
             // M_y = 240 − 0.6·150 = 150 kN·m at the joint, e = 0.075 m ≤ c/6 → v_Rdi = 0.45·1.13333 + 0.7·2 000 000/360 000 = 4.39889, v_Edi 0.41667
-            var full = FoundationLoadAccounting.Evaluate(B5.C04("ULS-2", 2000, 1.35, hx: 150, my: 240));
+            var full = FoundationLoadAccounting.Evaluate(Permanent(B5.C04("ULS-2", 2000, 1.0, hx: 150, my: 240)));
             var rf = RestrictedDomain.InterfaceShear(full, B5.C04("ULS-2", 2000, 1.35, hx: 150, my: 240).StructuralAction, B3.Col(0.6), B5.C30, B7.Fctk(new DetailingInput()), ii, B7.Profile);
             B5.Near(0.51 + 0.7 * 2000000.0 / 360000, rf.Value("v_Rdi"), 1e-6);
             B5.Near(0.416667, rf.Value("v_Edi,joint"), 1e-6);
