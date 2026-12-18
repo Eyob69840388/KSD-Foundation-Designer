@@ -515,3 +515,13 @@ WP4 covered Method B for concentric load (with H) on the X+ section only. `probe
 - **Pre-existing:** not caused by N1 to N6.
 - **Recommended correction:** pass the declared layout, or the bar count itself, to `FootingAnchorage`.
 - **Required acceptance test:** the example gives A_s 4072 mm² in the RC12 trace. No RC12 result changes where W/n ≥ 2c + φ.
+
+## Addendum 9: backlog check, RC03 flexure and RC11 crack width (045b7dd)
+
+Matrix items A12 and A25 rested on a few fixtures. `probe-fx` checks 600 random footings with moments, 2400 sections. Evidence: `evidence/rc03-rc11-moments-045b7dd.md`.
+
+- **RC03:** m_Ed 2400/2400; M_Rd and U 2396/2396. The other 4 sections have steel that does not yield, and the engine correctly returns BLOCKED.
+- **RC11:** σ_s, w_k and U 2400/2400, with short-term and long-term data. All 1199 sections with w_k > 0.3 mm give FAIL.
+- **Oracle note:** my first run left out two rules, minimum steel in U (EN 1992-1-1 §9.2.1.1(1)) and the steel yield condition. I added both after reading the engine, with my own arithmetic. They are standard rules, but they were not predicted independently.
+- **Not exercised:** hogging (top steel), partial contact, and the wide bar spacing branch of §7.3.4(3), which needs a spacing above 5(c + φ/2), at least 330 mm here.
+- EN text only, CES wording NOT CONFIRMED. No new finding.
