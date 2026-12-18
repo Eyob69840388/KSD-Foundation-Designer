@@ -426,3 +426,12 @@ Rerun at 90a7658. Every disagreement is explained by an intended change of basis
 - **Report content:** consistent with DR-06 and DR-07. It states that production behaviour changed only in N1 and N2, which the diff confirms.
 - **Commit messages:** no AI model name in any of the seven commits e54f422..045b7dd.
 - **Not mentioned in the report:** the zero-moment case is listed as a PO question, but not as an open part of AUD-R1-024. The W12 statements in AUD-R1-025 were found after the report was written.
+
+### Addition to DR-06: wall footings (F02)
+
+The DR-06 oracle cases were all column footings, but N1 and N2 also apply to walls. `probe-f02` repeats the check on 300 wall joints (five wall sizes, two-axis moments, H in both directions, with and without a declared G_k) at 045b7dd.
+
+- **RC09 300/300, RC10 300/300.** None of the 90 undeclared joints with a moment gives PASS.
+- The open part of AUD-R1-024 applies to walls too: all 60 undeclared joints without a moment PASS on cohesion alone.
+
+Evidence: `evidence/delta/dr06-walls-045b7dd.md`.
