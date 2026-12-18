@@ -535,3 +535,12 @@ Closes the three "not exercised" items of addendum 9. `probe-hog`: 600 random fo
 - **Basis:** branch choice follows the equivalent spacing W/n, as in the engine, not the declared spacing.
 - **Still not exercised:** partial contact with eccentricity about both axes.
 - EN text only, CES wording NOT CONFIRMED. No new finding.
+
+## Addendum 11: section forces in two-axis partial contact (045b7dd)
+
+Closes the item left open in addendum 10. `probe-bi` solves the no-tension pressure plane with its own polygon integration for 600 random footings, eccentric about both axes; 581 in partial contact at ULS, smallest contact 34 % of the area. Evidence: `evidence/two-axis-partial-contact-045b7dd.md`.
+
+- **Moments at the column face:** RC03 2400/2400, RC11 2400/2400, including 540 hogging faces.
+- **One-way shear V_Ed at d:** RC04 2364/2364. In the other 36 sections the shear section lies outside the footing, and the engine returns NOT VERIFIED.
+- **Scope:** section forces only. Resistances were checked in addenda 8 to 10.
+- No new finding.
