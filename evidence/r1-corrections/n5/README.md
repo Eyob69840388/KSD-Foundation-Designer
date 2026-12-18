@@ -1,7 +1,7 @@
 # N5: full regression and tool runs
 
 - **Commit tested:** `90a7658` (source, tests and tools as committed; full rebuild, 0 warnings, 0 errors)
-- **When:** 2026-12-18, 21:27–21:30 EAT. Windows, .NET SDK 8.0.428, ETABS stub build. ETABS was not used.
+- **When:** 2026-12-18, between 21:25 and 21:29 EAT. Windows, .NET SDK 8.0.428, ETABS stub build. ETABS was not used.
 - **How:** one project at a time, because the PC was at its memory limit.
 
 ## Tests

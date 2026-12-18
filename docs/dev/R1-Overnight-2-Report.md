@@ -17,7 +17,7 @@ The text below is the full comment for issue #8.
 - **Start:** `e54f422`, 641 passed, 0 failed, 0 skipped (confirmed before starting).
 - **Commit tested:** `90a7658`. **Evidence commit:** `399fcb6`.
 - **Tests:** **727 passed, 0 failed, 0 skipped** (Core 492, P0 107, Presentation 67, Persistence 31, Reporting 30). 86 new. No existing test, expected value or tolerance was changed.
-- **Frozen range for the delta re-audit:** `e54f422..399fcb6`. Production code changed only in `5c152ad` (N1) and `8cda4f5` (N2). The later report commit (N6) changes documents only.
+- **Frozen range for the delta re-audit:** `e54f422..399fcb6`. Production behaviour changed only in `5c152ad` (N1) and `8cda4f5` (N2). `90a7658` (N4) adds one uncalled class under `src`. The later N6 commits change documents only.
 
 ### Results
 
