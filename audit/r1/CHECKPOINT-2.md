@@ -1,0 +1,17 @@
+# Checkpoint 2: overnight 2026-12-18/19
+
+| | |
+|---|---|
+| Hard stop | 07:30 EAT (04:30 UTC) on 2026-12-19. Morning report at or after 07:00 EAT. |
+| Resume | Hourly task in the audit session, plus a one-time 07:02 EAT report trigger. Both exist only while that session is open. |
+| Last reviewed developer head | e54f422 (DR-05) |
+| Audit head at start | 35b39e5 (the brief expected 9210e96; 35b39e5 is the auditor's own "DR-06 not run" entry) |
+| CES repository | Checked 2026-12-18 18:05Z: still empty. All clause opinions: **EN text only, CES wording NOT CONFIRMED**. |
+| Limits | No ETABS, no merge, no production authorization, no edits to dev/* or research/*. |
+
+## Log
+
+- 18:05Z: started. No commit after e54f422. Backlog work begins.
+- 18:07Z: no R1-N commit yet. The PC is nearly out of memory (0.17 GB committable), so builds and test runs wait until 1.5 GB is free. Other programs (AutoCAD, ETABS, a developer test run) are left alone.
+- Backlog item: `probe-ref`, reference answers for R1-N1, N2 and N4 fixed before any of those commits exist. Also checks opinion B against the exact Figure 6.15 shapes, which `probe-std` only approximated. Source written; run pending on memory.
+- Note: G7-6 in the developer's W08 asks for an auditor-owned Method B benchmark. It already exists: WP4 (872/872, 2026-12-17) and S550 in `10-Standards-Opinions.md`.
