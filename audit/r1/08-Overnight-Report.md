@@ -6,7 +6,8 @@
 | From | KSD-FD-AUDITOR (independent) |
 | Audit branch | `audit/r1-independent-acceptance` |
 | Audited baseline | 9e8ecda (code 12f2c68) |
-| Corrective branch reviewed | `dev/r1-audit-corrections` up to **86e450d** (DR-01, DR-02, DR-03 in `09-Delta-Reviews.md`) |
+| Corrective branch reviewed | `dev/r1-audit-corrections` up to **86e450d** (DR-01, DR-02, DR-03 in `09-Delta-Reviews.md`). No further commits by the 07:21 EAT final fetch. |
+| Window | 2026-12-17 22:20 EAT to 2026-12-18 07:21 EAT (final) |
 | **Disposition** | **NOT QUALIFIED** (unchanged), but much closer. No production authorization, no merge. |
 
 ## 1. Summary
@@ -51,6 +52,7 @@ All corrective packages W01–W10 arrived overnight and were delta-audited again
 | RC04 Method B | 872/872 |
 | Sign conventions | 12/12 |
 | EQU/UPL/GT02 | 15/15 |
+| W07 opt-in γ_G,inf on GT02, plus a rejection control | 5/5 |
 | Eccentric punching candidate, uniaxial and biaxial | **72/72** |
 
 The sweep results are unchanged at 86e450d.
@@ -66,7 +68,7 @@ The only change to an existing expected value (Batch07 RC09) is a legitimate cor
 | AUD-R1-001 | HIGH | **CLOSED** (89ed5a1) |
 | AUD-R1-002 | HIGH | **CLOSED** (d6ebfbf); residual → AUD-R1-020 |
 | AUD-R1-003 | HIGH | OPEN: live ETABS protection, native only (NA-01…NA-11, R02 D0a–D6) |
-| AUD-R1-004, -005 | MEDIUM | OPEN: PO decision (solutions prepared, opt-in) |
+| AUD-R1-004, -005 | MEDIUM | OPEN: PO decision (solutions prepared, opt-in; γ_G,inf arithmetic verified 5/5) |
 | AUD-R1-006 | MEDIUM | **CLOSED** (bb38044) |
 | AUD-R1-007 | MEDIUM | **CLOSED** (edc7d9d); table vs formula f_ctm remains a PO choice |
 | AUD-R1-008, -009 | MEDIUM | OPEN: authorization and native procedure |

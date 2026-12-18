@@ -31,7 +31,7 @@ The overnight session updates this file after each work package. A resumed sessi
 | WP5 | Code parameters: the Controlled Parameter Register P01..P40 against the CES texts (recommended values versus NDP) | DONE: all TEST values equal CES recommended values; P10 0.5 supported; s_max 2h/250 observation (evidence/wp5-parameter-verification.md) |
 | WP6 | Requirements recovery: FD01–FD05 search; the requirement-ID trace | DONE: FD01–05 not recoverable; ID index recovered (evidence/wp6-requirements-recovery.md) |
 | WP8 | Extra: EQU/UPL and GT02 oracle; F02 eccentric; regression rerun | DONE: 15/15 agree; regression 574 at 9e8ecda (evidence/wp8-equilibrium.md) |
-| WP7 | Morning consolidated report `audit/r1/08-Overnight-Report.md`; commit; push | DRAFT written; finalize at stop |
+| WP7 | Morning consolidated report `audit/r1/08-Overnight-Report.md`; commit; push | DONE (final at 07:21 EAT) |
 
 ## Log
 
@@ -46,3 +46,4 @@ The overnight session updates this file after each work package. A resumed sessi
 - 20:29Z: DR-03 (86e450d: W02, W04–W10) done. 628/628. AUD-R1-002/007/014/015 CLOSED; new 020/021. probe-w04 72/72. Morning report updated (final pending at 07:00 EAT).
 - 21:22Z: WP0: no new commits after 86e450d. W07 γ_G,inf opt-in numerically verified 5/5 plus a rejection control.
 - 22:21Z: WP0: no new commits (dev branch still at 86e450d). Priority verification is complete; waiting for further commits or 07:00 EAT.
+- 04:22Z: FINAL. Stop time reached; no commits after 86e450d. Morning report finalized. Hourly continuation deleted. Stopped for PM review.
