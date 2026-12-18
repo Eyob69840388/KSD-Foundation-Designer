@@ -69,7 +69,7 @@ At the same a, 2790 values agree with the auditor's method at 40 000 points: the
 
 ## What would change in production on activation
 
-Line numbers are for the R1-N4 commit. **None of this was done.**
+Line numbers are for commit `90a7658` (R1-N4). **None of this was done.**
 
 | File and lines | Change |
 |---|---|
@@ -80,7 +80,7 @@ Line numbers are for the R1-N4 commit. **None of this was done.**
 | `RcChecks.cs` 490–509 | Replace the concentric search with the candidate's search. The centroid and stem checks (582–583, 587–589) stay. |
 | `RcChecks.cs` 511–540 | Trace: add M_Ed per axis, β, W, perimeter type and the deducted moment; `u(a*)` and `A(a*)` from the cut geometry |
 | `RcChecks.cs` 422–428 | RC07 shares the scope BLOCK, so removing it would also evaluate the column face **without β**. RC07 needs its own decision first (Eq. 6.53 includes β). |
-| `RcChecks.cs` 385–399 | Scope text in the class summary |
+| `RcChecks.cs` 390–398 | Scope text in the class summary |
 | `CodeProfiles.cs` 430 | RC06 definition: scope and registry version |
 | `Completeness.cs` 87–89 | RC06 and RC07 applicability text |
 | `FootingPipeline.cs` 174–183 | Pass the edge-reinforcement condition on as an open item |

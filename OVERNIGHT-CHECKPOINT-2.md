@@ -17,8 +17,8 @@ Build and tests are therefore run one project at a time (`-m:1 -nr:false -p:UseS
 | N1 AUD-R1-024, RC09 with undeclared split | DONE | `5c152ad` | 694 passed, 0 failed, 0 skipped |
 | N2 AUD-R1-022, RC10 and the joint moment | DONE | `8cda4f5` | 708 passed, 0 failed, 0 skipped |
 | N3 W12 design note, G_k from ETABS | DONE | `1b7ef75` | no code change |
-| N4 Gate 4 candidate v2 (inactive) | DONE | commit "R1-N4" | 727 passed, 0 failed, 0 skipped |
-| N5 Full regression and evidence | TODO | | |
+| N4 Gate 4 candidate v2 (inactive) | DONE | `90a7658` | 727 passed, 0 failed, 0 skipped |
+| N5 Full regression and evidence | DONE | commit "R1-N5" | 727 passed, 0 failed, 0 skipped |
 | N6 Morning report | TODO | | |
 
 ## Questions for the PM
