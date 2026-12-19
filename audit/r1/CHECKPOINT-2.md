@@ -23,3 +23,4 @@
 - 22:20Z: no new commits (045b7dd). Backlog: RC03 and RC11 in partial contact and hogging, 2400 sections, all agree; no new finding.
 - 23:20Z: no new commits (045b7dd). Backlog: section forces in two-axis partial contact, 600 footings, all agree; no new finding.
 - 00:20Z: no new commits (045b7dd). Backlog: bearing, sliding, overturning and uplift, 600 footings, all agree; AUD-R1-005 quantified for EQU (stays open); no new finding.
+- 01:20Z: no new commits (045b7dd). Backlog: cover, spacing, steel limits, starters, top bars, laps. New AUD-R1-028 (MEDIUM): laps ignore poor bond, false PASS possible.

@@ -558,3 +558,25 @@ Matrix item A9 (overturning, uplift) had only been read, and A6 to A8 rested on 
 - **Size:** against permanent 0.9 and surcharge 0, overturning U is up to 1.86 times higher, and crosses 1.0 in 5 of 288.
 - **Mitigation today:** both checks are Screening, so none of the 288 shows PASS.
 - **Required before these checks may PASS:** a guard or a visible warning when an EQU combination has γ_G > 1.0 on stabilising weight, or a surcharge factor above 0 on the stabilising side. The values 0.9 and 0 are the EN 1990 recommended ones; CES wording NOT CONFIRMED.
+
+## Addendum 13: cover, spacing, steel limits, starters, top bars and laps (045b7dd)
+
+Matrix items A22 and A23 had only been read. `probe-dt`: 600 random layouts. Evidence: `evidence/detailing-045b7dd.md`.
+
+- **Agree in every case:** RC02 cover 1000/1000, RC12 spacing 2000/2000, RC13 A_s,min 2000/2000 and A_s,max 1200/1200, top bar anchorage 800/800, starters 427/427 (173/173 too long for the depth are BLOCKED), laps in bottom bars with good bond 160/160.
+- **Disagree:** laps in top bars or in poor bond, see AUD-R1-028. The spacing agreement is with the 3h / 400 mm rule; AUD-R1-018 is unchanged.
+
+| ID | Sev. | Kind | Title | R1 blocking |
+|---|---|---|---|---|
+| AUD-R1-028 | MEDIUM | V | Lap length always uses good bond, also for top bars and for bottom bars declared in poor bond (false PASS) | **Yes**, if laps may be declared |
+
+### AUD-R1-028: lap length ignores poor bond (MEDIUM, verified)
+
+- **Affected requirement:** EN 1992-1-1 §8.7.3 and §8.4.2(2): l_0 is built on l_b,rqd, which uses η1 = 0.7 in poor bond. The project basis EV-03 §6 gives the same η1 and no exception for laps. EN text only, CES wording NOT CONFIRMED.
+- **Source:** `Detailing.cs:597` uses `b.FbdGood` for every lap. The diameter is the largest of all layers, top bars included, and `BottomBarsPoorBond` is not read. In the same method, top bar anchorage correctly uses η1 = 0.7 for h > 250 mm.
+- **Evidence:** the engine value equals "good bond everywhere" in 600/600 layouts. l_0 is too short in 369, by a factor of up to 1.43 (1/0.7).
+- **Consequence:** in 47 of 600 layouts RC12 reports PASS where U > 1: 18 with bottom bars declared in poor bond, 29 from top bars only. This is at check level with TEST-ONLY parameters, and only when laps are declared present.
+- **Pre-existing:** not caused by N1 to N6.
+- **Recommended correction:** compute l_0 per layer with the bond condition of that layer (bottom: `BottomBarsPoorBond`; top: poor for h > 250 mm) and report the governing layer. Until then, return NOT VERIFIED for laps when top bars are present or poor bond is declared.
+- **Existing test affected:** `B6_top_bars_starters_and_laps` expects 1205.6 mm (Ø20 bottom, good bond). With its Ø16 top bars in poor bond, l_0 = √2·(16/4)·434.78/1.785 = 1377.9 mm governs. That expected value will have to change, with a stated reason.
+- **Required acceptance test:** the layout of that test gives l_0 = 1377.9 mm for the top bars and 1205.6 mm for the bottom bars; with `BottomBarsPoorBond` the bottom value is 1722.3 mm.

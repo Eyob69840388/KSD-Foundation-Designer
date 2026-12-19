@@ -40,9 +40,9 @@
 | A18 | Loaded-face punching (v_Ed,0 ≤ v_Rd,max) | CES 149 §6.4.5(3) | **IV** | Probe A4-RC07 |
 | A19 | F02 punching (no wall-end concentration declared) | B11 | IR (NotVerified until declared) | Probe A5-P |
 | A20 | §9.8.2.2 bar anchorage (F_s = R z_e/z_i) | CES 149 §9.8.2.2 | **IV** | Probe A3-RC12 |
-| A21 | Anchorage and bond (f_bd, l_bd) | CES 149 §8.4 | **IV** | Oracle f_bd 2.55; probe |
-| A22 | Cover (c_min, Δc_dev) | CES 149 §4.4.1 | IR | `Detailing.Cover` |
-| A23 | Spacing (bar clear spacing and maximum spacing) | CES 149 §8.2, §9.3 | IR | `Detailing.Spacing` |
+| A21 | Anchorage and bond (f_bd, l_bd) | CES 149 §8.4 | **IV**; laps **DEF** | Register addendum 13; AUD-R1-028 |
+| A22 | Cover (c_min, Δc_dev) | CES 149 §4.4.1 | **IV** | Register addendum 13 |
+| A23 | Spacing (bar clear spacing and maximum spacing) | CES 149 §8.2, §9.3 | **IV** (3h / 400 mm rule) | Register addendum 13; AUD-R1-018 |
 | A24 | A_s,min / A_s,max | CES 149 §9.2.1.1 | **IV** (formula f_ctm); PO (basis) | Probe D3; AUD-R1-007 |
 | A25 | Crack control (§7.3.4 direct calculation) | CES 149 §7.3 | **IV** (values); PO (combination) | Probe A3-RC11; AUD-R1-011 |
 | A26 | Local bearing under the column (RC10) | CES 149 §6.7 | **IV** (F_Rdu); permanently Screening | Probe A3-RC10 |
