@@ -108,12 +108,13 @@ namespace Ksd.Core.Tests
             Assert.True(r.OptimalityEstablished);
             var b = r.Best!;
             Assert.Equal(CandidateClass.PreliminaryScreening, b.Class);
-            // EV-02B: A ≥ (1500 − 18·(1.5 − h)·0.25)/(250 − 25h − 18(1.5 − h)) (column 0.5×0.5 deducted from backfill) → 2700 mm
-            double side = B8.Up100(Math.Sqrt(B8.RequiredArea(1500, 250, b.ThicknessMm / 1000, 0.25)) * 1000);
-            Assert.Equal(2700, side);
+            // EV-02B: A ≥ (1500 − 18·(1.5 − h)·0.25)/(250 − 25h − 18(1.5 − h)) (column 0.5×0.5 deducted from backfill)
+            // R1-T8 (P5): the peak pressure is multiplied by 1.07, so 250 becomes 250/1.07 = 233.64 kPa → 2713 → 2800 mm (2700 before)
+            double side = B8.Up100(Math.Sqrt(B8.RequiredArea(1500, 250 / 1.07, b.ThicknessMm / 1000, 0.25)) * 1000);
+            Assert.Equal(2800, side);
             Assert.Equal(side, b.LMm); Assert.Equal(side, b.BMm);
-            Assert.Equal((2700.0, 2700.0), r.InitialPlanFromBearing);   // h = 300: A ≥ 6.790 m² → 2606 → 2700
-            var smaller = B8.At(m, p, 2600, 2600, b.ThicknessMm, b.Layout.Bottom.BarsX, b.Layout.Bottom.BarsY);
+            Assert.Equal((2800.0, 2800.0), r.InitialPlanFromBearing);   // h = 300: A ≥ 7.312 m² → 2704 → 2800
+            var smaller = B8.At(m, p, 2700, 2700, b.ThicknessMm, b.Layout.Bottom.BarsX, b.Layout.Bottom.BarsY);
             Assert.Contains(GeotechnicalChecks.BearingSls, B8.FailedChecks(smaller));
             Assert.Contains(r.Messages, x => x.Contains("preliminary", StringComparison.OrdinalIgnoreCase));
             Assert.True(b.MaxUtilization > 0.9 && b.MaxUtilization <= 1.0);        // unrounded utilization retained
@@ -138,7 +139,7 @@ namespace Ksd.Core.Tests
             var b = r.Best!;
             Assert.Equal(3000, b.LMm);
             // EV-02B: B ≥ (600 − 18(1.5 − h)·0.75)/(3.0·(250 − 25h − 18(1.5 − h))) (wall 3.0×0.25 deducted from backfill)
-            double req = B8.RequiredArea(600, 250, b.ThicknessMm / 1000, 3.0 * 0.25) / 3.0 * 1000;
+            double req = B8.RequiredArea(600, 250 / 1.07, b.ThicknessMm / 1000, 3.0 * 0.25) / 3.0 * 1000;
             Assert.Equal(B8.Up100(req), b.BMm);
             Assert.Contains(GeotechnicalChecks.BearingSls, B8.FailedChecks(B8.At(w, p, 3000, b.BMm - 100, b.ThicknessMm, b.Layout.Bottom.BarsX, b.Layout.Bottom.BarsY)));
             Assert.Equal(CheckStatus.NotApplicable, b.Result!.Summary.Rows.Single(x => x.CheckId == ConcentricPunching.CheckId).Status);
@@ -238,8 +239,8 @@ namespace Ksd.Core.Tests
         {
             var m = B8.F01("F1", 0.5, 1500, ("ULS", 2100));
             var p = new SizingPreferences();
-            Assert.Equal(CandidateClass.PreliminaryScreening, B8.At(m, p, 2700, 2700, 600, T16_100, T16_100).Class);   // EV-04 C: 500 now fails RC04
-            var thick = B8.At(m, p, 2700, 2700, 700, T16_100, T16_100);
+            Assert.Equal(CandidateClass.PreliminaryScreening, B8.At(m, p, 2800, 2800, 600, T16_100, T16_100).Class);   // EV-04 C: 500 now fails RC04; 2800 since R1-T8 (2700 fails GT01 with p × 1.07)
+            var thick = B8.At(m, p, 2800, 2800, 700, T16_100, T16_100);
             Assert.Equal(CandidateClass.PreliminaryScreening, thick.Class);   // R1-T2 (P1): the 2d perimeter reaches the free edge; was BLOCKED, now evaluated
             // a thicker slab needs more minimum reinforcement: the same T12@150 bars pass RC13 at 500 mm and fail at 800 mm
             CheckStatus Min(double h) => B8.At(m, p, 2700, 2700, h, new BarLayer(12, 150), new BarLayer(12, 150)).Summary!.Rows.Single(x => x.CheckId == Detailing.LimitsCheckId).ComputedStatus;
@@ -279,10 +280,10 @@ namespace Ksd.Core.Tests
             var warm = FootingSizer.Size(m, new SizingPreferences { MaxEvaluations = 500 });
             Assert.Equal(SizingOutcome.PreliminaryOptimum, warm.Outcome);
             Assert.False(warm.OptimalityEstablished);
-            // EV-04C-I01 Method B (default) restores h500 X16/Y16; Method A (EV-04 C) gives h550 X14/Y14
-            Assert.Equal("L2700-B2700-h500-X16@100-Y16@100", warm.Best!.Id);
+            // plan 2800 since R1-T8 (2700 before): peak pressure × 1.07. EV-04C-I01 Method B (default) restores h500 X16/Y16; Method A (EV-04 C) gives h550 X14/Y14
+            Assert.Equal("L2800-B2800-h500-X16@100-Y16@100", warm.Best!.Id);
             var warmA = FootingSizer.Size(B8.FullYield(B8.F01("F1", 0.5, 1500, ("ULS", 2100))), new SizingPreferences { MaxEvaluations = 500 });
-            Assert.Equal("L2700-B2700-h550-X14@100-Y14@100", warmA.Best!.Id);
+            Assert.Equal("L2800-B2800-h550-X14@100-Y14@100", warmA.Best!.Id);
             Assert.Contains(warm.Messages, x => x.Contains("optimality not established"));
         }
 

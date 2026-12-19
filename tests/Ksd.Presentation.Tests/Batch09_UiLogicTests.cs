@@ -127,7 +127,7 @@ namespace Ksd.Presentation.Tests
                 {
                     vm2.Open(path);
                     var rec = vm2.Workspace.Document.Get("F1");
-                    Assert.Equal(2700, rec.Design!.LMm);
+                    Assert.Equal(2800, rec.Design!.LMm);                      // 2700 before R1-T8 (peak pressure × 1.07)
                     Assert.False(vm2.Workspace.IsStale(rec));
                     Assert.NotNull(rec.Design.RevisionId);
                     // re-derived by the engine on reopen, identical (unrounded) to the original session
@@ -364,8 +364,8 @@ namespace Ksd.Presentation.Tests
             var vm = new SizingViewModel(ws);
             await vm.RunAsync(new[] { "F1" }, CancellationToken.None);
             var rec = ws.Document.Get("F1");
-            // independent: A ≥ 1500/(250 − 25h − 18(1.5 − h)) → 2700 mm square (Batch 08 benchmark)
-            Assert.Equal(2700, rec.Design!.LMm); Assert.Equal(2700, rec.Design.BMm);
+            // independent: A ≥ 1500/(250 − 25h − 18(1.5 − h)) → 2700 mm square (Batch 08 benchmark); with 250/1.07 (R1-T8) → 2800 mm
+            Assert.Equal(2800, rec.Design!.LMm); Assert.Equal(2800, rec.Design.BMm);
             Assert.Equal(SizingOutcome.PreliminaryOptimum, rec.Design.Outcome);
             var row = vm.Rows.Single();
             Assert.Equal(DisplayStatus.PreliminaryScreening, row.Status.Status);
@@ -395,7 +395,7 @@ namespace Ksd.Presentation.Tests
             Assert.All(seen, s => Assert.NotEqual(caller, s.Thread));
             Assert.Equal(1.0, vm.Progress);
             Assert.All(ws.Document.Foundations, f => Assert.True(f.Design!.LMm > 0));
-            Assert.Equal(new[] { 2700.0, 2400, 2900 }, ws.Document.Foundations.Select(f => f.Design!.LMm));
+            Assert.Equal(new[] { 2800.0, 2500, 3000 }, ws.Document.Foundations.Select(f => f.Design!.LMm));
         }
 
         [Fact]

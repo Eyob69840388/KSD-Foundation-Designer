@@ -83,7 +83,8 @@ namespace Ksd.Core.Tests
         public void Concentric_candidate_equals_RC06()
         {
             var (c, rc06) = D1(2100, 0, 0);
-            Assert.Equal(CheckStatus.Pass, rc06.Result.Status);
+            Assert.Equal(CheckStatus.NotVerified, rc06.Result.Status);       // U unchanged; overhang/h = 2.17 > 2.0 (R1-T8, P5; PASS before)
+            Assert.Contains("FEM required", rc06.Result.Reason);
             Assert.Equal(1.0, c.Beta, 12);
             Assert.Equal(rc06.Result.Utilization!.Value.Value, c.U, 9);
         }

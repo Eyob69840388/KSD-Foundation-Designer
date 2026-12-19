@@ -137,8 +137,10 @@ namespace Ksd.Engineering.Geotechnical
         public const string Overturning = "AC01-EQU-OVERTURNING";
         public const string Uplift = "AC01-UPL-UPLIFT";
 
-        public static GeotechnicalResult Evaluate(IEnumerable<GeotechnicalCase> cases, GeotechnicalInput input)
+        /// <param name="peakPressureFactor">Factor on the maximum contact pressure p'_max in the allowable-pressure checks (R1-T8: the footing pipeline passes 1.07).</param>
+        public static GeotechnicalResult Evaluate(IEnumerable<GeotechnicalCase> cases, GeotechnicalInput input, double peakPressureFactor = 1.0)
         {
+            if (!(peakPressureFactor >= 1) || double.IsInfinity(peakPressureFactor)) throw new ArgumentOutOfRangeException(nameof(peakPressureFactor));
             if (cases == null) throw new ArgumentNullException(nameof(cases));
             if (input == null) throw new ArgumentNullException(nameof(input));
             var list = cases.ToList();
@@ -152,8 +154,8 @@ namespace Ksd.Engineering.Geotechnical
                 var r = recs.ToList();
                 if (r.Count > 0) sets.Add(new CalculationSet(r));
             }
-            Add(BearingSls, list.Where(c => c.Situation == DesignSituation.SLS).SelectMany(c => Guard(BearingSls, c, () => new[] { Allowable(c, input, BearingSls) })));
-            Add(BearingSeismic, list.Where(c => c.Situation == DesignSituation.Seismic).SelectMany(c => Guard(BearingSeismic, c, () => new[] { Allowable(c, input, BearingSeismic) })));
+            Add(BearingSls, list.Where(c => c.Situation == DesignSituation.SLS).SelectMany(c => Guard(BearingSls, c, () => new[] { Allowable(c, input, BearingSls, peakPressureFactor) })));
+            Add(BearingSeismic, list.Where(c => c.Situation == DesignSituation.Seismic).SelectMany(c => Guard(BearingSeismic, c, () => new[] { Allowable(c, input, BearingSeismic, peakPressureFactor) })));
             Add(BearingUls, list.Where(c => c.Situation == DesignSituation.ULS).SelectMany(c => Guard(BearingUls, c, () => new[] { UlsBearing(c, input) })));
             Add(Sliding, list.Where(c => c.Situation == DesignSituation.ULS || c.Situation == DesignSituation.Seismic).SelectMany(c => Guard(Sliding, c, () => new[] { SlidingCheck(c, input) })));
             Add(Overturning, list.Where(c => c.Situation == DesignSituation.EQU || c.Situation == DesignSituation.Seismic).SelectMany(c => Guard(Overturning, c, () => OverturningCheck(c).ToList())));
@@ -222,7 +224,7 @@ namespace Ksd.Engineering.Geotechnical
         }
 
         // ---------------------------------------------------------------- ALG-C11 / ALG-C10 allowable screen + contact
-        private static CalculationRecord Allowable(GeotechnicalCase c, GeotechnicalInput i, string id)
+        private static CalculationRecord Allowable(GeotechnicalCase c, GeotechnicalInput i, string id, double kp)
         {
             string loc = "maximum base pressure";
             var invalid = LoadsInvalid(c);
@@ -257,13 +259,15 @@ namespace Ksd.Engineering.Geotechnical
             }
             if (qa is double q0 && !(Fin(q0) && q0 > 0)) return BlockedRec(id, c, loc, "Allowable bearing pressure must be finite and positive.", t);
 
-            double pMax = k.MaxPressure.Kilopascal, u = l.BaseWaterPressure;
+            double pMax = kp * k.MaxPressure.Kilopascal, u = l.BaseWaterPressure;
+            string pk = kp == 1 ? "" : "k_p·";
+            if (kp != 1) t.Add(new TraceEntry("k_p", kp, "-", "factor on the peak contact pressure for the flexibility of the footing (bearing checks only)", "R1-T8; PO decision P5; W05"));
             double? demand = null;
             string? missing = null;
             if (i.AllowableBasis == AllowableBasis.Gross)
             {
                 demand = pMax + u;
-                t.Add(new TraceEntry("q_gross,max", pMax + u, "kPa", "p'_max + u", "E04 §3"));
+                t.Add(new TraceEntry("q_gross,max", pMax + u, "kPa", pk + "p'_max + u", "E04 §3"));
             }
             else
             {
@@ -281,13 +285,13 @@ namespace Ksd.Engineering.Geotechnical
                         double u0 = l.CharacteristicBaseWaterPressure;
                         demand = pMax + u - (r + u0);
                         t.Add(new TraceEntry("u0", u0, "kPa", "characteristic water pressure at founding level", "E04 §3"));
-                        t.Add(new TraceEntry("q_net,max", demand.Value, "kPa", "(p'_max + u) − (σ'v0 + u0)  [total-stress convention, owner-approved B3]", src));
+                        t.Add(new TraceEntry("q_net,max", demand.Value, "kPa", "(" + pk + "p'_max + u) − (σ'v0 + u0)  [total-stress convention, owner-approved B3]", src));
                     }
                     else
                     {
                         demand = pMax - r;
                         t.Add(new TraceEntry("q_net,max", demand.Value, "kPa",
-                            "p'_max − σ'v0" + (wet ? "  [effective-stress convention, owner-approved B3]" : "  [dry: conventions coincide]"), "E04 §3; ALG-C11; " + src));
+                            pk + "p'_max − σ'v0" + (wet ? "  [effective-stress convention, owner-approved B3]" : "  [dry: conventions coincide]"), "E04 §3; ALG-C11; " + src));
                     }
                 }
             }

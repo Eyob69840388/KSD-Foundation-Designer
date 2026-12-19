@@ -1,9 +1,13 @@
 # W05: Analytical method applicability (candidate criteria, gate 5)
 
-- **Status:** candidate only. **Gate 5 (analytical domain calibration) stays open.**
+- **Status:** AC-1 is **active** since R1-T8 (PO decision P5, 2026-12-19): `AnalyticalDomain` in the same file. The text below describes the study behind it. The FEM calibration and holdout set were not done.
+  - overhang/h ≤ 2.0 (2.0 is inside): analytical method, peak contact pressure × 1.07 in the GT01 allowable-pressure checks. It is applied once and never to structural forces.
+  - Above 2.0: the checks that use the linear pressure are NOT VERIFIED with "FEM required". A computed FAIL stays FAIL, and a check blocked by an unresolved parameter stays BLOCKED.
+  - K_r (AC-2) is not evaluated. AC-3, E_c basis: the study used the gross (uncracked) E_c = 30 GPa, ν = 0.2. The report prints this.
+  - The study covers concentric loads on square footings only. Eccentric loads and partial contact use the same limit without a calibration.
 - **Date:** 2026-12-17.
 - **Branch:** `dev/r1-audit-corrections`.
-- **Implementation:** `src/Ksd.Engineering/AnalyticalApplicabilityCandidate.cs`. It is inactive: no CheckResult, not called by the pipeline, and the caller must supply the limits.
+- **Implementation:** `src/Ksd.Engineering/AnalyticalApplicabilityCandidate.cs`. The classifier takes the limits from the caller.
 - **Tests:** `tests/Ksd.Core.Tests/R1Audit_AnalyticalApplicabilityTests.cs`.
 - **Diagnostic evidence:** `evidence/r1-corrections/w05/winkler_plate_study.py` and its `_output.txt`.
 

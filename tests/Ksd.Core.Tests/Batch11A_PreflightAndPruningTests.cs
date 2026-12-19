@@ -98,7 +98,7 @@ namespace Ksd.Core.Tests
             var r = FootingSizer.Size(m, Pref());
             Assert.Empty(r.BlockingDependencies);
             Assert.Equal(SizingOutcome.PreliminaryOptimum, r.Outcome);
-            Assert.Equal(2700, r.Best!.LMm);
+            Assert.Equal(2800, r.Best!.LMm);      // 2700 before R1-T8 (peak pressure × 1.07)
         }
 
         /// <summary>Soundness of the preflight rule: each reported dependency check is gate-BLOCKED for every sampled candidate of the domain.</summary>

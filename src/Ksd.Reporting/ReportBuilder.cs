@@ -421,6 +421,8 @@ namespace Ksd.Reporting
                 t.Row((l.ContactFraction ?? 1) < 1 ? Tone.Caution : Tone.Normal, l.CombinationId, l.ContactStatus ?? "(none)", l.ContactFraction.HasValue ? F(l.ContactFraction.Value, "0.0000") : "",
                     l.MaxPressureKPa.HasValue ? F(l.MaxPressureKPa.Value, "0.00") : "", l.MinPressureKPa.HasValue ? F(l.MinPressureKPa.Value, "0.00") : "", F(l.GrossMaxKPa, "0.00"), F(l.GrossAverageKPa, "0.00"), l.NetMaxKPa.HasValue ? F(l.NetMaxKPa.Value, "0.00") : "");
             s.Add(t);
+            if (r.OverhangRatio.HasValue)
+                s.Add(new KeyValueBlock().Add("Analytical domain (gate 5)", $"overhang/h = {F(r.OverhangRatio.Value, "0.###")}: {r.DomainNote}"));
             foreach (var id in new[] { "GT01-BEARING-SLS", "GT01-BEARING-ULS" })
             {
                 var row = r.Rows.FirstOrDefault(x => x.CheckId == id);

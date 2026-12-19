@@ -33,7 +33,7 @@ namespace Ksd.Presentation.Tests
                 Assert.Equal(b, vm.Repository!.Path);
                 Assert.Equal(shaA, Sha(a));                                                       // original untouched
                 Assert.Contains(vm.Repository.History(), h => h.RevisionId == revA);              // history carried into the copy
-                Assert.Equal(2700, vm.Repository.GetRevisionRecord(revA)!.LMm);                   // old revision record immutable
+                Assert.Equal(2800, vm.Repository.GetRevisionRecord(revA)!.LMm);                   // old revision record immutable
                 Assert.Null(vm.SaveAs(b));                                                        // existing file never overwritten
                 Assert.Contains(ui.Messages, m => m.StartsWith("Save As failed", StringComparison.Ordinal));
             }

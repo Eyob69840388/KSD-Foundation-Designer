@@ -79,7 +79,7 @@ namespace Ksd.Core.Tests
         private static CalculationRecord Rc06(PointAction uls) => R1AuditFixture.Uls(R1AuditFixture.Model(uls).Design(), ConcentricPunching.CheckId);
 
         [Theory]
-        [InlineData(2100, 75, -45, 0.8501, CheckStatus.Pass)]     // base moment −45 + 0.6·75 = 0
+        [InlineData(2100, 75, -45, 0.8501, CheckStatus.NotVerified)]   // base moment −45 + 0.6·75 = 0; PASS until R1-T8 (overhang/h 2.17 > 2.0: FEM required)
         [InlineData(2500, 150, -90, 1.0346, CheckStatus.Fail)]    // engine before CI-1: PASS 0.9796
         [InlineData(2550, 150, -90, 1.0542, CheckStatus.Fail)]    // engine before CI-1: PASS 0.9993
         public void Column_moment_cancelled_at_the_base_is_evaluated_as_eccentric(double n, double h, double mTop, double oracle, CheckStatus status)

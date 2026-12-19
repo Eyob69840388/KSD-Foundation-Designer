@@ -75,7 +75,7 @@ namespace Ksd.Core.Tests
         public void Row_8_8_regenerated_after_backfill_correction_preserves_the_computed_RC04_failure()
         {
             var r = Row88().Design();
-            Rel(0.9503146666666666, r[GeotechnicalChecks.BearingSls]!.Governing.Result.Utilization!.Value.Value);   // 8.8 corrected GT01-SLS U
+            Rel(0.9503146666666666 * 1.07, r[GeotechnicalChecks.BearingSls]!.Governing.Result.Utilization!.Value.Value);   // 8.8 corrected GT01-SLS U × 1.07 = 1.0168 (R1-T8, P5; 0.9503 before)
             Rel(0.7415819097730736, r[GeotechnicalChecks.BearingUls]!.Governing.Result.Utilization!.Value.Value);   // 8.8 corrected GT01-ULS U
             var rc04 = r[OneWayShear.CheckId]!.Governing;
             Rel(1.0202541182879972, rc04.Result.Utilization!.Value.Value);                                           // 8.8 corrected RC04 U

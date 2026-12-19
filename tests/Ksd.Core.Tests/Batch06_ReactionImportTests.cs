@@ -234,7 +234,7 @@ namespace Ksd.Core.Tests
             var r = FootingPipeline.Evaluate(Design(imp));
             Assert.Equal(new[] { "ULS1" }, r[Flexure.CheckId]!.Details.Select(d => d.LoadCaseId).Distinct().ToArray());
             Assert.Equal("SLS1", r[GeotechnicalChecks.BearingSls]!.Governing.LoadCaseId);
-            B5.Near(2095.0 / 9, r[GeotechnicalChecks.BearingSls]!.Governing.Value("q_gross,max"), 1e-6);   // C04: 1960/9 + 25 × 0.6
+            B5.Near(1.07 * 2095.0 / 9, r[GeotechnicalChecks.BearingSls]!.Governing.Value("q_gross,max"), 1e-6);   // C04: 1960/9 + 25 × 0.6, peak × 1.07 (R1-T8)
             Assert.NotEqual(CheckStatus.Pass, r.Completeness.Verdict);
         }
 

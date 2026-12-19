@@ -12,8 +12,8 @@
 | T4 Manual G_k | DONE | `096f1ac` | 764 with T5 |
 | T5 P3 RC10 | DONE | `6849395` | 764 |
 | T6 P4 laps | DONE | `fab4c59` | 766 with T7 |
-| T7 RC12 bar count | DONE | "R1-T7" | 766 |
-| T8 P5 classifier | TODO | | |
+| T7 RC12 bar count | DONE | `7615bc7` | 766 |
+| T8 P5 classifier | DONE | "R1-T8" | 773 |
 | T9 P6 Method B | TODO | | |
 | T10 P7/P8 | TODO | | |
 | T11 Regression and evidence | TODO | | |
@@ -39,6 +39,12 @@
 | same, text "PROVISIONAL" in the method | present | removed; the method is approved, P01/P03 stay provisional | T5 (P3) |
 | `tools/r1-delta-probe`, row A3-RC10 | 2720 kN | 6800 kN | T5 (P3) |
 | `B7.B6_top_bars_starters_and_laps` | l_0 1205.6 mm (Ø20 bottom, good bond) | 1377.9 mm (Ø16 top, poor bond) governs; bottom stays 1205.6, 1722.3 in poor bond | T6 (P4, AUD-R1-028) |
+| `EV04.Row_8_8…` GT01-SLS | U 0.9503 | 1.0168 (× 1.07), so FAIL | T8 (P5, peak pressure × 1.07) |
+| `B6.Stub_extraction…` q_gross,max | 232.78 kPa | 249.07 kPa | T8 (× 1.07) |
+| `B8` F01 square, budget; `B11A` test profile; `B9` (2), `B10` persistence | plan 2700 mm (also 2400 and 2900) | 2800 mm (2500 and 3000), by hand from 250/1.07 = 233.64 kPa | T8 (× 1.07) |
+| `B8` F02 width | from 250 kPa (900 mm) | from 250/1.07 kPa (1000 mm) | T8 (× 1.07) |
+| `B8.Larger_thickness…` sample plan | 2700 mm | 2800 mm, because 2700 fails GT01 now | T8 (× 1.07) |
+| `R1Audit_PunchingScopeTests` −45 case; `…CandidateTests.Concentric…` | RC06 PASS | NOT VERIFIED "FEM required", same U (overhang/h 2.17) | T8 (P5) |
 
 ## Readings to confirm
 
@@ -47,3 +53,6 @@
 3. T3: without G_k and without a moment, a computed U > 1 from cohesion alone stays FAIL. Only the former PASS becomes NOT VERIFIED.
 4. T4: KSD cannot check G_k or γ_G against the model, so that finding is always shown. A new import of a footing does not carry the declared G_k over. Designs saved before this build show STALE, because the input hash now includes G_k.
 5. T5: A_c1 uses one scale k for both directions ("similar" area), concentric with the line of action, so a wall over the full footing length gets no enhancement. RC10 stays a screening check (never PASS): P01/P03 are provisional, and the transverse tension of §6.7(4) is an open item.
+6. T8: the 1.07 is applied to the checks that use the peak pressure (GT01 SLS and seismic). GT01 ULS compares V_d with q_Rd·A' and has no peak pressure, so it is not factored.
+7. T8: outside the domain a computed FAIL stays FAIL, and a check blocked by an unresolved parameter stays BLOCKED. RC07, RC09, RC10 and sliding do not use the linear pressure and are not flagged.
+8. T8: automatic sizing may still choose a footing outside the domain, because NOT VERIFIED candidates are allowed. The note "FEM required" then appears. Should sizing prefer footings with overhang/h ≤ 2.0?

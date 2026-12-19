@@ -60,6 +60,8 @@ namespace Ksd.Engineering.Pipeline
         public IReadOnlyList<LoadAccountingResult> Loads { get; internal set; } = Array.Empty<LoadAccountingResult>();
         /// <summary>Layout with the actual finite bar arrangement (equivalent spacing W/n); null when bars do not fit.</summary>
         public ReinforcementLayout? ActualLayout { get; internal set; }
+        /// <summary>Gate 5 classification of the geometry (R1-T8): overhang/h against the limit of the rigid-footing method.</summary>
+        public AnalyticalApplicabilityCandidate.Result Domain { get; internal set; } = null!;
         /// <summary>One calculation set per check ID, each holding every evaluated combination/location.</summary>
         public IReadOnlyList<CalculationSet> Sets { get; internal set; } = Array.Empty<CalculationSet>();
         /// <summary>Completeness against the proposed (unapproved) candidate set for the foundation type, before storage.</summary>
@@ -132,7 +134,7 @@ namespace Ksd.Engineering.Pipeline
             var sets = new List<CalculationSet>();
 
             // geotechnical and stability
-            var geo = GeotechnicalChecks.Evaluate(loads.Select((l, i) => new GeotechnicalCase(l, situations[i])), input.Geotechnical ?? new GeotechnicalInput());
+            var geo = GeotechnicalChecks.Evaluate(loads.Select((l, i) => new GeotechnicalCase(l, situations[i])), input.Geotechnical ?? new GeotechnicalInput(), AnalyticalDomain.PeakPressureFactor);
             sets.AddRange(geo.Sets);
             foreach (var (id, need) in new[] {
                 (GeotechnicalChecks.BearingSls, "an SLS combination"), (GeotechnicalChecks.BearingUls, "a ULS combination"),
@@ -230,12 +232,16 @@ namespace Ksd.Engineering.Pipeline
                 else sets.Add(new CalculationSet(grp));
             }
 
+            // gate 5 (R1-T8): outside overhang/h ≤ 2.0 the pressure-based checks get an open item (FEM required)
+            var domain = AnalyticalDomain.Classify(g0.L.Metre, g0.B.Metre, g0.Thickness.Metre, col);
+            sets = sets.Select(s => new CalculationSet(s.Details.Select(r => AnalyticalDomain.Apply(domain, r, p)))).ToList();
+
             var gated = sets.Select(s => new KeyValuePair<string, CheckStatus>(s.CheckId,
                 ProfileGate.Apply(CheckDefinitionRegistry.Controlled, s.Governing.Result, p).Status));
             var completeness = CheckCompleteness.Evaluate("(unsaved)", input.Type, input.FootingRef, gated, CandidateCheckSets.For(input.Type));
             return new FootingDesignResult
             {
-                FootingRef = input.FootingRef, Type = input.Type, Loads = loads, ActualLayout = actual, Sets = sets,
+                FootingRef = input.FootingRef, Type = input.Type, Loads = loads, ActualLayout = actual, Sets = sets, Domain = domain,
                 Completeness = completeness,
                 Summary = FootingDesignSummary.Build(input.FootingRef, input.Type, sets, p, completeness, input.ImportComplete),
             };

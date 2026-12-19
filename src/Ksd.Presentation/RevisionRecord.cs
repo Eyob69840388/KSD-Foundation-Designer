@@ -61,6 +61,10 @@ namespace Ksd.Presentation.Model
         public bool ImportComplete { get; set; }
         public List<string> ImportFindings { get; set; } = new List<string>();
 
+        /// <summary>Gate 5 (R1-T8): overhang/h and the note printed in the report; null for revisions saved before.</summary>
+        public double? OverhangRatio { get; set; }
+        public string? DomainNote { get; set; }
+
         // quantities (ALG-C36, engine functions)
         public double ConcreteM3 { get; set; }
         public double SteelKg { get; set; }
@@ -92,6 +96,10 @@ namespace Ksd.Presentation.Model
                 EvaluationBudget = doc.Sizing.MaxEvaluations, DesignMessages = d.Messages.ToList(), GroupId = d.GroupId, ImportComplete = rec.ImportComplete,
                 ImportFindings = rec.ImportFindings.ToList(), ConcreteM3 = Quantities.ConcreteM3(d.LMm, d.BMm, d.ThicknessMm), SteelKg = Quantities.SteelKg(lay, L, B),
                 Verdict = result.Summary.Verdict, FinalPass = result.Summary.FinalPass, AnyUnderlyingFailure = result.Summary.AnyUnderlyingFailure,
+                OverhangRatio = result.Domain.OverhangRatio,
+                DomainNote = (result.Domain.Verdict == AnalyticalApplicabilityCandidate.Verdict.WithinCandidateDomain
+                    ? $"inside the domain of the rigid-footing method (limit {AnalyticalDomain.MaxOverhangToDepth:0.0}); peak contact pressure × {AnalyticalDomain.PeakPressureFactor} in the allowable-pressure checks"
+                    : AnalyticalDomain.OpenItem(result.Domain)) + ". " + AnalyticalDomain.EcBasis,
                 SummaryReasons = result.Summary.Reasons.ToList(), RegistryVersion = result.Summary.RegistryVersion, ApplicabilityVersion = result.Summary.ApplicabilityVersion,
             };
             for (int i = 0; i < result.Loads.Count; i++)
