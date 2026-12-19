@@ -487,3 +487,13 @@ Evidence: `evidence/trial/t5-rc10-6849395.md`, `t3-t5-walls-6849395.md`.
 ### T7: declared bar count in RC12 (7615bc7)
 
 - **RC12 2384/2384 sections agree** with the actual bars, and Method B 2384/2384 (2379 before). The example gives 36 bars, 4072 mm². **AUD-R1-027 is closed.**
+
+### T8: gate 5 (2a6ca49)
+
+- **Peak factor 1.07:** GT01 allowable pressure 600/600 agree with the factor applied once. GT01-ULS uses the effective area, has no peak pressure and is unchanged (600/600). Structural checks use the unfactored pressure.
+- **Limit:** 600 random footings, 446 of them above overhang/h 2.0. Above the limit no pressure-based check gives PASS: all 5385 with U ≤ 1 are NOT VERIFIED with "FEM required", and a computed FAIL stays FAIL. At or below the limit no record has the note. 2.0 exactly is inside. K_r is left out and the E_c basis is printed.
+- **Effect on the reference footing (3 × 3 × 0.6 m, row 8.8):** GT01-SLS is now 1.0168 (0.9503 before), so it FAILS, and overhang/h = 2.17 is outside the limit. Both follow directly from decision P5.
+- Changed expected values (plans 2700 to 2800 mm, 1.07 factors, two PASS to NOT VERIFIED) follow from the decision, with reasons stated.
+- **AUD-R1-030 (observation):** automatic sizing does not prefer footings inside the limit.
+
+Evidence: `evidence/trial/t8-gate5-2a6ca49.md`; `probe-dr09g`.

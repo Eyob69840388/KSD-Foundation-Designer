@@ -607,6 +607,7 @@ Follows addendum 14, with six restrictions of 40 cases each: none, square, equal
 | ID | Sev. | Kind | Title | R1 blocking |
 |---|---|---|---|---|
 | AUD-R1-029 | LOW | V | Punching, one-edge shape with moments about both axes: k for the parallel moment uses the ordinary c1/c2 ratio instead of c1/(2c2) | **CLOSED at 10c1af4** (DR-09) |
+| AUD-R1-030 | OBSERVATION | V | Automatic sizing can propose a footing outside overhang/h ≤ 2.0, for which FEM is required, although a thicker one inside may exist | PO decision |
 
 ### AUD-R1-029: k for the parallel moment at an edge (LOW, verified)
 
@@ -614,3 +615,9 @@ Follows addendum 14, with six restrictions of 40 cases each: none, square, equal
 - **Evidence (3b57ca8):** with that ratio the engine's U is low by up to 2 % in 39 of 760 moment cases, and high in others. Example S32 (M_x 11.5, M_y −38.2): 0.3473 against 0.3420.
 - **Recommended correction:** use the larger k of the two ratios for that term.
 - **Required acceptance test:** S32 gives at least 0.3473; no case falls below its present value; rows 3.3/8.8 and concentric cases unchanged.
+
+### AUD-R1-030: sizing does not prefer the analytical domain (OBSERVATION, verified)
+
+- **Evidence (2a6ca49):** the sizing benchmark returns 2800 × 2800 × 500 mm for a 500 mm column. Its overhang/h is 2.3, so the result needs FEM.
+- **Cause:** outside the limit the checks are NOT VERIFIED, which sizing treats like every other preliminary result. Decision P5 does not say otherwise, so this is not a defect against the decision.
+- **Recommendation for the owner:** let sizing require overhang/h ≤ 2.0 by default, with a switch to allow thinner footings. Until then, set the minimum thickness to at least half of the longest overhang.
