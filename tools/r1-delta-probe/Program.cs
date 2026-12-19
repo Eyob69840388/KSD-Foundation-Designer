@@ -196,7 +196,7 @@ static class P
             Row("A3-RC11-wk", "RC11 X+ w_k (mm) SLS1", wk, cr.Value("w_k"), 1e-9);
         }
         // RC10, RC09
-        Row("A3-RC10", "RC10 F_Rdu = A_c0 f_cd (kN)", 0.16 * fcd * 1000, Rec(r88, Detailing.LocalBearingCheckId, "ULS1", "").Value("F_Rdu"), 1e-9, "EV-04 2720");
+        Row("A3-RC10", "RC10 F_Rdu = A_c0 f_cd k, k = 1 + h/c = 2.5 (kN)", 0.16 * fcd * 1000 * 2.5, Rec(r88, Detailing.LocalBearingCheckId, "ULS1", "").Value("F_Rdu"), 1e-9, "EV-04 2720 without k; R1-T5");
         {
             double vEdi = 75e3 / 0.16e6, sn = Math.Min(2100e3 / 0.16e6, 0.6 * fcd), v0 = 0.40 * O.Mat.Fctd(2.0) + 0.7 * sn, vmax = 0.5 * 0.6 * (1 - 30.0 / 250) * fcd;
             var rc09 = Rec(r88, RestrictedDomain.InterfaceShearCheckId, "ULS1", "");

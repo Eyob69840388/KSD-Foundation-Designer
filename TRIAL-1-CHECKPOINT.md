@@ -9,8 +9,8 @@
 | T2 P1 punching RC06/RC07 | DONE | `3b57ca8` | 742 |
 | T2a AUD-R1-029 (auditor): k of the moment parallel to the edge | DONE | `10c1af4` | 755 with T4 |
 | T3 P2 RC09 cohesion only | DONE | `fdbf186` | 744 |
-| T4 Manual G_k | DONE | "R1-T4" | 764 with T5 |
-| T5 P3 RC10 | TODO | | |
+| T4 Manual G_k | DONE | `096f1ac` | 764 with T5 |
+| T5 P3 RC10 | DONE | "R1-T5" | 764 |
 | T6 P4 laps | TODO | | |
 | T7 RC12 bar count | TODO | | |
 | T8 P5 classifier | TODO | | |
@@ -34,6 +34,10 @@
 | `B11A` eccentric sizing | RC06 BLOCKED, no optimum | evaluated, PRELIMINARY optimum with G_k declared | T2 (P1) |
 | `B10` report, sample F4 | RC06 BLOCKED, not drawn | evaluated and drawn; a partial-contact sample keeps the BLOCKED test | T2 (P1) |
 | `R1Audit_UndeclaredSplitTests`, the 9 actions without a moment | PASS | NOT VERIFIED, same U | T3 (P2, AUD-R1-024) |
+| `B5.C04_local_bearing…` | F_Rdu 6120 kN | 12240 kN (k 2.0) | T5 (P3, §6.7 enhancement) |
+| `R1Audit_LocalBearingMomentTests`, DR-04 part B and other U values | U from min(A_comp, A_eff) | the same U divided by k (2.5; 2.25 for 0.3 × 0.6 m). Row 8.8: 1.6629 FAIL → 0.6652 NOT VERIFIED. N 1000, M 120, G_k 700: 1.8015 → 0.7206 | T5 (P3) |
+| same, text "PROVISIONAL" in the method | present | removed; the method is approved, P01/P03 stay provisional | T5 (P3) |
+| `tools/r1-delta-probe`, row A3-RC10 | 2720 kN | 6800 kN | T5 (P3) |
 
 ## Readings to confirm
 
@@ -41,3 +45,4 @@
 2. T2: cut and straight lines that meet two opposite edges keep the linear sum, because the clause gives no u1* for them.
 3. T3: without G_k and without a moment, a computed U > 1 from cohesion alone stays FAIL. Only the former PASS becomes NOT VERIFIED.
 4. T4: KSD cannot check G_k or γ_G against the model, so that finding is always shown. A new import of a footing does not carry the declared G_k over. Designs saved before this build show STALE, because the input hash now includes G_k.
+5. T5: A_c1 uses one scale k for both directions ("similar" area), concentric with the line of action, so a wall over the full footing length gets no enhancement. RC10 stays a screening check (never PASS): P01/P03 are provisional, and the transverse tension of §6.7(4) is an open item.

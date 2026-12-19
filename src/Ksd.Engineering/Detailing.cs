@@ -697,10 +697,12 @@ namespace Ksd.Engineering.Concrete
 
         // ---------------------------------------------------------------- RC10 local bearing (ALG-C27)
         /// <summary>
-        /// F_Rdu = A·f_cd (no dispersion enhancement), f_cd = α_cc f_ck/γ_c (P01, P03); N = imported column compression.
+        /// F_Rdu = A·f_cd·√(A_c1/A_c0) ≤ 3·A·f_cd (Eq. 6.63; R1-T5, PO decision P3), f_cd = α_cc f_ck/γ_c (P01, P03); N = imported column compression.
         /// AUD-R1-022: A is the loaded area that is effective under N and the interface moments, from the same compression-only joint
-        /// solution as RC09. A = min(A_comp, A_eff), A_eff = (c_x − 2e_x)(c_y − 2e_y); PROVISIONAL basis pending PO confirmation.
-        /// No moment: A = A_c0, as before. Resultant on or outside the joint: BLOCKED. Where the permanent part is declared (AUD-R1-020),
+        /// solution as RC09. A = min(A_comp, A_eff), A_eff = (c_x − 2e_x)(c_y − 2e_y) (method approved by the PO, P3).
+        /// A_c1 (Fig. 6.29): similar to the loaded rectangle and concentric with the line of action, one scale k = √(A_c1/A_c0) for both
+        /// directions, k ≤ 3, k·b_1 − b_1 ≤ h, k·d_1 − d_1 ≤ h, and inside the footing plan. b_1 × d_1 is the effective rectangle.
+        /// No moment: A = A_c0. Resultant on or outside the joint: BLOCKED. Where the permanent part is declared (AUD-R1-020),
         /// the state under N_min with the same moments is also evaluated and the higher utilization is reported.
         /// </summary>
         public static CalculationRecord LocalBearing(LoadAccountingResult loads, ColumnFootprint col, Stress fck, CodeProfile profile)
@@ -711,7 +713,7 @@ namespace Ksd.Engineering.Concrete
             double fckv = fck.Megapascal, cx = col.Cx.Metre, cy = col.Cy.Metre, ac0 = cx * cy, N = loads.ColumnLoadKN;
             if (!(fckv > 0) || !Fin(fckv) || !(ac0 > 0) || !Fin(ac0)) return Blocked(LocalBearingCheckId, lc, loc, "f_ck and the loaded area must be finite and positive.");
             double fcd = p["P01"] * fckv / p["P03"];
-            const string src = "CES 149 §6.7; AUD-R1-022 (PROVISIONAL)";
+            const string src = "CES 149 §6.7; AUD-R1-022 (PO decision P3)";
             var t = new List<TraceEntry>
             {
                 new TraceEntry("N_comb", N, "kN", "imported column compression (structural vertical minus included design weights)", "FD-03 ETD-07"),
@@ -725,11 +727,14 @@ namespace Ksd.Engineering.Concrete
             bool moment = Pipeline.RestrictedDomain.HasMoment(ia), declared = Pipeline.RestrictedDomain.PermanentPartDeclared(loads);
             t.Add(new TraceEntry("M_x,int", ia.M.KNm.X, "kN·m", "moment at the support–footing joint (slab top), r × F from the imported action", src));
             t.Add(new TraceEntry("M_y,int", ia.M.KNm.Y, "kN·m", "moment at the support–footing joint (slab top)", src));
-            var open = new List<string> { "RC10 controlled definition and verification of P01/P03 (provisional)" };
-            double gN = N, gComp = ac0, gEff = ac0, gA = ac0; string state = "combination N";
+            var open = new List<string> { "RC10 controlled definition and verification of P01/P03 (provisional)",
+                "RC10 reinforcement for the transverse tension of the dispersed load (§6.7(4)): not verified in R1" };
+            // Fig. 6.29 for the loaded rectangle b1 × d1 centred at (x, y); L, B and h in m
+            double Scale(double b1, double d1, double x, double y) => Math.Max(1, new[] { 3, 1 + loads.Thickness.Metre / b1, 1 + loads.Thickness.Metre / d1,
+                (loads.L.Metre - 2 * Math.Abs(x)) / b1, (loads.B.Metre - 2 * Math.Abs(y)) / d1 }.Min());
+            double gN = N, gComp = ac0, gEff = ac0, gA = ac0, gB = cx, gD = cy, gK = Scale(cx, cy, col.X0.Metre, col.Y0.Metre); string state = "combination N";
             if (moment)
             {
-                open.Add("RC10 effective loaded area under the joint moment, min(A_comp, A_eff): PROVISIONAL, PO to confirm (AUD-R1-022)");
                 if (!declared) open.Add("permanent part of the column force with its source: the state under the minimum normal force is not evaluated (AUD-R1-020)");
                 double worst = -1;
                 foreach (var (n, name) in declared ? new[] { (N, "combination N"), (Pipeline.RestrictedDomain.MinimumNormalForce(loads), "minimum normal force N_min") } : new[] { (N, "combination N") })
@@ -742,15 +747,21 @@ namespace Ksd.Engineering.Concrete
                         return Blocked(LocalBearingCheckId, lc, loc, $"Joint tension: under the {name} ({n:R} kN) the resultant lies on or outside the support–footing joint " +
                             $"(e_x = {ex:R} m, e_y = {ey:R} m; {joint.Status}). Concrete compression alone cannot balance the moment; starter bars are not verified in R1 (AUD-R1-022).", t);
                     double aComp = full ? ac0 : Math.Min(ac0, joint.ContactArea.SquareMetre), a = Math.Min(aComp, aEff);
-                    if (n / a > worst) { worst = n / a; gN = n; gComp = aComp; gEff = aEff; gA = a; state = name; }
+                    // line of action from the column centre: x = +M_y/N, y = −M_x/N for compression N
+                    double b1 = cx - 2 * ex, d1 = cy - 2 * ey, k = Scale(b1, d1, col.X0.Metre + ia.M.KNm.Y / n, col.Y0.Metre - ia.M.KNm.X / n);
+                    if (n / (a * k) > worst) { worst = n / (a * k); gN = n; gComp = aComp; gEff = aEff; gA = a; gB = b1; gD = d1; gK = k; state = name; }
                 }
                 t.Add(new TraceEntry("A_comp", gComp, "m²", "compressed part of the joint (same compression-only solution as RC09)", src));
                 t.Add(new TraceEntry("A_eff", gEff, "m²", "(c_x − 2e_x)(c_y − 2e_y), e from the interface moments", src));
             }
-            double frdu = gA * fcd * 1000;
+            double frdu = gA * fcd * 1000 * gK;
+            t.Add(new TraceEntry("b_1", gB, "m", "loaded rectangle in x: c_x − 2e_x", src));
+            t.Add(new TraceEntry("d_1", gD, "m", "loaded rectangle in y: c_y − 2e_y", src));
+            t.Add(new TraceEntry("k_c", gK, "-", "√(A_c1/A_c0) = min(3, 1 + h/b_1, 1 + h/d_1, plan limit in x, plan limit in y)", "CES 149 §6.7(2), Fig. 6.29"));
+            t.Add(new TraceEntry("A_c1", gK * gK * gA, "m²", "k_c²·A_c0,eff: design distribution area, similar and concentric", "CES 149 §6.7(2), Fig. 6.29"));
             t.Add(new TraceEntry("N_Ed", gN, "kN", "governing state: " + state, "FD-03 ETD-07"));
-            t.Add(new TraceEntry("F_Rdu", frdu, "kN", moment ? "min(A_comp, A_eff)·f_cd (no √(A_c1/A_c0) enhancement); PROVISIONAL" : "A_c0·f_cd (no √(A_c1/A_c0) enhancement, conservative)",
-                moment ? "ALG-C27; " + src : "ALG-C27; CES 149 §6.7"));
+            t.Add(new TraceEntry("F_Rdu", frdu, "kN", moment ? "min(A_comp, A_eff)·f_cd·k_c ≤ 3·min(A_comp, A_eff)·f_cd" : "A_c0·f_cd·k_c ≤ 3·A_c0·f_cd",
+                moment ? "ALG-C27; Eq. 6.63; " + src : "ALG-C27; CES 149 §6.7 Eq. 6.63"));
             return new CalculationRecord(CheckResult.ScreeningWithOpenItems(LocalBearingCheckId, gN, frdu, open), lc, loc, t);
         }
 

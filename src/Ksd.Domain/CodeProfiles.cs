@@ -435,7 +435,7 @@ namespace Ksd.Domain.CodeProfiles
                 Meta("joint roughness category, interface area, crossing steel, normal stress", "column/wall–footing construction joint with shear transfer",
                     "v_Rdi = c·f_ctd + μσ_n + ρf_yd(μ sinα + cos α) ≤ 0.5νf_cd; v_Edi = H/A_i", "v_Edi ≤ v_Rdi", "B7 test-profile benchmark")),
             new CheckDefinition("RC10-LOCAL-BEARING", "CES 149 §6.7 (FD-05 RC10; ALG-C27)", new[] { "P01", "P03" }, B12,
-                Meta("loaded area, imported compression, interface moments", "column/wall bearing on footing", "F_Rdu = A f_cd (no enhancement); A = A_c0, or min(A_comp, A_eff) with a joint moment (AUD-R1-022, provisional)", "N_Ed ≤ F_Rdu", "C04 6120 kN")),
+                Meta("loaded area, imported compression, interface moments", "column/wall bearing on footing", "F_Rdu = A f_cd √(A_c1/A_c0) ≤ 3 A f_cd; A = A_c0, or min(A_comp, A_eff) with a joint moment (AUD-R1-022, PO decision P3)", "N_Ed ≤ F_Rdu", "C04 12240 kN")),
             new CheckDefinition("RC11-CRACK-WIDTH", "CES 149 §7.3.1–7.3.4 (FD-05 RC11; ALG-C29; B8)", new[] { "P20", "P21", "P35", "P36", "P37", "P38" }, B12,
                 Meta("exposure class, w_max, SLS combination, load duration, E_c,eff", "SLS combinations unless a documented not-required rule applies",
                     "w_k = s_r,max(ε_sm − ε_cm); h_c,ef, ρ_p,eff, k1–k4, k_t", "w_k ≤ w_max", "C04 σ_s 151.1 MPa; B7 hand calculation")),

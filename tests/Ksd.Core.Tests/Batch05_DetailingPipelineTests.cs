@@ -175,13 +175,13 @@ namespace Ksd.Core.Tests
         }
 
         [Fact]
-        public void C04_local_bearing_without_enhancement()
+        public void C04_local_bearing_with_the_Fig_6_29_enhancement()
         {
             var uls = FoundationLoadAccounting.Evaluate(B5.C04("ULS-1", 2700, 1.35));
             var r = Detailing.LocalBearing(uls, B3.Col(0.6), B5.C30, B3.Seed);
-            Assert.Equal(6120, r.Value("F_Rdu"), 9);                      // 0.36 m² × 17 MPa
+            Assert.Equal(6120 * 2, r.Value("F_Rdu"), 9);                  // 0.36 m² × 17 MPa × k, k = 1 + 0.6/0.6 (R1-T5, P3; 6120 before)
             Assert.Equal(CheckStatus.NotVerified, r.Result.Status);
-            B3.U(r.Result.Utilization!.Value.Value, Math.Round(2700.0 / 6120, 15));
+            B3.U(r.Result.Utilization!.Value.Value, Math.Round(2700.0 / 12240, 15));
             var up = FoundationLoadAccounting.Evaluate(B5.C04("ULS-T", -100, 1.0));
             Assert.Equal(CheckStatus.NotApplicable, Detailing.LocalBearing(up, B3.Col(0.6), B5.C30, B3.Seed).Result.Status);
         }

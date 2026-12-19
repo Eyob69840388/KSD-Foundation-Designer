@@ -395,7 +395,7 @@ namespace Ksd.Engineering.Optimization
         /// combinations and does not depend on the searched L, B, h or bottom bars; only their numerical values change. For these, a gate
         /// BLOCKED caused by unresolved required parameters on one candidate holds for every candidate (Pass and Fail are both gated to
         /// BLOCKED; a check that cannot compute without the parameter is BLOCKED itself):
-        /// GT01-ULS / GT02 (every ULS / seismic combination, engineer q_Rd and tan δ), RC10 (every compression combination, loaded area),
+        /// GT01-ULS / GT02 (every ULS / seismic combination, engineer q_Rd and tan δ), RC10 (every compression combination; since R1-T5 its value also depends on L, B and h, its gate does not, and it never reads the bars),
         /// RC02 (bottom face always; casting minimum from the declared casting condition), RC12-SPACING (every layer always), and RC07 for F01
         /// (loaded face always; a partial-contact candidate is BLOCKED by scope instead, so the gate stays BLOCKED). F02 RC06/RC07 (B11 geometry), RC06, RC04, RC03, RC11,
         /// RC12-ANCHORAGE and RC13 are excluded (their records or applicability depend on geometry or bars). Verified empirically by
