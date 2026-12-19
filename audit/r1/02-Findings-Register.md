@@ -580,3 +580,15 @@ Matrix items A22 and A23 had only been read. `probe-dt`: 600 random layouts. Evi
 - **Recommended correction:** compute l_0 per layer with the bond condition of that layer (bottom: `BottomBarsPoorBond`; top: poor for h > 250 mm) and report the governing layer. Until then, return NOT VERIFIED for laps when top bars are present or poor bond is declared.
 - **Existing test affected:** `B6_top_bars_starters_and_laps` expects 1205.6 mm (Ø20 bottom, good bond). With its Ø16 top bars in poor bond, l_0 = √2·(16/4)·434.78/1.785 = 1377.9 mm governs. That expected value will have to change, with a stated reason.
 - **Required acceptance test:** the layout of that test gives l_0 = 1377.9 mm for the top bars and 1205.6 mm for the bottom bars; with `BottomBarsPoorBond` the bottom value is 1722.3 mm.
+
+## Addendum 14: automatic sizing (045b7dd)
+
+Matrix item B5 rested on the developer's own tests. `probe-sz` compares `FootingSizer` with an exhaustive search on 240 random cases: 120 concentric columns and 120 walls with a moment, all three objectives, up to 7776 candidates per case. Quantities and ranking are my own; each candidate is checked by the engine, so this tests the search, not the checks. Evidence: `evidence/sizing-045b7dd.md`.
+
+- **Same optimum in 167/167** cases with a feasible candidate. In the other 73 both searches find none.
+- **All optima are PRELIMINARY**, as expected while checks remain NOT VERIFIED.
+- **Test design:** the first version had 1 feasible case in 12. I changed soil pressure, bar sizes and wall moments to get enough feasible cases. No engine result was used to set an expected value.
+- **Effect of open findings:** RC12 governs the optimum in 28 cases. Where AUD-R1-027 drops a bar there, the chosen footing can be heavier than needed (safe side, not quantified).
+- **Observation from reading the code, not tested:** the search stops at the cheapest preliminary candidate. A dearer candidate that is fully verified would not be looked for. This has no effect now, because RC03 is always screening; it matters if checks become final.
+- **Not exercised:** square and equal-projection modes, locks, grouping, eccentric columns (RC06 BLOCKED), evaluation budget.
+- No new finding.

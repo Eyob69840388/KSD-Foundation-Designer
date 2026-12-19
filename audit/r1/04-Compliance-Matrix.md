@@ -59,7 +59,7 @@
 | B2 | Boundaries and error handling (non-finite, invalid geometry → BLOCKED) | IR; tests present | Core tests; `FootingModuleModel.Validate` |
 | B3 | Blocking unsupported conditions (rotated local axes, non-linear combinations, multi-step, eccentric punching) | IR; one **DEF** | AUD-R1-001 (eccentric scope leak) |
 | B4 | False PASS prevention (profile gate, approved candidate sets, Screening basis) | IR; latent DEF | AUD-R1-001/002 become live false PASSes when candidate sets are approved; AUD-R1-013 |
-| B5 | Optimization, grouping and locked variables | IR (tests only) | Batch 08/11A tests; not independently benchmarked |
+| B5 | Optimization, grouping and locked variables | **IV** for sizing (independent plans, no locks); IR for grouping and locks | Register addendum 14 |
 | B6 | Persistence and revision integrity | IR (31 tests) | Not independently exercised |
 | B7 | Report traceability (trace entries, clauses, governing record) | IR | Trace present in all probed records; the governing record is the worst status, then the maximum U |
 | B8 | Build reproducibility | **DEF** | AUD-R1-006 |
