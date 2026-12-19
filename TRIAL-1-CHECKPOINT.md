@@ -10,8 +10,8 @@
 | T2a AUD-R1-029 (auditor): k of the moment parallel to the edge | DONE | `10c1af4` | 755 with T4 |
 | T3 P2 RC09 cohesion only | DONE | `fdbf186` | 744 |
 | T4 Manual G_k | DONE | `096f1ac` | 764 with T5 |
-| T5 P3 RC10 | DONE | "R1-T5" | 764 |
-| T6 P4 laps | TODO | | |
+| T5 P3 RC10 | DONE | `6849395` | 764 |
+| T6 P4 laps | DONE | "R1-T6" | 766 with T7 |
 | T7 RC12 bar count | TODO | | |
 | T8 P5 classifier | TODO | | |
 | T9 P6 Method B | TODO | | |
@@ -38,6 +38,7 @@
 | `R1Audit_LocalBearingMomentTests`, DR-04 part B and other U values | U from min(A_comp, A_eff) | the same U divided by k (2.5; 2.25 for 0.3 × 0.6 m). Row 8.8: 1.6629 FAIL → 0.6652 NOT VERIFIED. N 1000, M 120, G_k 700: 1.8015 → 0.7206 | T5 (P3) |
 | same, text "PROVISIONAL" in the method | present | removed; the method is approved, P01/P03 stay provisional | T5 (P3) |
 | `tools/r1-delta-probe`, row A3-RC10 | 2720 kN | 6800 kN | T5 (P3) |
+| `B7.B6_top_bars_starters_and_laps` | l_0 1205.6 mm (Ø20 bottom, good bond) | 1377.9 mm (Ø16 top, poor bond) governs; bottom stays 1205.6, 1722.3 in poor bond | T6 (P4, AUD-R1-028) |
 
 ## Readings to confirm
 

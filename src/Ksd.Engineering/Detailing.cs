@@ -432,7 +432,7 @@ namespace Ksd.Engineering.Concrete
         {
             new TraceEntry("f_ctk,0.05", b.Fctk, "MPa", b.Source, "B7"),
             new TraceEntry("f_ctd", b.Fctd, "MPa", "α_ct·f_ctk,0.05/γ_c (P02, P03)", "CES 149 §3.1.6(2)"),
-            new TraceEntry("eta1", good ? 1.0 : 0.7, "-", good ? "good bond" : "poor bond (top bars, h > 250 mm)", "CES 149 §8.4.2(2); ALG-C26"),
+            new TraceEntry("eta1", good ? 1.0 : 0.7, "-", good ? "good bond" : "poor bond (top bars with h > 250 mm, or declared for the bottom bars)", "CES 149 §8.4.2(2); ALG-C26"),
             new TraceEntry("f_bd", b.Fbd(good), "MPa", "2.25·η1·η2·f_ctd (η2 = 1 for φ ≤ 32)", "CES 149 §8.4.2; ALG-C26"),
             new TraceEntry("phi", phi, "mm", "bar diameter", "input"),
         };
@@ -521,7 +521,7 @@ namespace Ksd.Engineering.Concrete
 
         /// <summary>
         /// B6 layout anchorage: required top bars (poor bond, full design stress at the support face, conservative), column/wall starters
-        /// (good bond, full design stress) and laps (l0 = α6·l_b,rqd, α6 = clamp((ρ1/25)^0.5, 1, 1.5), l0,min = max(0.3 α6 l_b,rqd, 15φ, 200)).
+        /// (good bond, full design stress) and laps, per layer with the bond condition of that layer (AUD-R1-028; l0 = α6·l_b,rqd, α6 = clamp((ρ1/25)^0.5, 1, 1.5), l0,min = max(0.3 α6 l_b,rqd, 15φ, 200)).
         /// Unsupported configurations are BLOCKED; missing declarations are NOT VERIFIED.
         /// </summary>
         public static CalculationSet Anchorage(ReinforcementLayout lay, ColumnFootprint col, Length L, Length B, Stress fck, DetailingInput input,
@@ -590,15 +590,22 @@ namespace Ksd.Engineering.Concrete
                         missingInputs: new[] { "provided lap length (B6)" }), lc, loc, Array.Empty<TraceEntry>()));
                 else
                 {
-                    double phi = Layers(lay).Max(x => x.Layer.DiameterMm);
-                    var t = BondTrace(b, phi, true);
                     double rho = input.LapPercentageLapped ?? double.NaN;
                     double a6 = Fin(rho) && rho > 0 ? Math.Min(Math.Max(Math.Sqrt(rho / 25), 1.0), 1.5) : 1.5;
-                    double lb = phi / 4 * b.Fyd / b.FbdGood, l0 = Math.Max(a6 * lb, Math.Max(Math.Max(0.3 * a6 * lb, 15 * phi), 200));
+                    // AUD-R1-028: bottom bars good bond unless declared poor; top bars poor for h > 250 mm. The longest l_0 governs.
+                    var laps = Layers(lay).Select(x =>
+                    {
+                        bool good = x.Name == "top" ? !(h > 250) : !input.BottomBarsPoorBond; double f = x.Layer.DiameterMm, l = f / 4 * b.Fyd / b.Fbd(good);
+                        return (Layer: $"{x.Name} {x.Dir}", Phi: f, Good: good, Lb: l, L0: Math.Max(a6 * l, Math.Max(Math.Max(0.3 * a6 * l, 15 * f), 200)));
+                    }).ToList();
+                    var gov = laps.OrderByDescending(x => x.L0).First();      // stable: the first layer in the order bottom X, bottom Y, top X, top Y
+                    double lb = gov.Lb, l0 = gov.L0; var t = BondTrace(b, gov.Phi, gov.Good);
                     t.Add(new TraceEntry("rho1", Fin(rho) ? rho : 0, "%", Fin(rho) ? "percentage lapped (input)" : "not given: α6 = 1.5 (conservative)", "CES 149 Table 8.3"));
                     t.Add(new TraceEntry("alpha6", a6, "-", "clamp((ρ1/25)^0.5, 1, 1.5)", "CES 149 §8.7.3"));
-                    t.Add(new TraceEntry("l_b,rqd", lb, "mm", "(φ/4)(f_yd/f_bd), largest footing bar", "CES 149 §8.4.3"));
-                    t.Add(new TraceEntry("l_0", l0, "mm", "max(α6·l_b,rqd, 0.3α6·l_b,rqd, 15φ, 200 mm)", "CES 149 §8.7.3"));
+                    t.Add(new TraceEntry("l_b,rqd", lb, "mm", $"(φ/4)(f_yd/f_bd), governing layer: {gov.Layer}", "CES 149 §8.4.3"));
+                    t.Add(new TraceEntry("l_0", l0, "mm", $"max(α6·l_b,rqd, 0.3α6·l_b,rqd, 15φ, 200 mm); governing layer: {gov.Layer}", "CES 149 §8.7.3"));
+                    foreach (var x in laps)
+                        t.Add(new TraceEntry("l_0," + x.Layer, x.L0, "mm", $"Ø{x.Phi:0.##}, {(x.Good ? "good bond, η1 = 1.0" : "poor bond, η1 = 0.7")}", "CES 149 §8.4.2(2), §8.7.3; AUD-R1-028"));
                     t.Add(new TraceEntry("l_0,prov", input.LapLengthProvidedMm!.Value, "mm", "engineer input", "B6"));
                     list.Add(Rec(AnchorageCheckId, lc, loc, t, l0, input.LapLengthProvidedMm.Value, new List<string>()));
                 }

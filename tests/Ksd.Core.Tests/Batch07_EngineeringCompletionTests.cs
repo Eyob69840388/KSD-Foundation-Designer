@@ -211,7 +211,17 @@ namespace Ksd.Core.Tests
             Assert.Contains("hooked", t.Trace.First(x => x.Symbol == "alpha").Expression);
             var lap = set.Details.Single(x => x.Location == "laps in footing bars");
             B5.Near(Math.Sqrt(2), lap.Value("alpha6"), 1e-12);             // (50/25)^0.5
-            B5.Near(Math.Sqrt(2) * 20 / 4.0 * 434.7826 / 2.55, lap.Value("l_0"), 0.01);   // 1205.6 mm > 900 provided
+            // R1-T6 (P4, AUD-R1-028): the top bars are in poor bond (h = 600 > 250), so Ø16 top governs with 1377.9 mm; 1205.6 mm (Ø20 bottom) before
+            B5.Near(Math.Sqrt(2) * 16 / 4.0 * 434.7826 / (0.7 * 2.55), lap.Value("l_0"), 0.01);
+            B5.Near(1377.9, lap.Value("l_0,top X"), 0.05); B5.Near(1205.6, lap.Value("l_0,bottom X"), 0.05); B5.Near(1205.6, lap.Value("l_0,bottom Y"), 0.05);
+            Assert.Contains("top X", lap.Trace.First(x => x.Symbol == "l_0").Expression);
+            d.BottomBarsPoorBond = true;
+            var poor = Detailing.Anchorage(lay, B3.Col(0.6), B5.L3, B5.L3, B5.C30, d, B7.Profile, "L").Details.Single(x => x.Location == "laps in footing bars");
+            B5.Near(1722.3, poor.Value("l_0"), 0.05); B5.Near(1722.3, poor.Value("l_0,bottom Y"), 0.05); B5.Near(1377.9, poor.Value("l_0,top Y"), 0.05);
+            Assert.Contains("bottom X", poor.Trace.First(x => x.Symbol == "l_0").Expression);
+            d.BottomBarsPoorBond = false;
+            var thin = Detailing.Anchorage(B5.Lay(250, 50, 16, 200, top), B3.Col(0.6), B5.L3, B5.L3, B5.C30, d, B7.Profile, "L").Details.Single(x => x.Location == "laps in footing bars");
+            B5.Near(Math.Sqrt(2) * 16 / 4.0 * 434.7826 / 2.55, thin.Value("l_0,top X"), 0.01);      // h = 250 mm: good bond
             Assert.Equal(CheckStatus.Fail, lap.Result.Status);
             var noLap = Detailing.Anchorage(lay, B3.Col(0.6), B5.L3, B5.L3, B5.C30, B7.Fctk(new DetailingInput { LapsPresent = false }), B7.Profile, "L");
             Assert.Equal(CheckStatus.NotApplicable, noLap.Details.Single(x => x.Location == "laps in footing bars").Result.Status);
