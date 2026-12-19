@@ -592,3 +592,12 @@ Matrix item B5 rested on the developer's own tests. `probe-sz` compares `Footing
 - **Observation from reading the code, not tested:** the search stops at the cheapest preliminary candidate. A dearer candidate that is fully verified would not be looked for. This has no effect now, because RC03 is always screening; it matters if checks become final.
 - **Not exercised:** square and equal-projection modes, locks, grouping, eccentric columns (RC06 BLOCKED), evaluation budget.
 - No new finding.
+
+## Addendum 15: sizing with plan modes and locks (045b7dd)
+
+Follows addendum 14, with six restrictions of 40 cases each: none, square, equal projection, locked bars, locked thickness, locked L and B. Run `probe-sz` with a third argument. Evidence: `evidence/sizing-locks-045b7dd.md`.
+
+- **Same optimum in 103/103** cases with a feasible candidate; none in both searches in the other 137.
+- **Rejected input is justified:** sizing returns InvalidPreferences in 35 cases, and these are exactly the 35 with no plan that satisfies the restriction.
+- **Thin coverage:** only 4 locked-bar cases and 10 locked L and B cases have a feasible candidate.
+- **Still not exercised:** grouping, evaluation budget, several locks at once. No new finding.
