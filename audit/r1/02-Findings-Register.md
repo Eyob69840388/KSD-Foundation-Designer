@@ -544,3 +544,17 @@ Closes the item left open in addendum 10. `probe-bi` solves the no-tension press
 - **One-way shear V_Ed at d:** RC04 2364/2364. In the other 36 sections the shear section lies outside the footing, and the engine returns NOT VERIFIED.
 - **Scope:** section forces only. Resistances were checked in addenda 8 to 10.
 - No new finding.
+
+## Addendum 12: bearing, sliding, overturning and uplift (045b7dd)
+
+Matrix item A9 (overturning, uplift) had only been read, and A6 to A8 rested on one or two fixtures. `probe-gt`: 600 random footings with groundwater (400), surcharge, column tension and horizontal force. Evidence: `evidence/geotechnical-045b7dd.md`.
+
+- **Formulas agree in every case:** GT01 SLS 600/600 (gross, and net by both groundwater conventions), GT01 ULS 600/600, GT02 drained 400/400 (with and without γ_G,inf), GT02 undrained 200/200, EQU overturning 2400/2400 edges, UPL uplift 600/600. A9 moves from IR to **IV (formula)**.
+- **Oracle correction:** my first run disagreed in the groundwater cases because I had the saturated backfill height wrong (h_w instead of h_w − h). I corrected it from the geometry, not from the engine value.
+
+**AUD-R1-005 stays open for EQU and UPL.** The N-series did not address this part; the opt-in γ_G,inf (CI-6) acts on GT02 only.
+
+- **Behaviour:** overturning and uplift take the stabilising weight and surcharge with whatever factors the combination declares. The engine accepts a permanent factor of 1.35 or a factored surcharge there, with no note or warning (0 of 288 footings).
+- **Size:** against permanent 0.9 and surcharge 0, overturning U is up to 1.86 times higher, and crosses 1.0 in 5 of 288.
+- **Mitigation today:** both checks are Screening, so none of the 288 shows PASS.
+- **Required before these checks may PASS:** a guard or a visible warning when an EQU combination has γ_G > 1.0 on stabilising weight, or a surcharge factor above 0 on the stabilising side. The values 0.9 and 0 are the EN 1990 recommended ones; CES wording NOT CONFIRMED.

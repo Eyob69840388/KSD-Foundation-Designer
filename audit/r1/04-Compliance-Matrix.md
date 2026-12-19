@@ -28,7 +28,7 @@
 | A6 | Gross or net allowable bearing (SLS screen) | EV-02 | **IV** | Probe A3-GT01S, A5-GT01S |
 | A7 | ULS bearing with effective area A′ = L′B′ and q_Rd | CES 158 §6.5.2, Annex D (DA basis is gate 3) | **IV** (formula); **PO** (q_Rd basis) | Probe A3-GT01U |
 | A8 | Sliding: V′ tan δ_d; undrained cap 0.4 V; passive needs justification | CES 158 §6.5.3 | **IV** (formula); DEF/PO (γ_G,inf) | Probe A3-GT02; AUD-R1-005 |
-| A9 | Overturning (EQU) and uplift (UPL) | ES EN 1990 A1; CES 158 §2.4.7 | IR | `Geotechnical.cs:159–160`; per-edge EQU |
+| A9 | Overturning (EQU) and uplift (UPL) | ES EN 1990 A1; CES 158 §2.4.7 | **IV** (formula); PO (favourable factors) | Register addendum 12; AUD-R1-005 |
 | A10 | Settlement | CES 158 §6.6 | BLK (GT03 screening) / PO | Gate 3 |
 | A11 | Seismic bearing and contact | CES 160 §5.4.1.1, Annex F | BLK / PO | Gate 2; AUD-R1-013 |
 | A12 | Flexure at the support face, M_Rd, A_s,req | CES 149 §6.1, §9.8.2.1 | **IV** (values); permanently Screening | Probe A3-RC03, A5-RC03; AUD-R1-013 |
