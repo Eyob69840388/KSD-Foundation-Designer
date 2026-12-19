@@ -52,3 +52,10 @@ The three D1 rows (moment at the slab top) now agree with the auditor's oracle: 
 
 - All native ETABS tests.
 - The auditor's own probes (the auditor runs them in a separate clone).
+
+## Release build (T12)
+
+- Release build of `src/Ksd.App.Wpf` and `tools/Ksd.Etabs.Extract` with the installed ETABS 22 `ETABSv1.dll` as a build reference: 0 warnings, 0 errors. The source is the same as in `5e4c687`. No CSI file is in the output or in the repository.
+- SHA-256 values: `release-sha256.txt`.
+- Start test of the WPF program on this PC, with the TEST-ONLY profile enabled (`ui-smoke.txt`): the window and all nine pages open with no error window. The sample snapshot loads. The new SLS type column, the acknowledgement field and the G_k panel are present. The test process was then stopped.
+- **Not tested in the window:** a full design, saving, and the report export (unit tests cover their logic). The extraction tool was built but not run. ETABS was not started or used.

@@ -16,8 +16,8 @@
 | T8 P5 classifier | DONE | `2a6ca49` | 773 |
 | T9 P6 Method B | DONE | `c401cfb` | 790 with T10 |
 | T10 P7/P8 | DONE | `5e4c687` | 790 |
-| T11 Regression and evidence | DONE | "R1-T11" | 790 |
-| T12 Trial package | TODO | | |
+| T11 Regression and evidence | DONE | `9590022` | 790 |
+| T12 Trial package | DONE | "R1-T12" | 790, start test of the UI |
 | T13 Report | TODO | | |
 
 ## Changed expected values

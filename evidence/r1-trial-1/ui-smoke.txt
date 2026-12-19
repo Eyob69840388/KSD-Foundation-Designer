@@ -1,0 +1,28 @@
+window: KSD Foundation Designer - R1
+page 0 Project setup : 722 elements
+page 1 1 Import : 236 elements
+page 2 Foundations : 233 elements
+page 3 Design settings : 294 elements
+page 4 2 Design : 105 elements
+page 5 3 Group : 169 elements
+page 6 Plan : 46 elements
+page 7 4 Review : 129 elements
+page 8 5 Report : 38 elements
+-- import
+headers: Include, Combination, ETABS type, Result availability, Situation, SLS type, ?G, ?Q surcharge, ? uplift, Confirmed by (engineer), R1 status, Note, Select, Support, X (m), Y (m), Z (m), Fully fixed, Local axes rotated, Assigned to, Footing, Type, Support(s), Centre X, Centre Y, Support cx (m), Support cy (m), Wall group confirmed by, Note, Origin, Program, Version, Model, Units, Snapshot SHA-256, Captured (UTC), Imported (UTC)
+ETABS 22.7.0 | model D:\KSD-B09\disposable.EDB | locked yes | captured 2026-12-01 00:00:00Z | adapter simulated-fixture
+Origin SIMULATED; model file SHA-256 before (none) after (none) - NOT CONFIRMED UNCHANGED
+Combinations not included are not needed for the design. Acknowledged by (engineer):
+Declare the distance from the support joints to the founding plane.
+No combination included.
+Not mapped and not acknowledged by the engineer: RSA-X, SLS1, ULS1. Include them, or enter your name to confirm that the design does not need them (CI-5).
+-- foundations
+headers: Sel, Ref, Type, Support (mm), X (m), Y (m), Rot (), Founding Z (m), Combs, Max N (kN), Gk (kN), Design, Status, Missing, Missing inputs, Combination, Situation, N (kN), ?G, Gk (kN), Nvar (kN), Nmin (kN), Finding, Combination, Situation, SLS type, ?G, Fx, Fy, Fz, Mx, My, Mz, Confirmed by
+G_k (kN)
+Permanent part of the support force G_k (used by RC09 and RC10)
+Select one foundation.
+G_k
+Declare G_k
+Clear G_k
+Select one foundation to edit its imported reactions (kN, kNm; action on the footing at the founding plane).
+stopped own process 19272
