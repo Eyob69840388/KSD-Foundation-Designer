@@ -457,3 +457,23 @@ Evidence: `evidence/trial/t2-punching-3b57ca8.md`; `probe-dr09`.
 - One expected value changed (PASS to NOT VERIFIED), with the reason stated in the test. Decision P2 is implemented exactly. **AUD-R1-024 can close** once the wall run and the regression at the frozen head confirm it.
 
 Evidence: `evidence/trial/t3-rc09-fdbf186.md` (its RC10 rows compare with T5, which was not built yet).
+- **Walls (6849395):** RC09 300/300 agree; none of the 150 undeclared wall joints PASS. **AUD-R1-024 is closed.**
+
+### T4: manual G_k (096f1ac), code review
+
+- Entry per support on the Foundations page. A missing or blank source is refused, and a value without a source is never used, also when it comes from an edited file.
+- Schema `ksd.project/2`. Version 1 files open with G_k not declared (null, not 0). Version 3 is refused.
+- G_k and its source are in the input hash, so the design becomes stale. A new import does not carry G_k over, and says so.
+- N_var, N_min and the N_var < 0 warning appear on the page and in the report. Both AUD-R1-025 acceptance examples are tests, with the auditor's frozen values (180/390, 1000/900).
+- W12 no longer claims a safe direction. `RespCombo.GetCaseList` is in the plan only; it is not in the code.
+- **AUD-R1-025 is closed.** The auditor's own storage check follows at the frozen head.
+
+### T5: RC10 with the §6.7 enhancement (6849395)
+
+- **Columns 800/800, walls 300/300 agree** with the auditor's calculation (worst relative difference 5E-16), on four footing sizes, so that the 3.0 cap, depth and plan limits all govern in turn. The N_min state governs in 52 column cases.
+- **Row 8.8: U = 0.6652** (1.6629 before), equal to the reference frozen before this commit.
+- Status stays NOT VERIFIED, never PASS, when U ≤ 1. Undeclared G_k with a moment is an open item.
+- The transverse tension reinforcement of §6.7(4) is listed as an open item. This is correct: the enhancement needs it.
+- Changed expected values (C04: 6120 to 12240 kN; row 8.8 and the moment rows divided by 2.5) follow from decision P3, with the reason stated.
+
+Evidence: `evidence/trial/t5-rc10-6849395.md`, `t3-t5-walls-6849395.md`.
