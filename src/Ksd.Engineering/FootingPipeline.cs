@@ -164,8 +164,9 @@ namespace Ksd.Engineering.Pipeline
                     Run(records, Flexure.CheckId, l.LoadCaseId, () => WallEnds(input.Type, Flexure.Evaluate(l, col, actual, fck, p).Flexure.Details));
                     // EV-04C-I01: RC12 §9.8.2.2 for the same bars and combination is computed first (it never reads RC04); its computed
                     // PASS per direction/side is a mandatory Method B condition. Its records are reported once, in their usual place below.
+                    // AUD-R1-027: the declared layout, because counting bars again from the equivalent spacing W/n can lose one.
                     var rc12 = new List<CalculationRecord>();
-                    Run(rc12, Detailing.AnchorageCheckId, l.LoadCaseId, () => Detailing.FootingAnchorage(l, col, actual, fck, det, p, input.Type).Details);
+                    Run(rc12, Detailing.AnchorageCheckId, l.LoadCaseId, () => Detailing.FootingAnchorage(l, col, input.Layout, fck, det, p, input.Type).Details);
                     var shearAnch = Detailing.ShearAnchorage(actual, fck, det, p);
                     shearAnch.Rc12Pass = Rc12PassMap(rc12);
                     if (situations[i] != DesignSituation.ULS) shearAnch.MethodBRestriction = $"{situations[i]} combination: Method B validated for persistent/transient ULS only";

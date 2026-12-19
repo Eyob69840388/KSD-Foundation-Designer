@@ -11,8 +11,8 @@
 | T3 P2 RC09 cohesion only | DONE | `fdbf186` | 744 |
 | T4 Manual G_k | DONE | `096f1ac` | 764 with T5 |
 | T5 P3 RC10 | DONE | `6849395` | 764 |
-| T6 P4 laps | DONE | "R1-T6" | 766 with T7 |
-| T7 RC12 bar count | TODO | | |
+| T6 P4 laps | DONE | `fab4c59` | 766 with T7 |
+| T7 RC12 bar count | DONE | "R1-T7" | 766 |
 | T8 P5 classifier | TODO | | |
 | T9 P6 Method B | TODO | | |
 | T10 P7/P8 | TODO | | |
