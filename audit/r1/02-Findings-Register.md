@@ -601,3 +601,16 @@ Follows addendum 14, with six restrictions of 40 cases each: none, square, equal
 - **Rejected input is justified:** sizing returns InvalidPreferences in 35 cases, and these are exactly the 35 with no plan that satisfies the restriction.
 - **Thin coverage:** only 4 locked-bar cases and 10 locked L and B cases have a feasible candidate.
 - **Still not exercised:** grouping, evaluation budget, several locks at once. No new finding.
+
+## Addendum 16: trial 1 (DR-09)
+
+| ID | Sev. | Kind | Title | R1 blocking |
+|---|---|---|---|---|
+| AUD-R1-029 | LOW | V | Punching, one-edge shape with moments about both axes: k for the parallel moment uses the ordinary c1/c2 ratio instead of c1/(2c2) | No |
+
+### AUD-R1-029: k for the parallel moment at an edge (LOW, verified)
+
+- **Reference:** EN 1992-1-1 §6.4.3(4): k from Table 6.1 with c1/c2 replaced by c1/(2c2). EN text only, CES wording NOT CONFIRMED. c1 is read as the side perpendicular to the edge (Fig. 6.20a).
+- **Evidence (3b57ca8):** with that ratio the engine's U is low by up to 2 % in 39 of 760 moment cases, and high in others. Example S32 (M_x 11.5, M_y −38.2): 0.3473 against 0.3420.
+- **Recommended correction:** use the larger k of the two ratios for that term.
+- **Required acceptance test:** S32 gives at least 0.3473; no case falls below its present value; rows 3.3/8.8 and concentric cases unchanged.

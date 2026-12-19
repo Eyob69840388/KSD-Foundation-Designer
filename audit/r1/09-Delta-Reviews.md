@@ -435,3 +435,17 @@ The DR-06 oracle cases were all column footings, but N1 and N2 also apply to wal
 - The open part of AUD-R1-024 applies to walls too: all 60 undeclared joints without a moment PASS on cohesion alone.
 
 Evidence: `evidence/delta/dr06-walls-045b7dd.md`.
+
+## DR-09: `dev/r1-trial-1` (R1-T1 to R1-T10), in progress
+
+Basis: `docs/eng/R1-corrections/PO-Decisions-2026-12-19.md` at bcdebaf. Reference values for T4 to T8 were frozen before the engine commits (`probe-trial-ref`, `evidence/trial/reference.md`).
+
+### T2: production punching (3b57ca8)
+
+- **RC06: 1401/1401 agree** with the auditor's brute force (40 sweep, 160 moment, 600 narrow, rows 3.3/8.8, 300 random actions with H and two-axis moments, 300 narrow with moments); worst relative difference 1E-6. All Fig. 6.15 shapes are included.
+- **RC07 β: 1401/1401 agree.**
+- **Correction to the auditor's first version:** it left out the linear part of the soil pressure in the relief of one-edge and corner shapes. That part does not cancel there, and the engine was right to include it. The agreement above is after this correction.
+- **Open point: AUD-R1-029** (k for the parallel moment in §6.4.3(4), up to 2 %).
+- **Question for the owner:** §6.4.3(4)–(5) is applied to centred columns near an edge. This follows the decision and is on the safe side, but it makes U jump (up to 2.23 times) when a small moment appears, and 17 of the 160 moment cases FAIL only because of it.
+
+Evidence: `evidence/trial/t2-punching-3b57ca8.md`; `probe-dr09`.
