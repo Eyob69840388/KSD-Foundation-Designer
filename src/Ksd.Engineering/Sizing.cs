@@ -325,7 +325,7 @@ namespace Ksd.Engineering.Optimization
                 var deadOuter = new HashSet<(double, double)>();                 // failing outer-direction options (proven: own bars only)
                 var deadInner = new HashSet<(double, double, double)>();         // failing (φ_outer, inner option)
                 var outer = template.Layout.Bottom.Outer;
-                double faceFailDavg = double.NegativeInfinity;                    // RC07 U = N/(u0·d)/v_Rd,max decreases with d (proven)
+                double faceFailDavg = double.NegativeInfinity;                    // RC07 U = β·N/(u0·d)/v_Rd,max decreases with d (proven: β does not depend on d at given L, B, h; see FaceBeta)
                 double Davg(ReinforcementLayout l) => (l.Bottom.EffectiveDepthMm(LayerDirection.X, t.h) + l.Bottom.EffectiveDepthMm(LayerDirection.Y, t.h)) / 2;
                 foreach (var (pr, lay, ms) in ordered)
                 {
@@ -397,7 +397,7 @@ namespace Ksd.Engineering.Optimization
         /// BLOCKED; a check that cannot compute without the parameter is BLOCKED itself):
         /// GT01-ULS / GT02 (every ULS / seismic combination, engineer q_Rd and tan δ), RC10 (every compression combination, loaded area),
         /// RC02 (bottom face always; casting minimum from the declared casting condition), RC12-SPACING (every layer always), and RC07 for F01
-        /// (loaded face always; eccentricity restriction depends on the actions only). F02 RC06/RC07 (B11 geometry), RC06, RC04, RC03, RC11,
+        /// (loaded face always; a partial-contact candidate is BLOCKED by scope instead, so the gate stays BLOCKED). F02 RC06/RC07 (B11 geometry), RC06, RC04, RC03, RC11,
         /// RC12-ANCHORAGE and RC13 are excluded (their records or applicability depend on geometry or bars). Verified empirically by
         /// B11A tests over randomized domains.
         /// </summary>

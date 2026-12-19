@@ -14,7 +14,7 @@ using V2 = Ksd.Engineering.Concrete.EccentricPunchingCandidateV2;
 namespace Ksd.Core.Tests
 {
     /// <summary>
-    /// R1-N4: numerical benchmarks for the INACTIVE gate 4 candidate v2. References: brute-force area and line integration written for this test;
+    /// R1-N4: numerical benchmarks for the gate 4 method, active in RC06 since R1-T2 (the candidate's own N4 figures are unchanged). References: brute-force area and line integration written for this test;
     /// the auditor's published values (audit/r1/evidence/standards-opinions.md on the audit branch); candidate v1 and RC06 where they apply.
     /// </summary>
     public sealed class R1Audit_EccentricPunchingCandidateV2Tests
@@ -165,14 +165,121 @@ namespace Ksd.Core.Tests
             Assert.Contains("EP-5", Run(Load(3, 3, 0.6, 1.5, 600, 1.35, 0, 600), 0.4, 0.4, 16, 150, 30).OutOfScopeReason);
 
         [Fact]
-        public void Candidate_is_inactive_no_production_file_names_it_and_RC06_stays_blocked()
+        public void Production_RC06_uses_this_method()
         {
-            var dir = new DirectoryInfo(AppContext.BaseDirectory);
-            while (dir != null && !File.Exists(Path.Combine(dir.FullName, "KSD.FoundationDesigner.sln"))) dir = dir.Parent;
-            var users = Directory.EnumerateFiles(Path.Combine(dir!.FullName, "src"), "*.cs", SearchOption.AllDirectories)
-                .Where(f => Path.GetFileName(f) != "EccentricPunchingCandidateV2.cs" && File.ReadAllText(f).Contains("EccentricPunchingCandidateV2")).ToArray();
-            Assert.Empty(users);
-            Assert.Equal(CheckStatus.Blocked, R1AuditFixture.Uls(R1AuditFixture.Model(R1AuditFixture.Act(0.6, 75, 2100, 225)).Design(), ConcentricPunching.CheckId).Result.Status);
+            // row 8.8 of the audit: M_Ed = 225 + 75·0.3 = 247.5 kN·m; U 0.9702 was published for the candidate and confirmed by the auditor (DR-07)
+            var r = R1AuditFixture.Uls(R1AuditFixture.Model(R1AuditFixture.Act(0.6, 75, 2100, 225)).Design(), ConcentricPunching.CheckId);
+            Assert.True(Math.Abs(r.Result.Utilization!.Value.Value - 0.9702) < 6e-5, r.Result.Utilization.ToString());
+            Assert.Equal(247.5, r.Value("M_Ed,y"), 9);
+            Assert.Equal(0, r.Value("perimeter_type"));
+        }
+
+        // ---------------------------------------------------------------- R1-T2: one-edge and corner shapes (Fig. 6.15, AUD-R1-026) and §6.4.3(4)–(5)
+
+        [Theory]
+        [InlineData(0.20, 0.15, 0.5, 0.4, 0.30)]
+        [InlineData(0.15, 0.30, 0.9, 0.7, 0.60)]
+        [InlineData(0.10, 0.60, 0.1, 0.9, 0.09)]    // the centroid of the one-edge perimeter lies outside the leg
+        public void One_edge_and_corner_closed_forms_match_brute_force(double hx, double hy, double ex, double ey, double a)
+        {
+            double X = hx + ex, Y = hy + ey; const int n = 400000;
+            void Check(V2.OpenPerimeter q, bool corner)
+            {
+                // perimeter as a dense polyline: far legs, quarter circle(s), closed sides
+                var pts = new System.Collections.Generic.List<(double x, double y)>();
+                if (corner) { pts.Add((X, -hy - a)); Arc(-hx, -hy, 1.5, 1.0); pts.Add((-hx - a, Y)); }
+                else { pts.Add((X, -hy - a)); Arc(-hx, -hy, 1.5, 1.0); Arc(-hx, hy, 1.0, 0.5); pts.Add((X, hy + a)); }
+                void Arc(double ox, double oy, double from, double to) { for (int i = 0; i <= 4000; i++) { double t = Math.PI * (from + (to - from) * i / 4000); pts.Add((ox + a * Math.Cos(t), oy + a * Math.Sin(t))); } }
+                double L = 0, mx = 0, my = 0;
+                for (int i = 1; i < pts.Count; i++) { double l = Math.Sqrt(Math.Pow(pts[i].x - pts[i - 1].x, 2) + Math.Pow(pts[i].y - pts[i - 1].y, 2)); L += l; mx += l * (pts[i].x + pts[i - 1].x) / 2; my += l * (pts[i].y + pts[i - 1].y) / 2; }
+                mx /= L; my /= L; double wx = 0, wy = 0;
+                for (int i = 1; i < pts.Count; i++)
+                {
+                    double l = Math.Sqrt(Math.Pow(pts[i].x - pts[i - 1].x, 2) + Math.Pow(pts[i].y - pts[i - 1].y, 2)); int k = l > 0.01 ? 2000 : 1;
+                    for (int j = 0; j < k; j++) { double f = (j + 0.5) / k; wx += l / k * Math.Abs(pts[i - 1].x + f * (pts[i].x - pts[i - 1].x) - mx); wy += l / k * Math.Abs(pts[i - 1].y + f * (pts[i].y - pts[i - 1].y) - my); }
+                }
+                // area by strips in x
+                double A = 0, sx = 0, sy = 0, ixx = 0, iyy = 0, dx = (X + hx + a) / n;
+                for (int i = 0; i < n; i++)
+                {
+                    double x = -hx - a + (i + 0.5) * dx, w = x < -hx ? Math.Sqrt(Math.Max(0, a * a - (x + hx) * (x + hx))) : a, y0 = -hy - w, y1 = corner ? Y : hy + w;
+                    A += (y1 - y0) * dx; sx += x * (y1 - y0) * dx; ixx += x * x * (y1 - y0) * dx; sy += (y1 * y1 - y0 * y0) / 2 * dx; iyy += (y1 * y1 * y1 - y0 * y0 * y0) / 3 * dx;
+                }
+                void Near(double e, double v) => Assert.True(Math.Abs(e - v) <= 2e-5 * Math.Max(0.05, Math.Abs(e)), $"{v} vs {e}");
+                Near(L, q.P.U); Near(A, q.P.Area); Near(wx, q.P.Wx); Near(wy, q.P.Wy); Near(ixx, q.P.Ixx); Near(iyy, q.P.Iyy); Near(sx, q.Sx); Near(sy, q.Sy);
+            }
+            Check(V2.OneEdge(hx, hy, X, a, 0.5), false); Check(V2.OneCorner(hx, hy, X, Y, a, 0.5), true);
+        }
+
+        [Fact]
+        public void Reduced_perimeters_follow_figure_6_20()
+        {
+            Assert.Equal(0.6 + 2 * 0.2 + Math.PI * 0.7, V2.OneEdge(0.2, 0.3, 1, 0.7, 0.5).UStar, 12);          // c2 + 2·min(1.5d, 0.5c1) + πa
+            Assert.Equal(0.6 + 2 * 0.15 + Math.PI * 0.7, V2.OneEdge(0.2, 0.3, 1, 0.7, 0.1).UStar, 12);
+            Assert.Equal(0.2 + 0.3 + Math.PI * 0.35, V2.OneCorner(0.2, 0.3, 1, 1, 0.7, 0.5).UStar, 12);
+        }
+
+        [Theory]   // concentric, auditor's narrow set (DR-07): the missing shapes raise U in 5 of 600 cases, by up to 7.9 %
+        [InlineData(0.632, 0.497, 0.45, 0.5, 0.4, 1.0788)]
+        [InlineData(0.827, 0.533, 0.50, 0.5, 0.3, 1.0555)]
+        public void AUD_R1_026_one_edge_shape_governs(double L, double B, double h, double cx, double cy, double ratio)
+        {
+            var r = Run(Load(L, B, h, h + 0.9, Math.Round(400 * L * B), 1.35), cx, cy, 16, 125, 30);
+            Assert.Equal(V2.PerimeterType.OneEdge, r.Overall.Type);
+            Assert.False(r.Overall.EdgeColumnRuleGoverns);                       // no moment: β = 1
+            Assert.Equal(1, r.Overall.Beta, 12);
+            // independent evaluation of the same shape: V = q·(F − A), u = 2(cy + ey) + cx + πa, for the edge facing y
+            double before = Math.Max(r.InsideOnly.U, r.CutOnly!.U);
+            Assert.True(Math.Abs(r.Overall.U / before - ratio) < 2e-3, $"{r.Overall.U / before}");
+        }
+
+        [Fact]
+        public void Edge_column_rule_applies_towards_the_interior_within_2d_only()
+        {
+            Assert.True(V2.ApplyEdgeColumnRule(-1, 0, 1, 0, true, true));         // eccentric to +x: away from the −x edge
+            Assert.False(V2.ApplyEdgeColumnRule(1, 0, 1, 0, true, true));         // towards the edge: Eq. 6.39
+            Assert.False(V2.ApplyEdgeColumnRule(1, 0, 0, 1, true, true));         // moment parallel to the edge only
+            Assert.False(V2.ApplyEdgeColumnRule(-1, 0, 1, 0, false, true));       // edge further than 2d
+            Assert.True(V2.ApplyEdgeColumnRule(-1, -1, 1, 0, true, true));
+            Assert.False(V2.ApplyEdgeColumnRule(-1, 1, 1, 1, true, true));        // one component towards the corner
+        }
+
+        [Fact]
+        public void Edge_column_rule_result_is_reproduced_by_hand()
+        {
+            var i = Load(2.2, 2.2, 0.6, 1.5, 1200, 1.35, 0, 90); var r = Run(i, 0.4, 0.4, 16, 150, 30);
+            Assert.True(r.Overall.EdgeColumnRuleGoverns); Assert.Equal(V2.PerimeterType.OneCorner, r.Overall.Type);
+            // corner facing −x: lx = ly = cx + ex = 1.3 m, d = 0.524 m; net pressure N_net/F (backfill outside the stem) with the linear part 12·M·x/(L³B)
+            double a = r.Overall.A, l = 1.3, w = 1.35 * 18 * 0.9, q0 = (1200 - w * 0.16) / 4.84, c = 12 * 90 / Math.Pow(2.2, 4);
+            double A = l * l + 2 * a * l + Math.PI * a * a / 4, sx = (1.1 * 1.1 - 0.04) / 2 * (l + a) - l * (Math.Pow(0.2 + a, 2) - 0.04) / 2 - (0.2 * Math.PI * a * a / 4 + a * a * a / 3);
+            double V = 1200 - (q0 * A + w * 0.16 - c * sx), uStar = 0.2 + 0.2 + Math.PI * a / 2;
+            Assert.Equal(V, r.Overall.VEdRed, 6);
+            Assert.Equal(V / (uStar * 0.524) / 1000, r.Overall.VEd, 9);
+            Assert.True(r.UWithoutEdgeColumnRule < r.Overall.U);
+            foreach (var (mx, my) in new[] { (0.0, -90.0), (90.0, 0.0), (-90.0, 0.0) })                           // square footing: direction and sign do not matter
+            {
+                var s = Run(Load(2.2, 2.2, 0.6, 1.5, 1200, 1.35, 0, my, mx), 0.4, 0.4, 16, 150, 30);
+                Assert.Equal(r.Overall.U, s.Overall.U, 8);
+            }
+        }
+
+        [Fact]
+        public void Production_reports_no_upper_limit_as_FAIL_and_a_near_edge_as_an_open_item()
+        {
+            CalculationRecord Rc06(FoundationLoadInput i, double cx, double cy)
+            {
+                var l = FoundationLoadAccounting.Evaluate(i);
+                return ConcentricPunching.Evaluate(l, new ColumnFootprint(Length.Metres(cx), Length.Metres(cy), Length.Metres(0), Length.Metres(0)),
+                    new SlabReinforcement(Length.Millimetres(i.Thickness.Millimetre - 68), Length.Millimetres(i.Thickness.Millimetre - 84), 1340, 1340), Stress.Megapascals(30), R1AuditFixture.TestProfile).Punching;
+            }
+            // H and M of opposite sign: M is 30 at the slab top and −18 at the base, so a moment is left when the perimeter reaches the corners
+            var u = Rc06(Load(1.6, 1.5, 0.8, 1.7, 700, 1.35, -60, 30), 0.4, 0.4);
+            Assert.Equal(CheckStatus.Fail, u.Result.Status);
+            Assert.Contains("no upper limit", u.Trace.Single(t => t.Symbol == "v_Ed(a*)").Expression);
+            var near = Rc06(Load(1.6, 1.0, 0.6, 1.5, 400, 1.35), 0.4, 0.4);        // clear distance 0.30 m < d
+            Assert.Equal(CheckStatus.NotVerified, near.Result.Status);
+            Assert.Contains("edge reinforcement", near.Result.Reason);
+            Assert.True(near.Result.Utilization!.Value.Value < 1);
         }
     }
 }

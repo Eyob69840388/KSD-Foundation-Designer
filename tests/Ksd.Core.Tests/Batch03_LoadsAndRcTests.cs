@@ -334,12 +334,12 @@ namespace Ksd.Core.Tests
         public void Out_of_scope_cases_are_blocked()
         {
             var ecc = FoundationLoadAccounting.Evaluate(B3.Pad(3, 3, 0.5, 0.5, 2700,
-                action: new PointAction(Point3.Origin, new ForceVector(0, 0, -2700), new MomentVector(0, 100, 0))));
+                action: new PointAction(Point3.Origin, new ForceVector(0, 0, -2700), new MomentVector(0, 1800, 0))));
+            // R1-T2 (P1): a moment or a near edge no longer blocks; partial contact (e ≈ 0.6 m > L/6) does
             Assert.Equal(CheckStatus.Blocked, ConcentricPunching.Evaluate(ecc, B3.Col(0.6), B3.Reo(500, 500, 2000, 2000), Stress.Megapascals(30), B3.Seed).Punching.Result.Status);
             var edge = FoundationLoadAccounting.Evaluate(B3.Pad(1.6, 1.6, 0.5, 0.5, 900));
             var e = ConcentricPunching.Evaluate(edge, B3.Col(0.4), B3.Reo(400, 400, 2000, 2000), Stress.Megapascals(30), B3.Seed);
-            Assert.Equal(CheckStatus.Blocked, e.Punching.Result.Status);
-            Assert.Contains("free edge", e.Punching.Result.Reason);
+            Assert.NotNull(e.Punching.Result.Utilization);                       // perimeters that reach an edge are evaluated (Fig. 6.15)
             var offCol = FoundationLoadAccounting.Evaluate(B3.Pad(3, 3, 0.5, 0.5, 2700));
             Assert.Equal(CheckStatus.Blocked, ConcentricPunching.Evaluate(offCol, B3.Col(0.6, 0.3), B3.Reo(500, 500, 2000, 2000), Stress.Megapascals(30), B3.Seed).Punching.Result.Status);
         }

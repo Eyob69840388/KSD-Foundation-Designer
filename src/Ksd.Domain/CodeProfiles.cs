@@ -427,7 +427,7 @@ namespace Ksd.Domain.CodeProfiles
             // FD-05 §5 RC04; §3 P07/P08 are the one-way shear constants; C_Rd,c = 0.18/γc requires P03.
             new CheckDefinition("RC04-ONE-WAY-SHEAR", "CES 149 §6.2.2 (FD-05 RC04)", new[] { "P03", "P07", "P08" }, Fd05),
             // FD-05 §5 RC06; §3 P09 punching C_Rd,c / k1 kept separate from one-way values; /γc requires P03.
-            new CheckDefinition("RC06-PUNCHING-FOOTING", "CES 149 §6.4.4 Eq. 6.47–6.51 (FD-05 RC06)", new[] { "P03", "P09a", "P09b" }, Fd05),
+            new CheckDefinition("RC06-PUNCHING-FOOTING", "CES 149 §6.4.2–6.4.4 Eq. 6.38–6.51 (FD-05 RC06; PO decision P1 of 2026-12-19: concentric and eccentric, perimeters of Fig. 6.15)", new[] { "P03", "P09a", "P09b" }, Fd05),
             // FD-05 §5 RC07 / §4: v_Rd,max = coef·ν·f_cd with f_cd = α_cc f_ck / γc (P01, P03) and coef = P10 (PD-1 pending).
             new CheckDefinition("RC07-PUNCHING-FACE", "CES 149 §6.4.5(3) Eq. 6.53 (FD-05 RC07; DR-01)", new[] { "P01", "P03", "P10", "P41", "P42" }, Fd05),
             // ---- B12 registrations (not activated: required parameters pending verification keep the gate BLOCKED) ----

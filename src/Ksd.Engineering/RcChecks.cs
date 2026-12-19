@@ -388,14 +388,13 @@ namespace Ksd.Engineering.Concrete
     }
 
     /// <summary>
-    /// Concentric footing punching without shear reinforcement, screening (CES 149 §6.4.4(2) Eq. 6.48–6.50;
-    /// FD-03 E05 §2–3, ETD-08). Interior rectangular loaded area at the base centroid; rounded control perimeters
-    /// u(a) = 2(cx+cy) + 2πa for 0 &lt; a ≤ 2d; relief ΔV(a) = ∫ structural net upward pressure over A(a);
-    /// v_Ed = (V_Ed − ΔV)/(u·d); v_Rd = max(C_Rd,c·k·(100ρ fck)^1/3, v_min)·2d/a with ρ = √(ρx·ρy) ≤ 0.02 and
-    /// d = (dx+dy)/2. The governing perimeter is found by a dense grid plus golden-section refinement (TOL-T09 target).
-    /// OUT OF SCOPE (returned BLOCKED): eccentric loading (non-zero moments), loaded area off the centroid,
-    /// perimeters reaching a free edge, overlapping perimeters, punching reinforcement.
-    /// The loaded-face check (Eq. 6.53) is reported separately: v_Rd,max = P10·ν·f_cd (DR-01), BLOCKED while P10/P41/P42 are unresolved.
+    /// Footing punching without shear reinforcement (CES 149 §6.4.4(2) Eq. 6.48–6.51; FD-03 E05 §2–3, ETD-08; PO decision P1 of 2026-12-19, R1-T2).
+    /// The search over all 0 &lt; a ≤ 2d, every perimeter shape of Fig. 6.15 and the moment rules are in <see cref="EccentricPunchingCandidateV2"/>;
+    /// without a moment and clear of the edges the result is the former concentric one: u(a) = 2(cx+cy) + 2πa, relief ΔV(a) = ∫ structural net upward
+    /// pressure over A(a), v_Rd = max(C_Rd,c·k·(100ρ fck)^1/3, v_min)·2d/a with ρ = √(ρx·ρy) ≤ 0.02 and d = (dx+dy)/2.
+    /// OUT OF SCOPE (returned BLOCKED): partial base contact, loaded area off the centroid, non-compressive column force, punching reinforcement.
+    /// A column face nearer than d to an edge is an open item (edge reinforcement, §9.3.1.4).
+    /// The loaded-face check (Eq. 6.53) is reported separately: v_Ed,0 = β·N/(u0·d) against v_Rd,max = P10·ν·f_cd (DR-01), BLOCKED while P10/P41/P42 are unresolved.
     /// </summary>
     public static class ConcentricPunching
     {
@@ -419,7 +418,7 @@ namespace Ksd.Engineering.Concrete
             CalculationRecord Blocked(string id, string why) =>
                 new CalculationRecord(CheckResult.Evaluate(id, null, null, blockedReason: why), lc, "n/a", Array.Empty<TraceEntry>());
 
-            string? scope = ScopeBlock(loads, col, reo, fck);
+            string? scope = EccentricPunchingCandidateV2.ScopeReason(loads, col, reo, fck);
             if (scope != null)
             {
                 res.Punching = Blocked(CheckId, scope);
@@ -437,25 +436,18 @@ namespace Ksd.Engineering.Concrete
             double stemA = loads.Stem == null ? 0 : loads.Stem.Cx.Metre * loads.Stem.Cy.Metre;
             double uniformUp = pEff + loads.BaseWaterPressure - loads.SlabDownwardPressure;
             double wOut = loads.BackfillDownwardPressure + loads.SurchargeDownwardPressure;
-            double Ar(double a) => cx * cy + 2 * (cx + cy) * a + Math.PI * a * a;
-            double Up(double a) => 2 * (cx + cy) + 2 * Math.PI * a;
-            double Relief(double a) => uniformUp * Ar(a) - wOut * (Ar(a) - stemA);
-
-            if (!(N > 0))
-            {
-                string why = $"Column force at the top of the foundation is not compressive (N = {N:R} kN): concentric punching screening not applicable; uplift/tension punching is out of scope.";
-                res.Punching = Blocked(CheckId, why);
-                res.Face = Blocked(FaceCheckId, why);
-                return res;
-            }
 
             // ---------- face (Eq. 6.53): demand reported; resistance BLOCKED (PD-1)
             double u0 = 2 * (cx + cy);
-            double vEd0 = N / (u0 * d) / 1000;
+            var ia = InterfaceAction(loads, col);
+            var e = EccentricPunchingCandidateV2.Evaluate(loads, col, reo, fck, profile);
+            // RC07 uses the RC06 rule on its own perimeter u0. The four faces lie inside the footing, so u0 is not a cut perimeter: Table 6.1 linear sum.
+            double betaFace = EccentricPunchingCandidateV2.FaceBeta(loads, col), vEd0 = betaFace * N / (u0 * d) / 1000;
             var faceTrace = new List<TraceEntry>
             {
                 new TraceEntry("u0", u0, "m", "2(cx + cy) (interior loaded area)", "CES 149 §6.4.5(3)"),
-                new TraceEntry("v_Ed,0", vEd0, "MPa", "V_Ed/(u0·d), β = 1 (concentric), no relief", "CES 149 Eq. 6.53"),
+                new TraceEntry("beta_0", betaFace, "-", "1 + Σ k·M_Ed·u0/(V_Ed·W0), W0 = c1²/2 + c1·c2 per axis (M_Ed as RC06)", "CES 149 Eq. 6.39, 6.53; PO decision P1"),
+                new TraceEntry("v_Ed,0", vEd0, "MPa", "β·V_Ed/(u0·d), no relief", "CES 149 Eq. 6.53"),
             };
             // DR-01 (owner approved): v_Rd,max = P10·ν·f_cd, ν = P41·(1 − f_ck/P42), f_cd = α_cc f_ck/γ_c. BLOCKED while any is unresolved.
             if (Params.TryGet(profile, Params.Def(FaceCheckId).RequiredParameterIds, out var fp, out var faceBlocked))
@@ -487,35 +479,38 @@ namespace Ksd.Engineering.Concrete
             double vmin = 0.035 * Math.Pow(k, 1.5) * Math.Sqrt(fckv);
             double vBase = Math.Max(base1, vmin);
 
-            double VEdRed(double a) => N - Relief(a);
-            double vEd(double a) => VEdRed(a) / (Up(a) * d) / 1000;
-            double vRd(double a) => vBase * 2 * d / a;
-            double U(double a) => vEd(a) / vRd(a);
-
-            double aMax = 2 * d, best = aMax / GridPoints, bestU = double.NegativeInfinity;
-            for (int i = 1; i <= GridPoints; i++)
+            if (!e.InScope)
             {
-                double a = aMax * i / GridPoints, ui = U(a);
-                if (ui > bestU) { bestU = ui; best = a; }
+                res.Punching = Blocked(CheckId, e.OutOfScopeReason!);
+                return res;
             }
-            double lo = Math.Max(aMax / GridPoints * 1e-6, best - aMax / GridPoints), hi = Math.Min(aMax, best + aMax / GridPoints);
-            double g = (Math.Sqrt(5) - 1) / 2;
-            for (int it = 0; it < 200; it++)
+            var gov = e.Overall; double aStar = gov.A, vEd = gov.VEd, vRd = gov.VRd, relief = N - gov.VEdRed;
+            if (gov.Unbounded && !(vEd > vRd))
             {
-                double x1 = hi - g * (hi - lo), x2 = lo + g * (hi - lo);
-                if (U(x1) > U(x2)) hi = x2; else lo = x1;
+                res.Punching = Blocked(CheckId, "Punching near the footing corners cannot be evaluated: the perimeter vanishes while a small moment remains.");
+                return res;
             }
-            double aStar = (lo + hi) / 2;
-            if (U(best) > U(aStar)) aStar = best;   // grid endpoint maximum (e.g. at a = 2d)
+            string shape = gov.Type switch
+            {
+                EccentricPunchingCandidateV2.PerimeterType.Inside => "closed perimeter, u = 2(cx + cy) + 2πa, A = cx·cy + 2(cx + cy)a + πa²",
+                EccentricPunchingCandidateV2.PerimeterType.EdgeCut => gov.Straight ? "two straight lines across the footing (Fig. 6.15)" : "offset line cut at two opposite edges (Fig. 6.15)",
+                EccentricPunchingCandidateV2.PerimeterType.Corner => "offset line cut at all four edges",
+                EccentricPunchingCandidateV2.PerimeterType.OneEdge => "perimeter open to the " + gov.Facing + " edge (Fig. 6.15)",
+                _ => "perimeter open to the " + gov.Facing + " corner (Fig. 6.15)",
+            };
+            int shapeCode = gov.Type == EccentricPunchingCandidateV2.PerimeterType.EdgeCut && gov.Straight ? 5 : (int)gov.Type;
+            string betaRule = gov.EdgeColumnRuleGoverns ? "§6.4.3(4)–(5), u1* of Fig. 6.20, governs over the Table 6.1 linear sum" : "1 + Σ k·M_Ed·u/(V_Ed,red·W), Table 6.1, linear sum of the axes";
 
-            res.Samples = new[] { d / 4, d / 2, d, 1.5 * d, 2 * d, aStar }.Select(a => (a, U(a))).ToArray();
+            res.Samples = new[] { d / 4, d / 2, d, 1.5 * d, 2 * d, aStar }.Select(a => (a, U: a == aStar ? gov.U : e.InsideAt(a))).Where(x => !double.IsNaN(x.U)).ToArray();
             var trace = new List<TraceEntry>
             {
                 new TraceEntry("N_imported", Nimp, "kN", "imported vertical structural action", "imported combination"),
                 new TraceEntry("V_Ed", N, "kN", "column force = N_imported − included design weights (foundation, backfill, surcharge)", "FD-03 ETD-02 (no double counting)"),
-                new TraceEntry("M_x,int", InterfaceAction(loads, col).M.KNm.X, "kN·m", "column moment at the column–slab interface (slab top), r × F from the imported action; within TOL-T01 of 0 for concentric scope", "CES 149 §6.4.3(3); R1 audit CI-1"),
-                new TraceEntry("M_y,int", InterfaceAction(loads, col).M.KNm.Y, "kN·m", "column moment at the column–slab interface (slab top)", "CES 149 §6.4.3(3); R1 audit CI-1"),
-                new TraceEntry("H_int", Math.Sqrt(Math.Pow(InterfaceAction(loads, col).F.KN.X, 2) + Math.Pow(InterfaceAction(loads, col).F.KN.Y, 2)), "kN", "horizontal force at the interface; within TOL-T01 of 0 for concentric scope", "R1 audit CI-1"),
+                new TraceEntry("M_x,int", ia.M.KNm.X, "kN·m", "column moment at the column–slab interface (slab top), r × F from the imported action", "CES 149 §6.4.3(3); R1 audit CI-1"),
+                new TraceEntry("M_y,int", ia.M.KNm.Y, "kN·m", "column moment at the column–slab interface (slab top)", "CES 149 §6.4.3(3); R1 audit CI-1"),
+                new TraceEntry("H_int", Math.Sqrt(Math.Pow(ia.F.KN.X, 2) + Math.Pow(ia.F.KN.Y, 2)), "kN", "horizontal force at the interface", "R1 audit CI-1"),
+                new TraceEntry("M_Ed,x", e.MxEd, "kN·m", "larger of M_x,int and the moment at the slab mid-depth (H·t/2 included)", "PO decision P1 (D2)"),
+                new TraceEntry("M_Ed,y", e.MyEd, "kN·m", "larger of M_y,int and the moment at the slab mid-depth (H·t/2 included)", "PO decision P1 (D2)"),
                 new TraceEntry("d", dmm, "mm", $"(dx + dy)/2 = ({reo.DX.Millimetre:R} + {reo.DY.Millimetre:R})/2", "CES 149 §6.4.2 / Eq. 6.38"),
                 new TraceEntry("rho_x", rhoX, "-", $"{reo.AsX:R}/(1000·{reo.DX.Millimetre:R})", "uniform bottom bars (width averaging c + 3d each side is uniform)"),
                 new TraceEntry("rho_y", rhoY, "-", $"{reo.AsY:R}/(1000·{reo.DY.Millimetre:R})", "CES 149 §6.4.4(1)"),
@@ -526,14 +521,23 @@ namespace Ksd.Engineering.Concrete
                 new TraceEntry("v_min", vmin, "MPa", "0.035·k^1.5·√fck", "CES 149 Eq. 6.3N"),
                 new TraceEntry("q_struct", uniformUp - wOut, "kPa", "structural net upward pressure outside the stem (p_eff + u − w_down)", "FD-03 E05 §2"),
                 new TraceEntry("a*", aStar, "m", $"governing offset, grid {GridPoints} + golden refinement over (0, 2d]", "FD-03 E05 §7"),
-                new TraceEntry("u(a*)", Up(aStar), "m", "2(cx + cy) + 2πa", "CES 149 §6.4.2"),
-                new TraceEntry("A(a*)", Ar(aStar), "m²", "cx·cy + 2(cx + cy)a + πa²", "FD-03 E05 §2"),
-                new TraceEntry("dV_Ed(a*)", Relief(aStar), "kN", "∫ structural net upward pressure over A(a*)", "CES 149 Eq. 6.48"),
-                new TraceEntry("V_Ed,red(a*)", VEdRed(aStar), "kN", "V_Ed − ΔV_Ed", "CES 149 Eq. 6.48"),
-                new TraceEntry("v_Ed(a*)", vEd(aStar), "MPa", "V_Ed,red/(u·d)", "CES 149 Eq. 6.49"),
-                new TraceEntry("v_Rd(a*)", vRd(aStar), "MPa", "max(v_Rd,c,base, v_min)·2d/a", "CES 149 Eq. 6.50"),
+                new TraceEntry("perimeter_type", shapeCode, "-", shape, "CES 149 §6.4.2(4); 0 closed, 1 cut line, 2 four cuts, 3 one edge, 4 corner, 5 straight lines"),
+                new TraceEntry("facing_x", gov.FacingX, "-", "side of the open perimeter (+1, −1; 0 none)", "CES 149 Fig. 6.15"),
+                new TraceEntry("facing_y", gov.FacingY, "-", "side of the open perimeter (+1, −1; 0 none)", "CES 149 Fig. 6.15"),
+                new TraceEntry("u(a*)", gov.Length, "m", shape + "; unsupported edges not counted", "CES 149 §6.4.2"),
+                new TraceEntry("A(a*)", gov.Area, "m²", "area enclosed by the perimeter and the footing edges", "FD-03 E05 §2"),
+                new TraceEntry("dV_Ed(a*)", relief, "kN", "∫ structural net upward pressure over A(a*)", "CES 149 Eq. 6.48"),
+                new TraceEntry("V_Ed,red(a*)", gov.VEdRed, "kN", "V_Ed − ΔV_Ed", "CES 149 Eq. 6.48"),
+                new TraceEntry("beta(a*)", gov.Beta, "-", betaRule + "; soil-pressure moment inside the perimeter deducted", "CES 149 §6.4.3, Eq. 6.51; PO decision P1 (D3)"),
+                new TraceEntry("v_Ed(a*)", vEd, "MPa", gov.Unbounded ? "β·V_Ed,red/(u·d) at the last perimeter before the corners: no upper limit" : "β·V_Ed,red/(u·d)", "CES 149 Eq. 6.49, 6.51"),
+                new TraceEntry("v_Rd(a*)", vRd, "MPa", "max(v_Rd,c,base, v_min)·2d/a", "CES 149 Eq. 6.50"),
             };
-            var cr = CheckResult.Evaluate(CheckId, Math.Max(0, vEd(aStar)), vRd(aStar));
+            if (betaFace > 1 || gov.Type != EccentricPunchingCandidateV2.PerimeterType.Inside)
+                trace.Add(new TraceEntry("U_table61", gov.Unbounded ? vEd / vRd : e.UWithoutEdgeColumnRule, "-", "for information: highest U with the Table 6.1 linear sum on every perimeter, without §6.4.3(4)–(5)", "PO decision P1"));
+            trace.Add(new TraceEntry("edge_reinforcement", e.EdgeReinforcementRequired ? 1 : 0, "-", "1 when a column face is nearer than d to an edge", "CES 149 §6.4.2(5), §9.3.1.4"));
+            var cr = e.EdgeReinforcementRequired
+                ? CheckResult.ScreeningWithOpenItems(CheckId, Math.Max(0, vEd), vRd, new[] { "edge reinforcement to §9.3.1.4: a column face is nearer than d to a footing edge" })
+                : CheckResult.Evaluate(CheckId, Math.Max(0, vEd), vRd);
             if (cr.Utilization.HasValue) trace.Add(new TraceEntry("U", cr.Utilization.Value.Value, "-", "v_Ed/v_Rd at a* (unrounded)", "D1"));
             res.Punching = new CalculationRecord(cr, lc, $"control perimeter a = {aStar:R} m from loaded face", trace);
             return res;
@@ -558,36 +562,5 @@ namespace Ksd.Engineering.Concrete
         /// <summary>R1 audit CI-1: the imported structural action transferred (r × F) to the column centroid at the slab top.</summary>
         public static PointAction InterfaceAction(LoadAccountingResult loads, ColumnFootprint col) =>
             LoadTransfer.TransferTo(loads.StructuralAction, new Point3(col.X0.Metre, col.Y0.Metre, loads.Thickness.Metre));
-
-        private static string? ScopeBlock(LoadAccountingResult loads, ColumnFootprint col, SlabReinforcement reo, Stress fck)
-        {
-            string? invalid = Params.ValidateInputs(loads, col, reo, fck);
-            if (invalid != null) return invalid;
-            bool Zero(Moment m) => ToleranceRegistry.Compare("TOL-T01", m, Moment.KilonewtonMetres(0)).Outcome == ComparisonOutcome.Within;
-            bool ZeroLen(Length l) => ToleranceRegistry.Compare("TOL-T01", l, Length.Metres(0)).Outcome == ComparisonOutcome.Within;
-            if (!Zero(loads.ContactInput!.Qx) || !Zero(loads.ContactInput.Qy))
-                return "Eccentric loading (non-zero first moments at the base): eccentric punching (Eq. 6.51) is outside this concentric screening.";
-            // R1 audit CI-1 (AUD-R1-001): decide "concentric" from the action at the column–slab interface (column centroid, slab top).
-            // A column moment can be cancelled at the base by H·h (zero base first moments) while the slab still receives it.
-            var ia = InterfaceAction(loads, col);
-            bool ZeroF(double kn) => ToleranceRegistry.Compare("TOL-T01", Force.Kilonewtons(kn), Force.Kilonewtons(0)).Outcome == ComparisonOutcome.Within;
-            double mx = ia.M.KNm.X, my = ia.M.KNm.Y, hx = ia.F.KN.X, hy = ia.F.KN.Y;
-            if (!Zero(Moment.KilonewtonMetres(mx)) || !Zero(Moment.KilonewtonMetres(my)))
-                return $"Eccentric loading at the column–slab interface (M_x = {mx:R} kN·m, M_y = {my:R} kN·m at the slab top): moment transfer to the slab " +
-                       "requires eccentric punching (CES 149 Eq. 6.51), which is BLOCKED pending gate 4; outside this concentric screening (R1 audit CI-1).";
-            if (!ZeroF(hx) || !ZeroF(hy))
-                return $"Horizontal force at the column–slab interface (H_x = {hx:R} kN, H_y = {hy:R} kN) produces a moment H·(t/2) = " +
-                       $"{Math.Sqrt(hx * hx + hy * hy) * loads.Thickness.Metre / 2:R} kN·m about the slab mid-depth: eccentric punching (CES 149 Eq. 6.51) is " +
-                       "BLOCKED pending gate 4; outside this concentric screening (R1 audit CI-1).";
-            if (!ZeroLen(col.X0) || !ZeroLen(col.Y0))
-                return "Loaded area is not at the base centroid: outside concentric screening.";
-            double d = (reo.DX.Metre + reo.DY.Metre) / 2;
-            if (col.Cx.Metre / 2 + 2 * d > loads.L.Metre / 2 || col.Cy.Metre / 2 + 2 * d > loads.B.Metre / 2)
-                return "Control perimeters within 2d reach a free edge: unsupported edge condition (not in scope).";
-            if (loads.Stem != null && (loads.Stem.Cx.Metre > col.Cx.Metre || loads.Stem.Cy.Metre > col.Cy.Metre
-                || !ZeroLen(loads.Stem.X0) || !ZeroLen(loads.Stem.Y0)))
-                return "Stem footprint must be centred and within the loaded area for this screening.";
-            return null;
-        }
     }
 }

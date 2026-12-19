@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Ksd.Domain.Tolerances;
 using Ksd.Domain.Units;
 using Ksd.Engineering.Actions;
@@ -7,21 +8,23 @@ using Ksd.Engineering.Loads;
 namespace Ksd.Engineering.Concrete
 {
     /// <summary>
-    /// R1-N4 (gate 4): CANDIDATE v2 for concentric and eccentric punching of a centred column footing. INACTIVE and NOT APPROVED: no check id,
-    /// no CheckResult; only tests and tools/ call it. Production RC06 (<see cref="ConcentricPunching"/>) is unchanged and stays BLOCKED in these cases.
-    /// It implements the options recommended by the PM (docs/eng/R1-corrections/W13-Gate4-Candidate-v2.md):
+    /// R1-N4, activated by R1-T2 (PO decision P1, 2026-12-19): the method behind production RC06/RC07 (<see cref="ConcentricPunching"/>) for concentric
+    /// and eccentric punching of a centred column footing. Parameter values stay TEST-ONLY and the CES wording is NOT CONFIRMED.
+    /// Method: docs/eng/R1-corrections/W13-Gate4-Candidate-v2.md and W14-Gate4-Activation.md:
     /// <list type="bullet">
     /// <item>D1: search over all 0 &lt; a ≤ 2d. Where a perimeter meets a free edge (§6.4.2(4), Fig. 6.15) the unsupported edge is not counted in u.
     /// Two shapes are evaluated and the higher U is kept: the offset line cut at the edge, and straight lines running perpendicular to the edge.
+    /// R1-T2 adds the one-edge (U) and corner (L) shapes of Fig. 6.15, used where they are shorter than the closed perimeter at the same a (§6.4.2(4)).
     /// The edge-reinforcement condition of §6.4.2(5) is flagged where a column face is nearer than d to an edge.</item>
     /// <item>D2: M_Ed per axis = max(|M_int|, |M_int + H·t/2|), signs from the same combination.</item>
     /// <item>D3: switch. The moment of the linear soil pressure inside the perimeter is deducted (default) or not.</item>
+    /// <item>R1-T2: one-edge and corner perimeters with a moment take the larger of the Table 6.1 linear sum and §6.4.3(4)–(5) (u1*), see <see cref="EdgeColumnRule"/>.</item>
     /// </list>
     /// Otherwise as candidate v1: Eq. 6.51 with k from Table 6.1 (EP-2), W = ∫|e|dl (EP-3), linear biaxial sum (EP-4), full contact and centred column (EP-5).
     /// </summary>
     public static class EccentricPunchingCandidateV2
     {
-        public enum PerimeterType { Inside, EdgeCut, Corner }
+        public enum PerimeterType { Inside, EdgeCut, Corner, OneEdge, OneCorner }
 
         public sealed class Options
         {
@@ -29,6 +32,10 @@ namespace Ksd.Engineering.Concrete
             public bool DeductSoilPressureMoment { get; set; } = true;
             /// <summary>D1: also evaluate the straight perimeters perpendicular to a cut edge (Fig. 6.15). False: only the offset line cut at the edge.</summary>
             public bool StraightPerimeters { get; set; } = true;
+            /// <summary>R1-T2 (AUD-R1-026): also evaluate the one-edge and corner perimeters of Fig. 6.15.</summary>
+            public bool OneEdgeAndCornerShapes { get; set; } = true;
+            /// <summary>R1-T2 (P1): apply §6.4.3(4)–(5) to one-edge and corner perimeters with a moment. False is for comparison only.</summary>
+            public bool EdgeColumnRule { get; set; } = true;
             public int GridPoints { get; set; } = 4000;
         }
 
@@ -44,6 +51,16 @@ namespace Ksd.Engineering.Concrete
             public double Iyy { get; }
         }
 
+        /// <summary>A one-edge or corner perimeter: also the first moments of the enclosed area, and the reduced length u1* of Fig. 6.20. Wx, Wy are about the centroid of the perimeter.</summary>
+        public readonly struct OpenPerimeter
+        {
+            public OpenPerimeter(Perimeter p, double sx, double sy, double uStar) { P = p; Sx = sx; Sy = sy; UStar = uStar; }
+            public Perimeter P { get; }
+            public double Sx { get; }
+            public double Sy { get; }
+            public double UStar { get; }
+        }
+
         public sealed class Governing
         {
             public double U { get; internal set; } = double.NegativeInfinity;
@@ -54,6 +71,16 @@ namespace Ksd.Engineering.Concrete
             public double Beta { get; internal set; } = double.NaN;
             public double VEdRed { get; internal set; } = double.NaN;
             public double Length { get; internal set; } = double.NaN;
+            public double Area { get; internal set; } = double.NaN;
+            /// <summary>Stresses in MPa at the governing perimeter; for an unbounded result, at the last perimeter before the corners.</summary>
+            public double VEd { get; internal set; } = double.NaN;
+            public double VRd { get; internal set; } = double.NaN;
+            /// <summary>Edge or corner faced by a one-edge / corner perimeter, e.g. "+x" or "+x−y".</summary>
+            public string Facing { get; internal set; } = "";
+            public int FacingX { get; internal set; }
+            public int FacingY { get; internal set; }
+            /// <summary>§6.4.3(4)–(5) gave the higher U.</summary>
+            public bool EdgeColumnRuleGoverns { get; internal set; }
             /// <summary>The retained perimeter shrinks to the footing corners while a moment remains: U has no upper bound.</summary>
             public bool Unbounded => double.IsPositiveInfinity(U);
         }
@@ -73,6 +100,58 @@ namespace Ksd.Engineering.Concrete
             public double MxEd { get; internal set; }
             public double MyEd { get; internal set; }
             public double TwoD { get; internal set; }
+            /// <summary>Highest U of the one-edge and corner shapes; null when none is shorter than the closed perimeter.</summary>
+            public Governing? OpenOnly { get; internal set; }
+            /// <summary>Highest U with the Table 6.1 linear sum on every perimeter, i.e. without §6.4.3(4)–(5).</summary>
+            public double UWithoutEdgeColumnRule { get; internal set; }
+            internal Func<double, double> InsideAt { get; set; } = _ => double.NaN;
+        }
+
+        /// <summary>∫|e|dl along a straight line of length l whose distance e from the axis runs from e0 to e1.</summary>
+        private static double LineW(double e0, double e1, double l) =>
+            e0 * e1 >= 0 ? l * Math.Abs(e0 + e1) / 2 : l * (e0 * e0 + e1 * e1) / (2 * Math.Abs(e1 - e0));
+
+        /// <summary>∫|c + a·sin t|·a dt over a quarter circle (c is the distance of its centre from the axis).</summary>
+        private static double ArcW(double c, double a)
+        {
+            double F(double t) => c * t - a * Math.Cos(t);
+            double h = Math.PI / 2;
+            if (c >= 0) return a * (F(h) - F(0));
+            if (c <= -a) return -a * (F(h) - F(0));
+            double z = Math.Asin(-c / a);
+            return a * (F(h) - F(z) - (F(z) - F(0)));
+        }
+
+        /// <summary>
+        /// Fig. 6.15, loaded area near one edge: lines perpendicular to the edge at +x from the far side of the column, the other three sides closed at a.
+        /// Wy is about the axis of symmetry. u1* (Fig. 6.20a): the lines perpendicular to the edge count for min(1.5d, 0.5c1) only.
+        /// </summary>
+        public static OpenPerimeter OneEdge(double hx, double hy, double halfX, double a, double d)
+        {
+            double cy = 2 * hy, l = halfX + hx, q = Math.PI * a * a / 4, q1 = a * a * a / 3, q2 = Math.PI * a * a * a * a / 16;
+            double u = 2 * l + cy + Math.PI * a, area = l * (cy + 2 * a) + a * cy + 2 * q;
+            double sx = (halfX * halfX - hx * hx) / 2 * (cy + 2 * a) - cy * ((hx + a) * (hx + a) - hx * hx) / 2 - 2 * (hx * q + q1);
+            double ixx = (Cube(halfX) + Cube(hx)) / 3 * (cy + 2 * a) + cy * (Cube(hx + a) - Cube(hx)) / 3 + 2 * (hx * hx * q + 2 * hx * q1 + q2);
+            double iyy = l * Cube(cy + 2 * a) / 12 + a * Cube(cy) / 12 + 2 * (hy * hy * q + 2 * hy * q1 + q2);
+            double m = (halfX * halfX - hx * hx - 2 * (hx * Math.PI * a / 2 + a * a) - cy * (hx + a)) / u;
+            double wx = 2 * LineW(-hx - m, halfX - m, l) + 2 * ArcW(hx + m, a) + cy * Math.Abs(hx + a + m);
+            double wy = 2 * l * (hy + a) + 2 * ArcW(hy, a) + hy * hy;
+            return new OpenPerimeter(new Perimeter(u, area, wx, wy, ixx, iyy), sx, 0, cy + 2 * Math.Min(1.5 * d, hx) + Math.PI * a);
+        }
+
+        /// <summary>Fig. 6.15, loaded area near the corner at (+x, +y): perpendicular lines to both edges, the other two sides closed at a. u1*: Fig. 6.20b.</summary>
+        public static OpenPerimeter OneCorner(double hx, double hy, double halfX, double halfY, double a, double d)
+        {
+            double lx = halfX + hx, ly = halfY + hy, q = Math.PI * a * a / 4, q1 = a * a * a / 3, q2 = Math.PI * a * a * a * a / 16, u = lx + ly + Math.PI * a / 2;
+            (double s, double i, double w) Axis(double h, double half, double l, double other)
+            {
+                double s = (half * half - h * h) / 2 * (other + a) - other * ((h + a) * (h + a) - h * h) / 2 - (h * q + q1);
+                double i = (Cube(half) + Cube(h)) / 3 * (other + a) + other * (Cube(h + a) - Cube(h)) / 3 + h * h * q + 2 * h * q1 + q2;
+                double m = ((half * half - h * h) / 2 - other * (h + a) - (h * Math.PI * a / 2 + a * a)) / u;
+                return (s, i, LineW(-h - m, half - m, l) + other * Math.Abs(h + a + m) + ArcW(h + m, a));
+            }
+            var x = Axis(hx, halfX, lx, ly); var y = Axis(hy, halfY, ly, lx);
+            return new OpenPerimeter(new Perimeter(u, lx * ly + a * (lx + ly) + q, x.w, y.w, x.i, y.i), x.s, y.s, Math.Min(1.5 * d, hx) + Math.Min(1.5 * d, hy) + Math.PI * a / 2);
         }
 
         /// <summary>
@@ -119,6 +198,17 @@ namespace Ksd.Engineering.Concrete
         private static double F2(double s, double a) => s * (2 * s * s - a * a) * Root(s, a) / 8 + a * a * a * a * Math.Asin(Math.Min(1, s / a)) / 8;
         private static double Cube(double v) => v * v * v;
 
+        /// <summary>
+        /// R1-T2: §6.4.3(4)–(5) applies to an edge (corner) column connection when the eccentricity is towards the interior. A column counts as one when every edge
+        /// it faces is nearer than 2d, the reach of the basic control perimeter; further away, the perimeter keeps the Table 6.1 linear sum.
+        /// </summary>
+        internal static bool ApplyEdgeColumnRule(int sx, int sy, int eccX, int eccY, bool nearX, bool nearY)
+        {
+            if ((sx != 0 && !nearX) || (sy != 0 && !nearY)) return false;
+            bool outward = sx * eccX > 0 || sy * eccY > 0, inward = sx * eccX < 0 || sy * eccY < 0;
+            return inward && !outward;
+        }
+
         /// <summary>D2: the signed moment with the larger magnitude of M_int and M_int + H·t/2.</summary>
         internal static double Larger(double atTop, double atMidDepth) => Math.Abs(atMidDepth) > Math.Abs(atTop) ? atMidDepth : atTop;
 
@@ -133,32 +223,59 @@ namespace Ksd.Engineering.Concrete
             return Math.Sign(mEd) == Math.Sign(mBase) ? Math.Max(0, m - Math.Min(m, Math.Abs(mBase)) * ratio) : m + Math.Abs(mBase) * ratio;
         }
 
+        /// <summary>Reason why the method does not apply, or null. Shared by RC06 and RC07.</summary>
+        internal static string? ScopeReason(LoadAccountingResult loads, ColumnFootprint col, SlabReinforcement reo, Stress fck)
+        {
+            string? invalid = Params.ValidateInputs(loads, col, reo, fck);
+            if (invalid != null) return invalid;
+            if (loads.Contact == null || loads.Contact.Status != Contact.ContactStatus.FullContact) return "EP-5: full base contact is required: punching with partial contact is not supported in R1.";
+            bool ZeroLen(Length l) => ToleranceRegistry.Compare("TOL-T01", l, Length.Metres(0)).Outcome == ComparisonOutcome.Within;
+            if (!ZeroLen(col.X0) || !ZeroLen(col.Y0)) return "Loaded area is not at the base centroid: punching of an off-centre column is not supported in R1 (EP-5).";
+            double hx = col.Cx.Metre / 2, hy = col.Cy.Metre / 2, X = loads.L.Metre / 2, Y = loads.B.Metre / 2, ex = X - hx, ey = Y - hy;
+            if (!(ex > 0) || !(ey > 0)) return "The column face is on or outside a footing edge: punching is not supported in R1.";
+            if (loads.Stem != null && (loads.Stem.Cx.Metre > col.Cx.Metre || loads.Stem.Cy.Metre > col.Cy.Metre || !ZeroLen(loads.Stem.X0) || !ZeroLen(loads.Stem.Y0)))
+                return "EP-5: stem footprint must be centred and within the loaded area (other stems are not supported in R1).";
+            if (!(loads.ColumnLoadKN > 0))
+                return $"Column force at the top of the foundation is not compressive (N = {loads.ColumnLoadKN:R} kN): punching not applicable; uplift/tension punching is out of scope (EP-5).";
+            return null;
+        }
+
+        /// <summary>M_Ed per axis (D2), signed, from the same combination, and the moments at the founding plane (r × F).</summary>
+        private static (double Mx, double My, double BaseX, double BaseY) Moments(LoadAccountingResult loads, ColumnFootprint col)
+        {
+            MomentVector At(double z) => LoadTransfer.TransferTo(loads.StructuralAction, new Point3(col.X0.Metre, col.Y0.Metre, z)).M;
+            double t = loads.Thickness.Metre; var top = At(t).KNm; var mid = At(t / 2).KNm; var bottom = At(0).KNm;
+            return (Larger(top.X, mid.X), Larger(top.Y, mid.Y), bottom.X, bottom.Y);
+        }
+
+        /// <summary>
+        /// RC07: β on the column-face perimeter u0 (a = 0), Table 6.1 linear sum with the same M_Ed and deduction as RC06. It does not depend on d or the bars,
+        /// so at given L, B and h the face stress β·N/(u0·d) decreases with d (used by the sizing search).
+        /// </summary>
+        public static double FaceBeta(LoadAccountingResult loads, ColumnFootprint col)
+        {
+            double hx = col.Cx.Metre / 2, hy = col.Cy.Metre / 2, X = loads.L.Metre / 2, Y = loads.B.Metre / 2; var m = Moments(loads, col);
+            double mY = Remaining(m.My, m.BaseY, Cube(hx / X) * hy / Y, true) / (4 * (hx * hx / 2 + hx * hy)), mX = Remaining(m.Mx, m.BaseX, Cube(hy / Y) * hx / X, true) / (4 * (hy * hy / 2 + hx * hy));
+            return 1 + 4 * (hx + hy) / loads.ColumnLoadKN * (EccentricPunchingCandidate.K(hx, hy) * mY + EccentricPunchingCandidate.K(hy, hx) * mX);
+        }
+
         public static Result Evaluate(LoadAccountingResult loads, ColumnFootprint col, SlabReinforcement reo, Stress fck, Ksd.Domain.CodeProfiles.CodeProfile profile, Options? options = null)
         {
             if (loads == null || col == null || reo == null || profile == null) throw new ArgumentNullException();
             var opt = options ?? new Options();
             if (opt.GridPoints < 10) throw new ArgumentOutOfRangeException(nameof(options));
-            string? invalid = Params.ValidateInputs(loads, col, reo, fck);
-            if (invalid != null) return new Result(invalid);
-            if (loads.Contact == null || loads.Contact.Status != Contact.ContactStatus.FullContact) return new Result("EP-5: full base contact required.");
-            bool ZeroLen(Length l) => ToleranceRegistry.Compare("TOL-T01", l, Length.Metres(0)).Outcome == ComparisonOutcome.Within;
-            if (!ZeroLen(col.X0) || !ZeroLen(col.Y0)) return new Result("EP-5: column must be at the base centroid.");
+            string? scope = ScopeReason(loads, col, reo, fck);
+            if (scope != null) return new Result(scope);
             double hx = col.Cx.Metre / 2, hy = col.Cy.Metre / 2, X = loads.L.Metre / 2, Y = loads.B.Metre / 2, ex = X - hx, ey = Y - hy, d = (reo.DX.Metre + reo.DY.Metre) / 2;
-            if (!(ex > 0) || !(ey > 0)) return new Result("The column face is on or outside a footing edge: no perimeter around the column exists on that side.");
-            if (loads.Stem != null && (loads.Stem.Cx.Metre > col.Cx.Metre || loads.Stem.Cy.Metre > col.Cy.Metre || !ZeroLen(loads.Stem.X0) || !ZeroLen(loads.Stem.Y0)))
-                return new Result("EP-5: stem footprint must be centred and within the loaded area.");
             if (!Params.TryGet(profile, Params.Def(ConcentricPunching.CheckId).RequiredParameterIds, out var p, out var blocked)) return new Result(blocked!);
             double N = loads.ColumnLoadKN;
-            if (!(N > 0)) return new Result("EP-5: column force is not compressive.");
 
             // Actions: signed moments at the slab top, at mid-depth and at the founding plane, all from the same combination (r × F).
-            MomentVector At(double z) => LoadTransfer.TransferTo(loads.StructuralAction, new Point3(col.X0.Metre, col.Y0.Metre, z)).M;
-            double t = loads.Thickness.Metre; var top = At(t).KNm; var mid = At(t / 2).KNm; var bottom = At(0).KNm;
-            double mx = Larger(top.X, mid.X), my = Larger(top.Y, mid.Y);
+            var (mx, my, baseX, baseY) = Moments(loads, col);
 
             // Resistance and vertical relief: the same basis as RC06.
             double stemA = loads.Stem == null ? 0 : loads.Stem.Cx.Metre * loads.Stem.Cy.Metre, dmm = d * 1000, fckv = fck.Megapascal;
-            double up = loads.Contact.CoefA + loads.BaseWaterPressure - loads.SlabDownwardPressure, wOut = loads.BackfillDownwardPressure + loads.SurchargeDownwardPressure;
+            double up = loads.Contact!.CoefA + loads.BaseWaterPressure - loads.SlabDownwardPressure, wOut = loads.BackfillDownwardPressure + loads.SurchargeDownwardPressure;
             double rho = Math.Min(Math.Sqrt(reo.AsX / (1000 * reo.DX.Millimetre) * (reo.AsY / (1000 * reo.DY.Millimetre))), 0.02), k = Math.Min(1 + Math.Sqrt(200 / dmm), 2.0);
             double vBase = Math.Max(p["P09a"] / p["P03"] * k * Math.Pow(100 * rho * fckv, 1.0 / 3.0), 0.035 * Math.Pow(k, 1.5) * Math.Sqrt(fckv));
             double kx = EccentricPunchingCandidate.K(hx, hy), ky = EccentricPunchingCandidate.K(hy, hx), ifx = 4 * Cube(X) * Y / 3, ify = 4 * Cube(Y) * X / 3;
@@ -167,23 +284,69 @@ namespace Ksd.Engineering.Concrete
             {
                 vred = N - (up * q.Area - wOut * (q.Area - stemA));
                 // v_Ed = β·V_red/(u·d) written as V_red/(u·d) + Σ k·M/(W·d), which stays defined when V_red → 0 at the corners
-                double m = kx * Remaining(my, bottom.Y, q.Ixx / ifx, opt.DeductSoilPressureMoment) / q.Wx + ky * Remaining(mx, bottom.X, q.Iyy / ify, opt.DeductSoilPressureMoment) / q.Wy;
+                double m = kx * Remaining(my, baseY, q.Ixx / ifx, opt.DeductSoilPressureMoment) / q.Wx + ky * Remaining(mx, baseX, q.Iyy / ify, opt.DeductSoilPressureMoment) / q.Wy;
                 beta = 1 + m * q.U / vred;
                 return (Math.Max(0, vred) / q.U + m) / d / 1000 / (vBase * 2 * d / a);
+            }
+
+            // Direction of the resultant eccentricity (M_y = x·N, M_x = −y·N); a moment within TOL-T01 of zero has none.
+            bool ZeroM(double m) => ToleranceRegistry.Compare("TOL-T01", Moment.KilonewtonMetres(m), Moment.KilonewtonMetres(0)).Outcome == ComparisonOutcome.Within;
+            int eccX = ZeroM(my) ? 0 : Math.Sign(my), eccY = ZeroM(mx) ? 0 : -Math.Sign(mx);
+            double bx = loads.Contact.CoefBx, by = loads.Contact.CoefBy;
+            // One-edge / corner perimeter facing (sx, sy): the vertical relief includes the linear part of the pressure, which does not cancel on these shapes.
+            double UtilOpen(double a, OpenPerimeter o, int sx, int sy, bool rule, out double beta, out double vred, out bool byRule)
+            {
+                var q = o.P;
+                vred = N - (up * q.Area + bx * sx * o.Sx + by * sy * o.Sy - wOut * (q.Area - stemA));
+                double mX = kx * Remaining(my, baseY, q.Ixx / ifx, opt.DeductSoilPressureMoment) / q.Wx, mY = ky * Remaining(mx, baseX, q.Iyy / ify, opt.DeductSoilPressureMoment) / q.Wy;
+                double v = Math.Max(0, vred), s = v / q.U + mX + mY; byRule = false;
+                if (rule && ApplyEdgeColumnRule(sx, sy, eccX, eccY, ex < 2 * d, ey < 2 * d))
+                {
+                    double e = v / o.UStar + (sx != 0 && sy != 0 ? 0 : sx != 0 ? mY : mX);      // §6.4.3(4): moment parallel to the edge added; (5): uniform on u1*
+                    if (e > s) { s = e; byRule = true; }
+                }
+                beta = s * q.U / vred;
+                return s / d / 1000 / (vBase * 2 * d / a);
             }
 
             var res = new Result { EdgeReinforcementRequired = Math.Min(ex, ey) < d, MxEd = mx, MyEd = my, TwoD = 2 * d };
             double near = Math.Min(ex, ey), far = Math.Max(ex, ey), corner = Math.Sqrt(ex * ex + ey * ey), lim = 2 * d;
             Governing Search(double from, double to, PerimeterType type, bool straight, Func<double, Perimeter> geometry)
             {
-                int G = opt.GridPoints; double step = (to - from) / G, best = double.NaN, bestU = double.NegativeInfinity;
+                int G = Math.Max(10, (int)Math.Ceiling(opt.GridPoints * (to - from) / lim - 1e-9)); double step = (to - from) / G, best = double.NaN, bestU = double.NegativeInfinity;
                 double Ua(double a) => Util(a, geometry(a), out _, out _);
                 for (int i = from > 0 ? 0 : 1; i <= G; i++) { double a = from + step * i, ui = Ua(a); if (ui > bestU) { bestU = ui; best = a; } }
                 double lo = Math.Max(from > 0 ? from : step * 1e-6, best - step), hi = Math.Min(to, best + step), g = (Math.Sqrt(5) - 1) / 2;
                 for (int it = 0; it < 100; it++) { double x1 = hi - g * (hi - lo), x2 = lo + g * (hi - lo); if (Ua(x1) > Ua(x2)) hi = x2; else lo = x1; }
                 double s = (lo + hi) / 2; if (Ua(best) > Ua(s)) s = best;
                 double U = Util(s, geometry(s), out var beta, out var vred);
-                return new Governing { U = U, A = s, Type = type, Straight = straight, Beta = beta, VEdRed = vred, Length = geometry(s).U };
+                var q = geometry(s); double vr = vBase * 2 * d / s;
+                return new Governing { U = U, A = s, Type = type, Straight = straight, Beta = beta, VEdRed = vred, Length = q.U, Area = q.Area, VEd = U * vr, VRd = vr };
+            }
+            Governing? SearchOpen(double to, int sx, int sy, bool rule)
+            {
+                OpenPerimeter O(double a)
+                {
+                    if (sx != 0 && sy != 0) return OneCorner(hx, hy, X, Y, a, d);
+                    if (sx != 0) return OneEdge(hx, hy, X, a, d);
+                    var o = OneEdge(hy, hx, Y, a, d);                                            // same shape with the axes exchanged
+                    return new OpenPerimeter(new Perimeter(o.P.U, o.P.Area, o.P.Wy, o.P.Wx, o.P.Iyy, o.P.Ixx), 0, o.Sx, o.UStar);
+                }
+                // §6.4.2(4): the open perimeter is used where it is shorter than the closed one; u_open − u_closed decreases with a, so that is a range a > a0
+                double open0 = O(0).P.U, rate = sx != 0 && sy != 0 ? 1.5 * Math.PI : Math.PI, from = Math.Max(0, (open0 - 4 * (hx + hy)) / rate);
+                if (!(to > from)) return null;
+                double Ua(double a) => UtilOpen(a, O(a), sx, sy, rule, out _, out _, out _);
+                int G = Math.Max(10, opt.GridPoints / 10); double step = (to - from) / G, best = to, bestU = double.NegativeInfinity;
+                for (int i = 1; i <= G; i++) { double a = from + step * i, ui = Ua(a); if (ui > bestU) { bestU = ui; best = a; } }
+                double lo = Math.Max(from + step * 1e-6, best - step), hi = Math.Min(to, best + step), g = (Math.Sqrt(5) - 1) / 2;
+                for (int it = 0; it < 80; it++) { double x1 = hi - g * (hi - lo), x2 = lo + g * (hi - lo); if (Ua(x1) > Ua(x2)) hi = x2; else lo = x1; }
+                double s = (lo + hi) / 2; if (Ua(best) > Ua(s)) s = best;
+                var q = O(s); double U = UtilOpen(s, q, sx, sy, rule, out var beta, out var vred, out var byRule), vr = vBase * 2 * d / s;
+                return new Governing
+                {
+                    U = U, A = s, Type = sx != 0 && sy != 0 ? PerimeterType.OneCorner : PerimeterType.OneEdge, Beta = beta, VEdRed = vred, Length = q.P.U, Area = q.P.Area, VEd = U * vr, VRd = vr,
+                    Facing = (sx > 0 ? "+x" : sx < 0 ? "−x" : "") + (sy > 0 ? "+y" : sy < 0 ? "−y" : ""), EdgeColumnRuleGoverns = byRule, FacingX = sx, FacingY = sy,
+                };
             }
             Governing? Max(Governing? a, Governing b) => a == null || b.U > a.U ? b : a;
 
@@ -199,14 +362,34 @@ namespace Ksd.Engineering.Concrete
                 }
                 if (lim > far)
                 {
-                    if (lim >= corner && (Remaining(my, bottom.Y, 1, opt.DeductSoilPressureMoment) > 1e-9 * Math.Abs(my) || Remaining(mx, bottom.X, 1, opt.DeductSoilPressureMoment) > 1e-9 * Math.Abs(mx)))
-                        cut = new Governing { U = double.PositiveInfinity, A = corner, Type = PerimeterType.Corner, Length = 0, VEdRed = 0 };
+                    if (lim >= corner && (Remaining(my, baseY, 1, opt.DeductSoilPressureMoment) > 1e-9 * Math.Abs(my) || Remaining(mx, baseX, 1, opt.DeductSoilPressureMoment) > 1e-9 * Math.Abs(mx)))
+                    {
+                        var last = Search(far, corner * (1 - 1e-6), PerimeterType.Corner, false, a => Cut(hx, hy, ex, ey, a, true, true));
+                        cut = new Governing { U = double.PositiveInfinity, A = corner, Type = PerimeterType.Corner, Length = 0, VEdRed = 0, Area = 4 * X * Y, Beta = last.Beta, VEd = last.VEd, VRd = last.VRd };
+                    }
                     else
                         cut = Max(cut, Search(far, Math.Min(lim, corner * (1 - 1e-6)), PerimeterType.Corner, false, a => Cut(hx, hy, ex, ey, a, true, true)));
                 }
                 res.CutOnly = cut;
             }
             res.Overall = res.CutOnly != null && res.CutOnly.U > res.InsideOnly.U ? res.CutOnly : res.InsideOnly;
+            res.UWithoutEdgeColumnRule = res.Overall.U;
+            if (opt.OneEdgeAndCornerShapes)
+            {
+                // without a moment opposite edges are equivalent
+                bool sym = eccX == 0 && eccY == 0; double to = Math.Min(lim, near); Governing? open = null;
+                foreach (var (sx, sy) in new[] { (1, 0), (0, 1), (1, 1), (-1, 0), (0, -1), (-1, -1), (1, -1), (-1, 1) }.Take(sym ? 3 : 8))
+                {
+                    var o = SearchOpen(to, sx, sy, opt.EdgeColumnRule);
+                    if (o == null) continue;
+                    open = Max(open, o);
+                    double plain = o.EdgeColumnRuleGoverns ? SearchOpen(to, sx, sy, false)!.U : o.U;
+                    if (plain > res.UWithoutEdgeColumnRule) res.UWithoutEdgeColumnRule = plain;
+                }
+                res.OpenOnly = open;
+                if (open != null && open.U > res.Overall.U) res.Overall = open;
+            }
+            res.InsideAt = a => a > 0 && a <= Math.Min(lim, near) ? Util(a, Cut(hx, hy, ex, ey, a, false, false), out _, out _) : double.NaN;
             if (!res.Overall.Unbounded && !(res.Overall.VEdRed > 0)) return new Result("EP-5: V_Ed,red at the governing perimeter is not compressive.");
             return res;
         }

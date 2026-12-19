@@ -30,14 +30,14 @@ namespace Ksd.Core.Tests
         [InlineData(2100, 75, -45, 0.8501)]
         [InlineData(2500, 150, -90, 1.0346)]
         [InlineData(2550, 150, -90, 1.0542)]
-        public void D1_candidate_reproduces_independent_oracle_and_RC06_stays_blocked(double n, double h, double mTop, double oracleU)
+        public void D1_candidate_reproduces_independent_oracle_and_RC06_agrees(double n, double h, double mTop, double oracleU)
         {
             var (c, rc06) = D1(n, h, mTop);
             Assert.True(c.InScope, c.OutOfScopeReason);
             Assert.Equal(mTop, c.My, 9);                          // M_y at the slab top = applied column-top moment (base moment cancelled by H·h)
             Assert.True(Math.Abs(c.U - oracleU) <= 1e-3, $"candidate U {c.U} vs oracle {oracleU}");
             Assert.True(c.Beta > 1);
-            Assert.Equal(CheckStatus.Blocked, rc06.Result.Status);  // gate 4: the candidate is not activated
+            Assert.True(Math.Abs(rc06.Result.Utilization!.Value.Value - oracleU) <= 1e-4);  // R1-T2: RC06 now evaluates these cases
         }
 
         [Fact]

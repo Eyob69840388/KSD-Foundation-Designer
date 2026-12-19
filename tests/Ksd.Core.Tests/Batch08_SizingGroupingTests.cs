@@ -240,8 +240,11 @@ namespace Ksd.Core.Tests
             var p = new SizingPreferences();
             Assert.Equal(CandidateClass.PreliminaryScreening, B8.At(m, p, 2700, 2700, 600, T16_100, T16_100).Class);   // EV-04 C: 500 now fails RC04
             var thick = B8.At(m, p, 2700, 2700, 700, T16_100, T16_100);
-            Assert.Equal(CandidateClass.Blocked, thick.Class);   // the 2d control perimeter reaches the free edge (R1 punching scope)
-            Assert.Contains(ConcentricPunching.CheckId, thick.Reasons);
+            Assert.Equal(CandidateClass.PreliminaryScreening, thick.Class);   // R1-T2 (P1): the 2d perimeter reaches the free edge; was BLOCKED, now evaluated
+            // a thicker slab needs more minimum reinforcement: the same T12@150 bars pass RC13 at 500 mm and fail at 800 mm
+            CheckStatus Min(double h) => B8.At(m, p, 2700, 2700, h, new BarLayer(12, 150), new BarLayer(12, 150)).Summary!.Rows.Single(x => x.CheckId == Detailing.LimitsCheckId).ComputedStatus;
+            Assert.NotEqual(CheckStatus.Fail, Min(500));
+            Assert.Equal(CheckStatus.Fail, Min(800));
         }
 
         [Fact]

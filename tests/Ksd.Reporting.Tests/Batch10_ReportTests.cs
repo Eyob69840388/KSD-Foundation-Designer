@@ -9,6 +9,7 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using Ksd.Domain.Checks;
 using Ksd.Engineering.Concrete;
+using Ksd.Engineering.Geotechnical;
 using Ksd.Presentation;
 using Ksd.Presentation.Model;
 using Ksd.Reporting.Documents;
@@ -205,10 +206,39 @@ namespace Ksd.Reporting.Tests
         }
 
         [Fact]
-        public void Unsupported_eccentric_punching_is_flagged_and_not_drawn_as_a_completed_check()
+        public void Eccentric_punching_is_reported_and_drawn()
         {
-            var t = Samples.Test;
+            var t = Samples.Test;                                                // R1-T2 (P1): the F4 sample (moment and H) was BLOCKED before
             var doc = Samples.Builder(t).Footing(t.Rev("F4"));
+            var rc06 = R.Calcs(doc).Single(c => c.CheckId == "RC06-PUNCHING-FOOTING");
+            Assert.NotEqual("BLOCKED", rc06.Formal);
+            Assert.Contains(rc06.Steps, s => s.Symbol == "beta(a*)");
+            Assert.Contains(R.Fig(doc, "critical-sections").Scene.Shapes, s => s.Tag == "rc06-perimeter");
+        }
+
+        [Theory]
+        [InlineData(0, 0, 0, 1)]     // closed
+        [InlineData(5, 0, 0, 2)]     // two straight lines
+        [InlineData(3, 1, 0, 1)]     // open to the +x edge
+        [InlineData(4, -1, 1, 1)]    // open to the −x+y corner
+        public void Governing_perimeter_shape_is_drawn_inside_the_footing(int type, int fx, int fy, int lines)
+        {
+            var rec = new RevisionRecord { LMm = 2000, BMm = 2000, SupportCxM = 0.4, SupportCyM = 0.4 };
+            var s = Figures.CriticalSections(rec, Array.Empty<(string, double, string)>(), (0.5, 3, "NOT VERIFIED"), "", type, fx, fy);
+            var f = R.Box(s.Shapes.OfType<PolyShape>().First(x => x.Tag == "footing")); var p = s.Shapes.OfType<PolyShape>().Where(x => x.Tag == "rc06-perimeter").ToArray();
+            Assert.Equal(lines, p.Length);
+            foreach (var b in p.Select(x => R.Box(x))) { Assert.True(b.MinX >= f.MinX - 1e-6 && b.MaxX <= f.MaxX + 1e-6 && b.MinY >= f.MinY - 1e-6 && b.MaxY <= f.MaxY + 1e-6); }
+            if (type != 0) Assert.All(p, x => Assert.False(x.Closed));
+        }
+
+        [Fact]
+        public void Unsupported_punching_is_flagged_and_not_drawn_as_a_completed_check()
+        {
+            // partial base contact (e ≈ 0.6 m > L/6) is still outside the punching scope
+            var f6 = T.F01("F6", 900); foreach (var c in f6.Combinations) if (c.Situation == DesignSituation.ULS) c.My = 800;
+            var ws = T.Ws(f6); ws.Evaluate("F6", 2400, 2400, 500, new BarSpec(16, 150), new BarSpec(16, 150));
+            using var repo = ProjectRepository.Create(T.TempFile(), ws.Document); repo.Save(ws);
+            var doc = new ReportBuilder(repo).Footing(ws.Document.Get("F6").Design!.RevisionId!);
             var rc06 = R.Calcs(doc).Single(c => c.CheckId == "RC06-PUNCHING-FOOTING");
             Assert.Equal("BLOCKED", rc06.Formal);
             Assert.Contains(doc.Banners, x => x.Text.StartsWith("UNSUPPORTED ENGINEERING CONDITION", StringComparison.Ordinal) && x.Text.Contains("RC06"));

@@ -145,7 +145,7 @@ namespace Ksd.Reporting
         }
 
         /// <summary>Critical sections in plan: RC04 one-way shear sections and the RC06 punching control perimeter, drawn only where the stored check was computed.</summary>
-        public static Scene CriticalSections(RevisionRecord r, IReadOnlyList<(string Location, double XCr, string Status)> rc04, (double A, double U, string Status)? rc06, string rc06Note)
+        public static Scene CriticalSections(RevisionRecord r, IReadOnlyList<(string Location, double XCr, string Status)> rc04, (double A, double U, string Status)? rc06, string rc06Note, int rc06Type = 0, int facingX = 0, int facingY = 0)
         {
             var s = new Scene { Width = 170, Height = 115 };
             double L = r.LMm / 1000, B = r.BMm / 1000;
@@ -166,11 +166,40 @@ namespace Ksd.Reporting
             if (rc06.HasValue)
             {
                 double a = rc06.Value.A, cx = r.SupportCxM, cy = r.SupportCyM, x0 = r.SupportX0M, y0 = r.SupportY0M;
-                var pts = new List<(double, double)>();
-                void Arc(double ox, double oy, double a0)
-                { for (int i = 0; i <= 8; i++) { double ang = a0 + i * Math.PI / 16; pts.Add((ox + a * Math.Cos(ang), oy + a * Math.Sin(ang))); } }
-                Arc(x0 + cx / 2, y0 + cy / 2, 0); Arc(x0 - cx / 2, y0 + cy / 2, Math.PI / 2); Arc(x0 - cx / 2, y0 - cy / 2, Math.PI); Arc(x0 + cx / 2, y0 - cy / 2, 1.5 * Math.PI);
-                s.Add(new PolyShape { Points = v.Pts(pts), Closed = true, Stroke = rc06.Value.Status == "FAIL" ? Fail : Accent, StrokeWidth = 0.45, Tag = "rc06-perimeter" });
+                double hx = cx / 2, hy = cy / 2; string stroke = rc06.Value.Status == "FAIL" ? Fail : Accent;
+                void Draw(List<(double X, double Y)> p, bool closed) => s.Add(new PolyShape { Points = v.Pts(p), Closed = closed, Stroke = stroke, StrokeWidth = 0.45, Tag = "rc06-perimeter" });
+                IEnumerable<(double X, double Y)> Arc(int sx, int sy, double a0, int n) =>
+                    Enumerable.Range(0, n + 1).Select(i => a0 + i * Math.PI / 2 / n).Select(t => (x0 + sx * hx + a * Math.Cos(t), y0 + sy * hy + a * Math.Sin(t)));
+                if (rc06Type == 0)
+                    Draw(Arc(1, 1, 0, 8).Concat(Arc(-1, 1, Math.PI / 2, 8)).Concat(Arc(-1, -1, Math.PI, 8)).Concat(Arc(1, -1, 1.5 * Math.PI, 8)).ToList(), true);
+                else if (rc06Type == 5)
+                    foreach (int k in new[] { 1, -1 })
+                        Draw(L - cx < B - cy ? new List<(double, double)> { (-L / 2, y0 + k * (hy + a)), (L / 2, y0 + k * (hy + a)) } : new List<(double, double)> { (x0 + k * (hx + a), -B / 2), (x0 + k * (hx + a), B / 2) }, false);
+                else
+                {
+                    // walk the offset line; for an open shape the sides facing the edge are replaced by lines that run to it
+                    var walk = new List<(double X, double Y)>();
+                    foreach (var (sx, sy, a0) in new[] { (1, 1, 0.0), (-1, 1, 0.5), (-1, -1, 1.0), (1, -1, 1.5) })
+                    {
+                        bool fx = sx == facingX, fy = sy == facingY;
+                        if (!fx && !fy) walk.AddRange(Arc(sx, sy, a0 * Math.PI, 48));
+                        else walk.Add((fx ? sx * L : x0 + sx * (hx + a), fy ? sy * B : y0 + sy * (hy + a)));
+                    }
+                    walk.Add(walk[0]);
+                    bool In((double X, double Y) p) => Math.Abs(p.X) <= L / 2 + 1e-9 && Math.Abs(p.Y) <= B / 2 + 1e-9;
+                    var part = new List<(double X, double Y)>();
+                    for (int i = 0; i + 1 < walk.Count; i++)
+                    {
+                        const int n = 40;                                             // split each step so that the cut at the footing edge is sharp
+                        for (int j = 0; j < n; j++)
+                        {
+                            (double X, double Y) p = (walk[i].X + (walk[i + 1].X - walk[i].X) * j / n, walk[i].Y + (walk[i + 1].Y - walk[i].Y) * j / n);
+                            if (In(p)) { if (j == 0 || part.Count == 0 || j % 10 == 0) part.Add(p); }
+                            else if (part.Count > 0) { if (part.Count > 1) Draw(part, false); part = new List<(double X, double Y)>(); }
+                        }
+                    }
+                    if (part.Count > 1) Draw(part, false);
+                }
             }
             double lx = 126;
             Label(s, lx, 14, "Legend", 2.6, bold: true);

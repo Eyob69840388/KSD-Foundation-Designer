@@ -70,59 +70,62 @@ namespace Ksd.Core.Tests
     }
 
     /// <summary>
-    /// R1 audit CI-1 / AUD-R1-001: the concentric-punching scope is decided by the action at the column–slab interface (slab top),
-    /// not only by the base first moments. Moment transfer or horizontal force at the interface routes to the eccentric path,
-    /// which stays BLOCKED until gate 4. Oracle values are those of the independent audit oracle (audit/r1/evidence/probe-results.md).
+    /// R1 audit CI-1 / AUD-R1-001: the punching moment is decided by the action at the column–slab interface (slab top), not only by the base first moments.
+    /// Until R1-T2 these cases were BLOCKED; PO decision P1 (2026-12-19) activates the eccentric method, so they are now evaluated. Oracle values are the
+    /// auditor's (audit/r1/evidence/standards-opinions.md, "larger of M_int and M_int + H·t/2"). With no moment at the founding plane nothing is deducted.
     /// </summary>
     public sealed class R1Audit_PunchingScopeTests
     {
         private static CalculationRecord Rc06(PointAction uls) => R1AuditFixture.Uls(R1AuditFixture.Model(uls).Design(), ConcentricPunching.CheckId);
 
         [Theory]
-        [InlineData(2100, 75, -45)]     // probe D1: base moment −45 + 0.6·75 = 0
-        [InlineData(2500, 150, -90)]    // probe D1-N2500: oracle Eq. 6.51 U = 1.0346 (engine previously PASS 0.9796)
-        [InlineData(2550, 150, -90)]    // probe D1-N2550: oracle U = 1.0542 (engine previously PASS 0.9993)
-        public void Column_moment_cancelled_at_the_base_is_blocked_as_eccentric(double n, double h, double mTop)
+        [InlineData(2100, 75, -45, 0.8501, CheckStatus.Pass)]     // base moment −45 + 0.6·75 = 0
+        [InlineData(2500, 150, -90, 1.0346, CheckStatus.Fail)]    // engine before CI-1: PASS 0.9796
+        [InlineData(2550, 150, -90, 1.0542, CheckStatus.Fail)]    // engine before CI-1: PASS 0.9993
+        public void Column_moment_cancelled_at_the_base_is_evaluated_as_eccentric(double n, double h, double mTop, double oracle, CheckStatus status)
         {
             var r = Rc06(R1AuditFixture.Act(0.6, h, n, mTop));
-            Assert.Equal(CheckStatus.Blocked, r.Result.Status);
-            Assert.Contains("column–slab interface", r.Result.Reason);
-            Assert.Contains("Eq. 6.51", r.Result.Reason);
-            Assert.Null(r.Result.Utilization);                                   // no concentric U is reported for an eccentric case
+            Assert.Equal(status, r.Result.Status);
+            Assert.True(Math.Abs(r.Result.Utilization!.Value.Value - oracle) < 6e-5, r.Result.Utilization.ToString());
+            Assert.Equal(mTop, r.Value("M_Ed,y"), 9);
+            Assert.True(r.Value("beta(a*)") > 1);
         }
 
         [Fact]
-        public void Face_check_is_blocked_with_the_same_scope_reason()
+        public void Face_check_includes_beta_on_the_column_perimeter()
         {
             var face = R1AuditFixture.Uls(R1AuditFixture.Model(R1AuditFixture.Act(0.6, 150, 2550, -90)).Design(), ConcentricPunching.FaceCheckId);
-            Assert.Equal(CheckStatus.Blocked, face.Result.Status);
-            Assert.Contains("column–slab interface", face.Result.Reason);
+            double beta = 1 + 0.6 * 90 * 1.6 / (2550 * (0.4 * 0.4 / 2 + 0.4 * 0.4));   // k(1) = 0.6, u0 = 1.6 m, W0 = c²/2 + c²; no base moment, so no deduction
+            Assert.Equal(beta, face.Value("beta_0"), 9);
+            Assert.Equal(beta * 2550 / (1.6 * 0.524) / 1000, face.Value("v_Ed,0"), 9);
         }
 
         [Fact]
-        public void Moment_about_x_at_the_interface_is_blocked()
+        public void Moment_about_x_is_evaluated_like_moment_about_y()
         {
-            // M_x = 45 at the slab top, cancelled at the base by H_y = 75: base M_x = M_x − r_z·F_y = 45 − 0.6·75 = 0
+            // M_x = 45 at the slab top, cancelled at the base by H_y = 75: the mirror image of the −45 kN·m case above
             var r = Rc06(R1AuditFixture.Act(0.6, 0, 2100, 0, hy: 75, mx: 45));
-            Assert.Equal(CheckStatus.Blocked, r.Result.Status);
-            Assert.Contains("column–slab interface", r.Result.Reason);
+            Assert.Equal(Rc06(R1AuditFixture.Act(0.6, 75, 2100, -45)).Result.Utilization!.Value.Value, r.Result.Utilization!.Value.Value, 9);
         }
 
         [Fact]
-        public void Biaxial_interface_moments_are_blocked()
+        public void Biaxial_moments_are_summed_linearly()
         {
-            var r = Rc06(R1AuditFixture.Act(0.6, 0, 2100, 20, mx: 20));
-            Assert.Equal(CheckStatus.Blocked, r.Result.Status);
+            double U(double my, double mx) => Rc06(R1AuditFixture.Act(0.6, 0, 2100, my, mx: mx)).Result.Utilization!.Value.Value;
+            Assert.Equal(U(40, 0), U(20, 20), 9);                                // square column and footing: |M_x| + |M_y| decides
+            Assert.Equal(U(20, 20), U(-20, 20), 9);
+            Assert.True(U(20, 20) > U(20, 0) && U(20, 0) > U(0, 0));
         }
 
         [Theory]
-        [InlineData(0.6)]   // H at the slab top with M_top = 0
-        [InlineData(0.0)]   // same action stated at the founding plane: transferred to the slab top it carries a moment
-        public void Horizontal_force_only_is_not_concentric(double z)
+        [InlineData(0.6, 22.5, 0.8364)]   // H at the slab top with M_top = 0: M at mid-depth = H·t/2
+        [InlineData(0.0, -45.0, 0.8501)]  // same force stated at the founding plane: −0.6·75 at the slab top, none at the base
+        public void Horizontal_force_only_gives_a_moment(double z, double mEd, double auditorUndeducted)
         {
             var r = Rc06(R1AuditFixture.Act(z, 75, 2100, 0));
-            Assert.Equal(CheckStatus.Blocked, r.Result.Status);
-            Assert.Null(r.Result.Utilization);
+            Assert.Equal(mEd, r.Value("M_Ed,y"), 9);
+            Assert.InRange(r.Result.Utilization!.Value.Value, 0.8226791529 + 1e-6, auditorUndeducted + 6e-5);
+            if (z == 0) Assert.True(Math.Abs(r.Result.Utilization.Value.Value - auditorUndeducted) < 6e-5);   // no base moment, nothing to deduct
         }
 
         [Fact]

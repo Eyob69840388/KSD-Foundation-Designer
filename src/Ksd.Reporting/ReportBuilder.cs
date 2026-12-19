@@ -287,7 +287,7 @@ namespace Ksd.Reporting
                 .Add("Decision basis", "All decisions use the stored unrounded values; displayed values are rounded to 4 significant figures.");
             s.Add(kv);
             if (rec != null && rec.DesignMessages.Count > 0) s.Add(new Paragraph("Design messages: " + string.Join(" | ", rec.DesignMessages), Tone.Note));
-            s.Add(new Paragraph("KSD performs no settlement calculation in R1, no eccentric or truncated-perimeter punching, and no seismic capacity design beyond the declared basis; such conditions are reported as BLOCKED or NOT VERIFIED, never as completed checks.", Tone.Note));
+            s.Add(new Paragraph("KSD performs no settlement calculation in R1, no punching with partial base contact, off-centre columns or wall ends, and no seismic capacity design beyond the declared basis; such conditions are reported as BLOCKED or NOT VERIFIED, never as completed checks.", Tone.Note));
         }
 
         internal static bool IsTestProfile(RevisionData d) =>
@@ -472,18 +472,18 @@ namespace Ksd.Reporting
                     var tv = new TraceValues(ParseTrace(det.TraceJson));
                     if (tv["x_cr"].HasValue && det.ComputedStatus != "BLOCKED") rc04.Add((det.Location, tv["x_cr"]!.Value, det.ComputedStatus));
                 }
-            (double, double, string)? rc06 = null; string note = "check not stored";
+            (double, double, string)? rc06 = null; int type6 = 0, fx6 = 0, fy6 = 0; string note = "check not stored";
             var res6 = d.Result("RC06-PUNCHING-FOOTING");
             if (res6 != null)
             {
                 var gov = d.Details[res6.Id].FirstOrDefault(x => x.Governing);
                 var tv = new TraceValues(ParseTrace(res6.TraceJson ?? gov?.TraceJson));
                 var comp = res6.ComputedStatus ?? res6.Status;
-                if (tv["a*"].HasValue && tv["u(a*)"].HasValue && comp != "BLOCKED") rc06 = (tv["a*"]!.Value, tv["u(a*)"]!.Value, comp);
+                if (tv["a*"].HasValue && tv["u(a*)"].HasValue && comp != "BLOCKED") { rc06 = (tv["a*"]!.Value, tv["u(a*)"]!.Value, comp); type6 = (int)(tv["perimeter_type"] ?? 0); fx6 = (int)(tv["facing_x"] ?? 0); fy6 = (int)(tv["facing_y"] ?? 0); }
                 else note = $"RC06 is {res6.Status} ({comp}): {res6.Reason}";
             }
             var sec = d.Type == FoundationType.F01 || rc04.Count > 0 || rc06.HasValue ? sections[9] : sections[9];
-            sec.Add(new FigureBlock("critical-sections", "Critical sections in plan: RC04 one-way shear sections at d from the support face and the RC06 governing punching perimeter (from the stored traces; checks that were not computed are not drawn).", Figures.CriticalSections(r, rc04, rc06, note)));
+            sec.Add(new FigureBlock("critical-sections", "Critical sections in plan: RC04 one-way shear sections at d from the support face and the RC06 governing punching perimeter (from the stored traces; checks that were not computed are not drawn).", Figures.CriticalSections(r, rc04, rc06, note, type6, fx6, fy6)));
             // anchorage
             var res12 = d.Result("RC12-ANCHORAGE");
             if (res12 != null)

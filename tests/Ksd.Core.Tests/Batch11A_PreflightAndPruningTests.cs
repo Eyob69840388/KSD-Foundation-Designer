@@ -29,7 +29,7 @@ namespace Ksd.Core.Tests
             WallLocalizedLoading = WallLocalizedLoading.NoneDeclared, WallLocalizedLoadingJustification = "uniform wall load, no openings (test)",
         };
 
-        public static F01ColumnFootingModel F01Moment(string id, double c, double n, double my, CodeProfile profile)
+        public static F01ColumnFootingModel F01Moment(string id, double c, double n, double my, CodeProfile profile, double gk = 0)
         {
             var m = B8.F01(id, c, n, ("ULS", n * 1.4)); m.Profile = profile;
             m.Combinations = m.Combinations.Select(k =>
@@ -42,6 +42,7 @@ namespace Ksd.Core.Tests
                     ConcreteUnitWeightSource = i.ConcreteUnitWeightSource, BackfillUnitWeight = i.BackfillUnitWeight, StructuralAction = a,
                     PermanentFactor = i.PermanentFactor, SurchargeFactor = i.SurchargeFactor, UpliftFactor = i.UpliftFactor,
                     StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false,
+                    ColumnPermanentCharacteristicKN = gk > 0 ? gk : (double?)null, ColumnPermanentProvenance = gk > 0 ? "test" : null,
                 }, k.Situation);
             }).ToArray();
             return m;
@@ -170,7 +171,10 @@ namespace Ksd.Core.Tests
         [Fact]
         public void Pruned_search_matches_brute_force_with_wider_bar_sets_and_locks() => Run(11011, 18, true, 10);
 
-        private void Run(int seed, int count, bool wide, int minFeasible)
+        [Fact]   // R1-T2: RC07 includes β, so the d-based pruning rule is checked against brute force for columns with moments as well
+        public void Pruned_search_matches_brute_force_for_moment_columns() => Run(20261219, 12, false, 6, true);
+
+        private void Run(int seed, int count, bool wide, int minFeasible, bool moments = false)
         {
             var rnd = new Random(seed);
             var modes = new[] { PlanMode.Independent, PlanMode.Square, PlanMode.EqualProjection };
@@ -179,7 +183,7 @@ namespace Ksd.Core.Tests
             var counterexamples = new List<string>(); var notEstablished = new List<string>();
             for (int i = 0; i < count; i++)
             {
-                bool f02 = i % 4 == 3;
+                bool f02 = !moments && i % 4 == 3;
                 var mode = modes[i % 3]; var obj = objectives[(i / 3) % 3];
                 double n = 700 + 100 * rnd.Next(0, 13);
                 FootingModuleModel m;
@@ -196,6 +200,7 @@ namespace Ksd.Core.Tests
                 {
                     double c = 0.3 + 0.1 * rnd.Next(0, 4);
                     m = B8.F01("F" + i, c, n, ("ULS", n * (1.3 + 0.1 * rnd.Next(0, 3))));
+                    if (moments) m = B11.F01Moment("F" + i, c, n, n * (0.02 + 0.02 * rnd.Next(0, 3)), B8.Profile, 0.6 * n);
                     double side = Math.Ceiling(Math.Sqrt(n / 210.0) * 10) * 100;      // start just below the bearing requirement
                     p = new SizingPreferences { Mode = mode, MinLMm = side - 300, MinBMm = side - 300, MaxLMm = side + 300, MaxBMm = side + 300, MinThicknessMm = 350, MaxThicknessMm = 550 };
                 }
@@ -238,7 +243,7 @@ namespace Ksd.Core.Tests
 
 namespace Ksd.Core.Tests
 {
-    /// <summary>Batch 11A priority 7: eccentric, edge (wall-end) and localized punching remain BLOCKED and sizing cannot route around them.</summary>
+    /// <summary>Batch 11A priority 7: edge (wall-end) and localized punching remain BLOCKED and sizing cannot route around them.</summary>
     public sealed class B11A_PunchingRestrictionTests
     {
         private const string Rc06 = "RC06-PUNCHING-FOOTING";
@@ -246,19 +251,15 @@ namespace Ksd.Core.Tests
         private static CheckSummaryRow Row(SizingCandidate c) => c.Summary!.Rows.Single(x => x.CheckId == Rc06);
 
         [Fact]
-        public void Eccentric_punching_stays_blocked_and_sizing_never_reports_a_verified_or_feasible_design()
+        public void Eccentric_punching_is_evaluated_and_sizing_stays_preliminary()
         {
-            var m = B11.F01Moment("E1", 0.5, 1200, 90, B8.Profile);
+            var m = B11.F01Moment("E1", 0.5, 1200, 90, B8.Profile, 700);              // R1-T2 (P1): was BLOCKED
             foreach (var (l, h) in new[] { (2400.0, 500.0), (3000.0, 700.0), (3500.0, 900.0) })
-            {
-                var c = B8.At(m, Pref(), l, l, h, new BarLayer(16, 150), new BarLayer(16, 150));
-                Assert.Equal(CheckStatus.Blocked, Row(c).Status);
-                Assert.Contains(c.Class, new[] { CandidateClass.Blocked, CandidateClass.Failed });
-            }
+                Assert.Contains(Row(B8.At(m, Pref(), l, l, h, new BarLayer(16, 150), new BarLayer(16, 150))).Status, new[] { CheckStatus.Pass, CheckStatus.Fail, CheckStatus.NotVerified });
             var r = FootingSizer.Size(m, Pref());
-            Assert.NotEqual(SizingOutcome.VerifiedOptimum, r.Outcome);
-            Assert.NotEqual(SizingOutcome.PreliminaryOptimum, r.Outcome);   // no candidate passes the restricted check, even as screening
-            Assert.True(r.Best == null || r.Best.Class == CandidateClass.Blocked || r.Best.Class == CandidateClass.Failed);
+            Assert.Equal(SizingOutcome.PreliminaryOptimum, r.Outcome);           // never a verified optimum with TEST-ONLY values
+            Assert.NotEqual(CheckStatus.Blocked, Row(r.Best!).Status);
+            Assert.NotEqual(CandidateClass.VerifiedFeasible, r.Best!.Class);
         }
 
         [Fact]

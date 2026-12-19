@@ -84,7 +84,7 @@ namespace Ksd.Domain.CodeProfiles
             new CheckApplicabilityRule("RC02-COVER", "applies", "applies", "layout", Never),
             new CheckApplicabilityRule("RC03-FLEXURE", "applies (4 faces)", "applies (4 faces)", "ULS, Seismic", "a face at or outside the footing edge (no cantilever)"),
             new CheckApplicabilityRule("RC04-ONE-WAY-SHEAR", "applies", "applies (transverse shear governs wall footings)", "ULS, Seismic", "critical section outside the footing"),
-            new CheckApplicabilityRule("RC06-PUNCHING-FOOTING", "applies", "by geometry: wall end margin ≥ 2d evaluates; 0 < margin < 2d BLOCKED (wall-end punching unsupported)", "ULS, Seismic",
+            new CheckApplicabilityRule("RC06-PUNCHING-FOOTING", "applies (concentric and eccentric, full contact; partial contact BLOCKED)", "by geometry: wall end margin ≥ 2d evaluates; 0 < margin < 2d BLOCKED (wall-end punching unsupported)", "ULS, Seismic",
                 "F02 wall running the full footing length (no closed control perimeter; transverse one-way shear RC04 governs)"),
             new CheckApplicabilityRule("RC07-PUNCHING-FACE", "applies", "as RC06", "ULS, Seismic", "as RC06"),
             new CheckApplicabilityRule("RC09-INTERFACE-SHEAR", "applies (R1 restricted domain)", "applies (R1 restricted domain)", "ULS, Seismic", Never),
