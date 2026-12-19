@@ -15,8 +15,8 @@
 | T7 RC12 bar count | DONE | `7615bc7` | 766 |
 | T8 P5 classifier | DONE | `2a6ca49` | 773 |
 | T9 P6 Method B | DONE | `c401cfb` | 790 with T10 |
-| T10 P7/P8 | DONE | "R1-T10" | 790 |
-| T11 Regression and evidence | TODO | | |
+| T10 P7/P8 | DONE | `5e4c687` | 790 |
+| T11 Regression and evidence | DONE | "R1-T11" | 790 |
 | T12 Trial package | TODO | | |
 | T13 Report | TODO | | |
 
@@ -37,7 +37,7 @@
 | `B5.C04_local_bearing…` | F_Rdu 6120 kN | 12240 kN (k 2.0) | T5 (P3, §6.7 enhancement) |
 | `R1Audit_LocalBearingMomentTests`, DR-04 part B and other U values | U from min(A_comp, A_eff) | the same U divided by k (2.5; 2.25 for 0.3 × 0.6 m). Row 8.8: 1.6629 FAIL → 0.6652 NOT VERIFIED. N 1000, M 120, G_k 700: 1.8015 → 0.7206 | T5 (P3) |
 | same, text "PROVISIONAL" in the method | present | removed; the method is approved, P01/P03 stay provisional | T5 (P3) |
-| `tools/r1-delta-probe`, row A3-RC10 | 2720 kN | 6800 kN | T5 (P3) |
+| `tools/r1-delta-probe`, row A3-RC10 | 2720 kN (full area, no k) | 3157.1 kN (A_eff with k 2.5). R1-T5 first wrote 6800 kN, which left out A_eff; corrected in T11 | T5, T11 (P3) |
 | `B7.B6_top_bars_starters_and_laps` | l_0 1205.6 mm (Ø20 bottom, good bond) | 1377.9 mm (Ø16 top, poor bond) governs; bottom stays 1205.6, 1722.3 in poor bond | T6 (P4, AUD-R1-028) |
 | `EV04.Row_8_8…` GT01-SLS | U 0.9503 | 1.0168 (× 1.07), so FAIL | T8 (P5, peak pressure × 1.07) |
 | `B6.Stub_extraction…` q_gross,max | 232.78 kPa | 249.07 kPa | T8 (× 1.07) |

@@ -1,0 +1,54 @@
+# R1 Trial 1: full regression and tool runs (T11)
+
+- **Commit tested:** `5e4c687` (`src` and `tests` as committed; Debug build, 0 warnings). Only `tools`, documents and evidence change in T11.
+- **When:** 2026-12-19, 22:52 to 23:00 EAT. Windows, .NET SDK 8.0.428, ETABS stub build. ETABS was not used.
+- **How:** one project at a time, because of the memory limit of the PC.
+
+## Tests
+
+| Project | Passed | Failed | Skipped |
+|---|---|---|---|
+| Ksd.Core.Tests | 535 | 0 | 0 |
+| Ksd.P0.Tests | 107 | 0 | 0 |
+| Ksd.Persistence.Tests | 31 | 0 | 0 |
+| Ksd.Presentation.Tests | 80 | 0 | 0 |
+| Ksd.Reporting.Tests | 37 | 0 | 0 |
+| **Total** | **790** | **0** | **0** |
+
+The baseline at `045b7dd` was 727 / 0 / 0. Full log: `regression.txt`. The changed expected values and their reasons are in `TRIAL-1-CHECKPOINT.md`. No tolerance was changed.
+
+## Tools
+
+| Tool | Result | File |
+|---|---|---|
+| `r1-delta-probe`, old expected values | 45 PASS, 7 disagreements, 13 observed | `r1-delta-probe-before-expectation-update.md` |
+| `r1-delta-probe`, updated expected values | 49 PASS, 2 disagreements, 14 observed | `r1-delta-probe.md` |
+| `r1-gate4-impact` | Production gives a verdict in 42 of 42 cases and in 160 of 160 moment cases | `r1-gate4-impact.md` |
+| `r1-gate4-v2` | Identical to the N4 and N5 evidence | `r1-gate4-v2.md` |
+
+### Delta probe: the changed rows
+
+| Row | Old expected | New expected | Reason |
+|---|---|---|---|
+| A3-GT01S | 0.9503147 | 1.0168367 | Peak pressure × 1.07 (P5) |
+| A5-GT01S | 0.3441 | 0.368187 | Peak pressure × 1.07 (P5) |
+| A3-GT02 | 0.0757398 | 0.0788409 | γ_G,inf = 1.0 on slab and backfill (P7) |
+| A3-RC10 | 2720 kN (6800 kN after R1-T5) | 3157.14 kN | A_eff = 0.4 × (0.4 − 2 × 225/2100) m², with k = 2.5 (P3). The R1-T5 edit left out A_eff; that mistake in the tool was corrected here |
+| D3-formula | 2128.71 mm², a comparison | an observation | The engine uses the tabulated f_ctm (P8). D3-table (2157.79) now agrees |
+
+The three D1 rows (moment at the slab top) now agree with the auditor's oracle: U = 0.8501, 1.0346 and 1.0542.
+
+**Remaining disagreements (2): A3-RC09 and A3-RC09-U.** They are intended and unchanged since N5. The probe uses the full N, but row 8.8 has a joint moment and no declared G_k, so RC09 is BLOCKED (AUD-R1-020).
+
+### Gate 4 impact
+
+- The closed-perimeter columns (b), (c1) and (c2) are identical to N5 for the 42 cases.
+- 42 cases, production: 38 PASS, 4 FAIL. Higher than (c2) in 2 cases (at most +0.97 %, row 8.8), equal in 40.
+- 160 moment cases, production: 119 PASS, 41 FAIL; (c2) gives 136 PASS, 24 FAIL. The difference comes from cut perimeters and from the §6.4.3(4)–(5) rule (see W14 and reading 1 in the checkpoint).
+- In 77 of the 160 cases production is lower than (c2), by at most 1.17 %, because the approved method deducts the soil-pressure moment inside the perimeter.
+- The tool crashed at first, because its set "no production verdict" is now empty. It now selects by the applied moment. The engine was not changed for this.
+
+## Not run
+
+- All native ETABS tests.
+- The auditor's own probes (the auditor runs them in a separate clone).

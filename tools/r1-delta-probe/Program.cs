@@ -148,10 +148,11 @@ static class P
         var lS = r88.Loads.Single(l => l.LoadCaseId == "SLS1"); var lU = r88.Loads.Single(l => l.LoadCaseId == "ULS1");
         Row("A3-N'S", "N'_SLS (kN)", sls.Nprime, lS.EffectiveVerticalKN, 1e-9, "EV-02 1778.208");
         Row("A3-N'U", "N'_ULS (kN)", uls.Nprime, lU.EffectiveVerticalKN, 1e-9, "EV-02 2475.5808");
-        Row("A3-GT01S", "GT01-SLS U = q_max/250 (gross)", sls.Qmax / 250, r88[GeotechnicalChecks.BearingSls]!.Governing.Result.Utilization!.Value.Value, 1e-9);
+        Row("A3-GT01S", "GT01-SLS U = 1.07 q_max/250 (gross)", 1.07 * sls.Qmax / 250, r88[GeotechnicalChecks.BearingSls]!.Governing.Result.Utilization!.Value.Value, 1e-9, "without 1.07: 0.9503147; P5, R1-T8");
         double ex = uls.Qx / uls.Nprime, Ap = (3 - 2 * ex) * 3;
         Row("A3-GT01U", "GT01-ULS U = V/(q_Rd·L'B')", uls.Nprime / (400 * Ap), r88[GeotechnicalChecks.BearingUls]!.Governing.Result.Utilization!.Value.Value, 1e-9);
-        Row("A3-GT02", "GT02 sliding U = H/(V'·tanδ), tanδ 0.4", 75 / (uls.Nprime * 0.4), r88[GeotechnicalChecks.Sliding]!.Governing.Result.Utilization!.Value.Value, 1e-9);
+        double vFav = uls.Nprime - 0.35 * (25 * 0.6 * 9 + 18 * 0.9 * (9 - 0.16));   // γ_G,inf 1.0 instead of 1.35 on slab and backfill
+        Row("A3-GT02", "GT02 sliding U = H/(V'_fav·tanδ), tanδ 0.4", 75 / (vFav * 0.4), r88[GeotechnicalChecks.Sliding]!.Governing.Result.Utilization!.Value.Value, 1e-9, "with γ_G on all weights: 0.0757398; P7, R1-T10");
 
         // RC04 X+ (Method A eligibility; v_min branch expected)
         var rc04 = Rec(r88, OneWayShear.CheckId, "ULS1", "X+");
@@ -196,7 +197,7 @@ static class P
             Row("A3-RC11-wk", "RC11 X+ w_k (mm) SLS1", wk, cr.Value("w_k"), 1e-9);
         }
         // RC10, RC09
-        Row("A3-RC10", "RC10 F_Rdu = A_c0 f_cd k, k = 1 + h/c = 2.5 (kN)", 0.16 * fcd * 1000 * 2.5, Rec(r88, Detailing.LocalBearingCheckId, "ULS1", "").Value("F_Rdu"), 1e-9, "EV-04 2720 without k; R1-T5");
+        Row("A3-RC10", "RC10 F_Rdu = A_eff f_cd k, A_eff = 0.4 (0.4 − 2·225/2100), k = 1 + h/c = 2.5 (kN)", 0.4 * (0.4 - 2 * 225.0 / 2100) * fcd * 1000 * 2.5, Rec(r88, Detailing.LocalBearingCheckId, "ULS1", "").Value("F_Rdu"), 1e-9, "EV-04 2720 (full area, no k); P3, R1-T5");
         {
             double vEdi = 75e3 / 0.16e6, sn = Math.Min(2100e3 / 0.16e6, 0.6 * fcd), v0 = 0.40 * O.Mat.Fctd(2.0) + 0.7 * sn, vmax = 0.5 * 0.6 * (1 - 30.0 / 250) * fcd;
             var rc09 = Rec(r88, RestrictedDomain.InterfaceShearCheckId, "ULS1", "");
@@ -259,8 +260,8 @@ static class P
             var rec = set.Details.First(d => d.Location.StartsWith("bottom bars spanning X (A_s,min)"));
             double formula = Math.Max(0.26 * O.Mat.FctmFormula(25) / 500, 0.0013) * 3000 * O.Row88.DX;
             double table = Math.Max(0.26 * 2.6 / 500, 0.0013) * 3000 * O.Row88.DX;
-            Row("D3-formula", "A_s,min with f_ctm = 0.30 f_ck^(2/3) (mm²)", formula, rec.Value("A_s,min"), 1e-9);
-            Row("D3-table", "A_s,min with tabulated f_ctm 2.6 MPa as in EV-04 benchmark (mm²)", table, rec.Value("A_s,min"), 1e-9, "EV-04 B.As,min target basis");
+            Obs("D3-formula", "A_s,min with f_ctm = 0.30 f_ck^(2/3) (mm²), engine basis until R1-T10", F(formula));
+            Row("D3-table", "A_s,min with tabulated f_ctm 2.6 MPa as in EV-04 benchmark (mm²)", table, rec.Value("A_s,min"), 1e-9, "EV-04 B.As,min target basis; engine basis since R1-T10 (P8)");
         }
 
         // ------------------------------------------------------------ A5 F02 wall footing (concentric strip)
@@ -287,7 +288,7 @@ static class P
             double A = 6 * 2.4, stem = 6 * 0.3;
             double Np(double n, double g) => n + g * (25 * 0.5 * A + 18 * 0.7 * (A - stem));
             Row("A5-N'S", "N'_SLS (kN)", Np(900, 1), rw.Loads.Single(l => l.LoadCaseId == "SLS1").EffectiveVerticalKN, 1e-9);
-            Row("A5-GT01S", "GT01-SLS U = (N'/A)/250", Np(900, 1) / A / 250, rw[GeotechnicalChecks.BearingSls]!.Governing.Result.Utilization!.Value.Value, 1e-9);
+            Row("A5-GT01S", "GT01-SLS U = 1.07 (N'/A)/250", 1.07 * Np(900, 1) / A / 250, rw[GeotechnicalChecks.BearingSls]!.Governing.Result.Utilization!.Value.Value, 1e-9);
             double p = Np(1200, 1.35) / A - 1.35 * 25 * 0.5 - 1.35 * 18 * 0.7, a = 1.05, dY = 500 - 60 - 8;
             var f = Rec(rw, Flexure.CheckId, "ULS1", "Y+");
             Row("A5-RC03", "RC03 Y+ m_Ed at wall face (kN·m/m) = p a²/2", p * a * a / 2, f.Value("m_Ed"), 1e-9);

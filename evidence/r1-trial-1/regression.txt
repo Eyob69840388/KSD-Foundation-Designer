@@ -1,0 +1,9 @@
+Sat Dec 19 22:52:26 EAST 2026
+source and tests as in 5e4c6878aadbc43c68596d60758bcecec7b56da1
+Core passed 535 failed 0 skipped 0
+P0 passed 107 failed 0 skipped 0
+Persistence passed 31 failed 0 skipped 0
+Presentation passed 80 failed 0 skipped 0
+Reporting passed 37 failed 0 skipped 0
+TOTAL passed 790 failed 0 skipped 0
+Sat Dec 19 23:00:17 EAST 2026
