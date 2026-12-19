@@ -449,3 +449,11 @@ Basis: `docs/eng/R1-corrections/PO-Decisions-2026-12-19.md` at bcdebaf. Referenc
 - **Question for the owner:** §6.4.3(4)–(5) is applied to centred columns near an edge. This follows the decision and is on the safe side, but it makes U jump (up to 2.23 times) when a small moment appears, and 17 of the 160 moment cases FAIL only because of it.
 
 Evidence: `evidence/trial/t2-punching-3b57ca8.md`; `probe-dr09`.
+
+### T3: RC09 without a declared G_k (fdbf186)
+
+- 60 column joints without a moment and without G_k (none, or a blank source): none PASS. 25 that passed before are now NOT VERIFIED; the other 35 have U > 1 and stay FAIL.
+- 240 undeclared joints with a moment: none PASS. Declared joints are unchanged: 739/740 agree. The other case is an almost fully open joint with U about 137 in both calculations (relative difference 3E-5).
+- One expected value changed (PASS to NOT VERIFIED), with the reason stated in the test. Decision P2 is implemented exactly. **AUD-R1-024 can close** once the wall run and the regression at the frozen head confirm it.
+
+Evidence: `evidence/trial/t3-rc09-fdbf186.md` (its RC10 rows compare with T5, which was not built yet).
