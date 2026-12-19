@@ -129,20 +129,6 @@ namespace Ksd.Engineering.Pipeline
                 new[] { "settlement computed outside KSD (R1 restricted domain)" }), slsCase, loc, t);
         }
 
-        /// <summary>
-        /// RC09 R1 domain: horizontal shear transfer across the support–footing construction joint, α = 90° crossing steel.
-        /// v_Edi = H/A_i; v_Rdi = c·f_ctd + μ·σ_n + ρ·f_yd·μ with σ_n = N/A_i ≤ 0.6 f_cd; c, μ = P31, P32 for the declared roughness.
-        /// The upper limit 0.5·ν·f_cd uses ν = P41·(1 − f_ck/P42) (Batch 07 PM finding); with all parameters resolved the final basis is used.
-        /// Tension across the joint (N ≤ 0) is outside the R1 domain (BLOCKED).
-        /// R1 audit CI-2 (AUD-R1-002): the joint stress is solved from N and the interface moments M_x, M_y (compression only, biaxial).
-        /// Compressed throughout: unchanged (A_i, c, σ_n = N/A_i). Partly in tension (resultant inside the joint): c = 0 and the
-        /// compressed area A_comp carries H and N (σ_n = N/A_comp, v_Edi = H/A_comp). Resultant on or outside the joint: BLOCKED
-        /// (starter-bar tension and anchorage not verified in R1). Declared starter steel is not counted (anchorage not verified).
-        /// AUD-R1-020: σ_n comes from the MINIMUM normal force acting with the shear, not the combination's factored N. Permanent part G_k known
-        /// (with provenance): N_min = min(1, γ_G)·G_k + min(0, N − γ_G·G_k), i.e. no variable compression but any variable tension; N_min
-        /// replaces N in the joint solution, with the combination's moments unreduced. Not known: the σ_n term is 0; the joint state (c or
-        /// c = 0) is still the one found with N. If nothing is left to resist the shear (c = 0 and σ_n = 0) the check is BLOCKED.
-        /// </summary>
         /// <summary>Compression-only stress state of the support–footing joint under N (kN) and the interface moments; shared by RC09 and RC10 (AUD-R1-002, AUD-R1-022).</summary>
         internal static Contact.ContactResult JointStress(PointAction interfaceAction, ColumnFootprint col, double n) =>
             Contact.RigidContactSolver.Solve(Contact.RectangularContactInput.FromResultantAtBaseCentroid(col.Cx, col.Cy,
@@ -161,6 +147,20 @@ namespace Ksd.Engineering.Pipeline
             return Math.Min(loads.ColumnLoadKN, Math.Min(1.0, gG) * gk + Math.Min(0, loads.ColumnLoadKN - gG * gk));
         }
 
+        /// <summary>
+        /// RC09 R1 domain: horizontal shear transfer across the support–footing construction joint, α = 90° crossing steel.
+        /// v_Edi = H/A_i; v_Rdi = c·f_ctd + μ·σ_n + ρ·f_yd·μ with σ_n = N/A_i ≤ 0.6 f_cd; c, μ = P31, P32 for the declared roughness.
+        /// The upper limit 0.5·ν·f_cd uses ν = P41·(1 − f_ck/P42) (Batch 07 PM finding); with all parameters resolved the final basis is used.
+        /// Tension across the joint (N ≤ 0) is outside the R1 domain (BLOCKED).
+        /// R1 audit CI-2 (AUD-R1-002): the joint stress is solved from N and the interface moments M_x, M_y (compression only, biaxial).
+        /// Compressed throughout: unchanged (A_i, c, σ_n = N/A_i). Partly in tension (resultant inside the joint): c = 0 and the
+        /// compressed area A_comp carries H and N (σ_n = N/A_comp, v_Edi = H/A_comp). Resultant on or outside the joint: BLOCKED
+        /// (starter-bar tension and anchorage not verified in R1). Declared starter steel is not counted (anchorage not verified).
+        /// AUD-R1-020: σ_n comes from the MINIMUM normal force acting with the shear, not the combination's factored N. Permanent part G_k known
+        /// (with provenance): N_min = min(1, γ_G)·G_k + min(0, N − γ_G·G_k), i.e. no variable compression but any variable tension; N_min
+        /// replaces N in the joint solution, with the combination's moments unreduced. Not known (AUD-R1-024): with an interface
+        /// moment the joint state is not known and the check is BLOCKED; without a moment only c·f_ctd is counted and the result is NOT VERIFIED (PO decision P2), never PASS.
+        /// </summary>
         public static CalculationRecord InterfaceShear(LoadAccountingResult loads, PointAction action, ColumnFootprint col, Stress fck,
             DetailingInput det, InterfaceShearInput ii, CodeProfile profile)
         {
@@ -248,6 +248,10 @@ namespace Ksd.Engineering.Pipeline
             if (stateUnknown)
                 return Blocked("No verified interface resistance: the joint carries a moment and the minimum normal force acting with the shear is not known, so it is not shown that " +
                                "the joint stays closed (c = 0, σ_n = 0; AUD-R1-024). Supply the permanent part of the column force with its source for this combination (CES 149 §6.2.5(1); AUD-R1-020).", t);
+            // PO decision P2 (2026-12-19): without G_k a variable uplift could open the joint, so cohesion alone never gives a PASS; a computed FAIL is kept
+            if (!nMinKnown)
+                return new CalculationRecord(CheckResult.ScreeningWithOpenItems(InterfaceShearCheckId, vEdi, vRdi,
+                    new[] { "permanent part G_k of the column force with its source (minimum normal force not known, cohesion alone counted; AUD-R1-024)" }).WithParameterKeys(keys), lc, loc, t);
             return new CalculationRecord(CheckResult.Evaluate(InterfaceShearCheckId, vEdi, vRdi).WithParameterKeys(keys), lc, loc, t);   // final basis; gate applies parameter (row) status
         }
     }

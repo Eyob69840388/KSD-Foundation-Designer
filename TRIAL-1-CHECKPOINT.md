@@ -6,8 +6,8 @@
 | Item | Status | Commit | Tests |
 |---|---|---|---|
 | T1 Decision record | DONE | `bcdebaf` | 727 |
-| T2 P1 punching RC06/RC07 | DONE | "R1-T2" | 742 |
-| T3 P2 RC09 cohesion only | TODO | | |
+| T2 P1 punching RC06/RC07 | DONE | `3b57ca8` | 742 |
+| T3 P2 RC09 cohesion only | DONE | "R1-T3" | 744 |
 | T4 Manual G_k | TODO | | |
 | T5 P3 RC10 | TODO | | |
 | T6 P4 laps | TODO | | |
@@ -32,8 +32,10 @@
 | `B8.Larger_thickness…` | h 700 BLOCKED (edge within 2d) | evaluated; the principle is now shown with RC13 at 500 and 800 mm | T2 (P1) |
 | `B11A` eccentric sizing | RC06 BLOCKED, no optimum | evaluated, PRELIMINARY optimum with G_k declared | T2 (P1) |
 | `B10` report, sample F4 | RC06 BLOCKED, not drawn | evaluated and drawn; a partial-contact sample keeps the BLOCKED test | T2 (P1) |
+| `R1Audit_UndeclaredSplitTests`, the 9 actions without a moment | PASS | NOT VERIFIED, same U | T3 (P2, AUD-R1-024) |
 
 ## Readings to confirm
 
 1. T2: §6.4.3(4)–(5) is applied only to edges nearer than 2d, with u1* as drawn in Fig. 6.20. It alone causes 17 of 41 FAIL results in the 160 moment cases. Is it intended for centred columns in small footings? See W14.
 2. T2: cut and straight lines that meet two opposite edges keep the linear sum, because the clause gives no u1* for them.
+3. T3: without G_k and without a moment, a computed U > 1 from cohesion alone stays FAIL. Only the former PASS becomes NOT VERIFIED.

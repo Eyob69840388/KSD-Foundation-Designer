@@ -62,3 +62,7 @@ The joint state is no longer decided with the combination's N when G_k is not de
 **Question for the PO (raised by the auditor):** with no moment, c·f_ctd alone can still give a PASS. That assumes N_min > 0, which is not shown when G_k is not declared (variable uplift could govern).
 
 **Consequence:** every imported combination with a moment at the joint is now BLOCKED in RC09 until G_k is supplied. See `W12-Gk-From-ETABS.md`.
+
+## R1-T3 (PO decision P2, 2026-12-19)
+
+Without a declared G_k and without an interface moment the result is now **NOT VERIFIED**. U from c·f_ctd alone is still shown, and a computed FAIL is kept. A variable uplift could open the joint, and the missing G_k is the input that would reveal it. This closes the rest of AUD-R1-024 for columns and walls. Statements above that such a joint can PASS are superseded.

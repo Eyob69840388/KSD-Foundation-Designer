@@ -13,7 +13,7 @@ namespace Ksd.Core.Tests
 {
     /// <summary>
     /// AUD-R1-024: without a declared permanent split, RC09 does not use the combination's N to decide that the joint is closed.
-    /// Any interface moment → BLOCKED with the request for G_k. No interface moment → only c·f_ctd counts (σ_n = 0), as at e54f422.
+    /// Any interface moment → BLOCKED with the request for G_k. No interface moment → only c·f_ctd counts (σ_n = 0) and the result is NOT VERIFIED (R1-T3, PO decision P2; PASS before).
     /// Cases and expected values: the auditor's DR-05 part B (audit/r1/evidence/delta/dr05-minimum-n-e54f422.md on the audit branch);
     /// column 0.4 × 0.4 m, C30/37, γ_G 1.35, rough joint (TEST-ONLY c 0.40, μ 0.7), action at the slab top.
     /// </summary>
@@ -51,7 +51,7 @@ namespace Ksd.Core.Tests
                 Assert.Equal(0.0, un.Value("v_Rdi"), 12);
                 return;
             }
-            Assert.Equal(CheckStatus.Pass, un.Result.Status);                               // audit: 0.271992 / 0.543983 / 0.815975
+            Assert.Equal(CheckStatus.NotVerified, un.Result.Status);                        // P2: no PASS from cohesion alone; U is kept. Audit: 0.271992 / 0.543983 / 0.815975
             Assert.Equal(h * 1000 / 160000 / Cohesion, U(un), 9);
             foreach (var share in new[] { 0.6, 0.4, 0.2 })
             {
@@ -86,6 +86,28 @@ namespace Ksd.Core.Tests
                 Assert.Equal(CheckStatus.Blocked, r.Result.Status);
                 Assert.Contains("AUD-R1-024", r.Result.Reason);
             }
+        }
+
+        [Theory]   // DR-06: at γ_G 1.35 a declared G_k = 3N makes N_min negative; the undeclared case must not PASS. Columns and walls.
+        [InlineData(0.4, 0.4)]
+        [InlineData(3.0, 0.25)]
+        public void No_moment_and_no_G_k_is_never_a_pass(double cx, double cy)
+        {
+            CalculationRecord At(double h, double? gk, string? src)
+            {
+                var act = R1AuditFixture.Act(0.6, h, 600, 0); var i = R1AuditFixture.Load("ULS1", 1.35, act);
+                i.ColumnPermanentCharacteristicKN = gk; i.ColumnPermanentProvenance = src;
+                return RestrictedDomain.InterfaceShear(FoundationLoadAccounting.Evaluate(i), act, new ColumnFootprint(Length.Metres(cx), Length.Metres(cy), Length.Metres(0), Length.Metres(0)),
+                    Stress.Megapascals(30), R1AuditFixture.Det(), new InterfaceShearInput { RoughnessCategory = "rough", RoughnessProvenance = "test" }, R1AuditFixture.TestProfile);
+            }
+            foreach (var r in new[] { At(20, null, null), At(0, null, null), At(20, 300, ""), At(20, 300, "  ") })
+            {
+                Assert.Equal(CheckStatus.NotVerified, r.Result.Status);
+                Assert.Contains("G_k", r.Result.Reason);
+            }
+            Assert.Equal(CheckStatus.Blocked, At(20, 1800, "audit").Result.Status);
+            Assert.Equal(CheckStatus.Pass, At(20, 300, "audit").Result.Status);
+            Assert.Equal(CheckStatus.Fail, At(500 * cx * cy, null, null).Result.Status);   // 0.5 MPa > c·f_ctd = 0.453 MPa: a computed failure is kept
         }
 
         [Fact]
