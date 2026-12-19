@@ -13,8 +13,8 @@
 | T5 P3 RC10 | DONE | `6849395` | 764 |
 | T6 P4 laps | DONE | `fab4c59` | 766 with T7 |
 | T7 RC12 bar count | DONE | `7615bc7` | 766 |
-| T8 P5 classifier | DONE | "R1-T8" | 773 |
-| T9 P6 Method B | TODO | | |
+| T8 P5 classifier | DONE | `2a6ca49` | 773 |
+| T9 P6 Method B | DONE | "R1-T9" | 790 with T10 |
 | T10 P7/P8 | TODO | | |
 | T11 Regression and evidence | TODO | | |
 | T12 Trial package | TODO | | |
@@ -56,3 +56,4 @@
 6. T8: the 1.07 is applied to the checks that use the peak pressure (GT01 SLS and seismic). GT01 ULS compares V_d with q_Rd·A' and has no peak pressure, so it is not factored.
 7. T8: outside the domain a computed FAIL stays FAIL, and a check blocked by an unresolved parameter stays BLOCKED. RC07, RC09, RC10 and sliding do not use the linear pressure and are not flagged.
 8. T8: automatic sizing may still choose a footing outside the domain, because NOT VERIFIED candidates are allowed. The note "FEM required" then appears. Should sizing prefer footings with overhang/h ≤ 2.0?
+9. T9: Method B was already possible with the TEST-ONLY profile. This item adds the proof for both profiles and changes no engine code.

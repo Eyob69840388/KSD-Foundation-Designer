@@ -1,6 +1,7 @@
 # W08: RC04 Method B, remaining gates (investigation)
 
-- **Status:** investigation and a regression guard. Nothing activated.
+- **Status (2026-12-19, PO decision P6, R1-T9):** Method B is enabled in the TEST-ONLY profile only. The production profile keeps P33 and P34 unresolved until the CES 149 §9.8.2.2(3) wording is confirmed. Proof: `R1T9_MethodBProfileTests`.
+- **Status before that:** investigation and a regression guard. Nothing activated.
 - **Date:** 2026-12-17.
 - **Branch:** `dev/r1-audit-corrections`.
 - **References:**
