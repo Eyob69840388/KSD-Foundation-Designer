@@ -477,3 +477,13 @@ Evidence: `evidence/trial/t3-rc09-fdbf186.md` (its RC10 rows compare with T5, wh
 - Changed expected values (C04: 6120 to 12240 kN; row 8.8 and the moment rows divided by 2.5) follow from decision P3, with the reason stated.
 
 Evidence: `evidence/trial/t5-rc10-6849395.md`, `t3-t5-walls-6849395.md`.
+- **Sizing at 6849395** (punching and bearing now depend on moments, plan and depth): 120 random cases, including 60 columns with moments and a declared G_k. Same optimum as the exhaustive search in 84/84 feasible cases; none in both in the other 36. Evidence: `sizing-moment-columns-6849395.md` (its header still says "concentric"; the columns have moments).
+
+### T6: laps per layer (fab4c59)
+
+- **600/600 layouts agree** (440 with top bars or poor bond, 160 with neither). False PASS: 0 (47 before).
+- Acceptance values 1377.9 / 1205.6 / 1722.3 mm are in the test, with the reason for the changed expected value. **AUD-R1-028 is closed.**
+
+### T7: declared bar count in RC12 (7615bc7)
+
+- **RC12 2384/2384 sections agree** with the actual bars, and Method B 2384/2384 (2379 before). The example gives 36 bars, 4072 mm². **AUD-R1-027 is closed.**
