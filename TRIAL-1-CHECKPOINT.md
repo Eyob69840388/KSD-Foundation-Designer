@@ -17,8 +17,8 @@
 | T9 P6 Method B | DONE | `c401cfb` | 790 with T10 |
 | T10 P7/P8 | DONE | `5e4c687` | 790 |
 | T11 Regression and evidence | DONE | `9590022` | 790 |
-| T12 Trial package | DONE | "R1-T12" | 790, start test of the UI |
-| T13 Report | TODO | | |
+| T12 Trial package | DONE | `3843bc9` | 790, start test of the UI |
+| T13 Report | DONE | this commit | Issue #8 text on the Desktop; not posted |
 
 ## Changed expected values
 
