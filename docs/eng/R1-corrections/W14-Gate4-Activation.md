@@ -31,6 +31,7 @@ The search covers all 0 < a ≤ 2d and keeps the highest U over these shapes:
 2. **u1\* for a column away from the edge.** Fig. 6.20 draws the column at the edge. Here the lines towards the edge count for min(1.5d, 0.5c1) only, as drawn. This is severe for a centred column.
 3. **Cut lines and straight lines.** They meet two opposite edges. §6.4.3(4)–(5) has no u1\* for this, so the linear sum is used.
 4. **One-edge and corner shapes.** W is taken about the centroid of the perimeter. The vertical relief includes the linear part of the pressure. The offset between the column and the centroid is not added as a moment; §6.4.3(4)–(5) is the rule that covers it. Without a moment β = 1, as in the auditor's study.
+5. **k for the moment parallel to the edge (R1-T2a, AUD-R1-029).** In §6.4.3(4) the engine uses the larger k of the ordinary ratio and c1/(2c2), with c1 perpendicular to the edge.
 
 ## Effect
 

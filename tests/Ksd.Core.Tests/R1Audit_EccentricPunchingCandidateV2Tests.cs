@@ -244,6 +244,23 @@ namespace Ksd.Core.Tests
             Assert.False(V2.ApplyEdgeColumnRule(-1, 1, 1, 1, true, true));        // one component towards the corner
         }
 
+        [Fact]   // auditor, sweep case S32 with M_x 11.5, M_y −38.2: 0.3473 with the larger k for the moment parallel to the edge (0.3420 before)
+        public void AUD_R1_029_parallel_moment_uses_the_larger_k()
+        {
+            var r = R1AuditFixture.Uls(Case32().Design(), ConcentricPunching.CheckId);
+            Assert.True(r.Result.Utilization!.Value.Value >= 0.3473, r.Result.Utilization.Value.ToString());
+
+            FootingModuleModel Case32()
+            {
+                var i = Load(2.2, 1.83, 0.5, 1.4, 626, 1, my: -38.18600000000001, mx: 11.455800000000002);
+                var m = R1AuditFixture.Model(i.StructuralAction);
+                m.L = i.L; m.B = i.B; m.Thickness = i.Thickness; m.ColumnCx = Length.Metres(0.3); m.ColumnCy = Length.Metres(0.6);
+                m.Layout = new ReinforcementLayout(i.Thickness, new FaceReinforcement(Length.Millimetres(60), new BarLayer(25, 125), new BarLayer(25, 125), LayerDirection.X));
+                m.Combinations = new[] { new FootingCombination(i, DesignSituation.ULS) };
+                return m;
+            }
+        }
+
         [Fact]
         public void Edge_column_rule_result_is_reproduced_by_hand()
         {

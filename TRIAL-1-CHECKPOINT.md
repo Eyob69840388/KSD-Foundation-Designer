@@ -7,7 +7,8 @@
 |---|---|---|---|
 | T1 Decision record | DONE | `bcdebaf` | 727 |
 | T2 P1 punching RC06/RC07 | DONE | `3b57ca8` | 742 |
-| T3 P2 RC09 cohesion only | DONE | "R1-T3" | 744 |
+| T2a AUD-R1-029 (auditor): k of the moment parallel to the edge | DONE | "R1-T2a" | 755 with T4 |
+| T3 P2 RC09 cohesion only | DONE | `fdbf186` | 744 |
 | T4 Manual G_k | TODO | | |
 | T5 P3 RC10 | TODO | | |
 | T6 P4 laps | TODO | | |

@@ -302,7 +302,9 @@ namespace Ksd.Engineering.Concrete
                 double v = Math.Max(0, vred), s = v / q.U + mX + mY; byRule = false;
                 if (rule && ApplyEdgeColumnRule(sx, sy, eccX, eccY, ex < 2 * d, ey < 2 * d))
                 {
-                    double e = v / o.UStar + (sx != 0 && sy != 0 ? 0 : sx != 0 ? mY : mX);      // §6.4.3(4): moment parallel to the edge added; (5): uniform on u1*
+                    // §6.4.3(4): moment parallel to the edge added, with k for c1/(2c2) (c1 perpendicular to the edge) where that is larger than the ordinary k (AUD-R1-029); (5): uniform on u1*
+                    double par = sx != 0 && sy != 0 ? 0 : sx != 0 ? mY * Math.Max(1, EccentricPunchingCandidate.K(hx, 2 * hy) / ky) : mX * Math.Max(1, EccentricPunchingCandidate.K(hy, 2 * hx) / kx);
+                    double e = v / o.UStar + par;
                     if (e > s) { s = e; byRule = true; }
                 }
                 beta = s * q.U / vred;
