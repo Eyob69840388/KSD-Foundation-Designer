@@ -606,7 +606,7 @@ Follows addendum 14, with six restrictions of 40 cases each: none, square, equal
 
 | ID | Sev. | Kind | Title | R1 blocking |
 |---|---|---|---|---|
-| AUD-R1-029 | LOW | V | Punching, one-edge shape with moments about both axes: k for the parallel moment uses the ordinary c1/c2 ratio instead of c1/(2c2) | No |
+| AUD-R1-029 | LOW | V | Punching, one-edge shape with moments about both axes: k for the parallel moment uses the ordinary c1/c2 ratio instead of c1/(2c2) | **CLOSED at 10c1af4** (DR-09) |
 
 ### AUD-R1-029: k for the parallel moment at an edge (LOW, verified)
 

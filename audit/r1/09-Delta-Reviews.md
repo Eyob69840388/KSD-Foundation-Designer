@@ -445,7 +445,7 @@ Basis: `docs/eng/R1-corrections/PO-Decisions-2026-12-19.md` at bcdebaf. Referenc
 - **RC06: 1401/1401 agree** with the auditor's brute force (40 sweep, 160 moment, 600 narrow, rows 3.3/8.8, 300 random actions with H and two-axis moments, 300 narrow with moments); worst relative difference 1E-6. All Fig. 6.15 shapes are included.
 - **RC07 β: 1401/1401 agree.**
 - **Correction to the auditor's first version:** it left out the linear part of the soil pressure in the relief of one-edge and corner shapes. That part does not cancel there, and the engine was right to include it. The agreement above is after this correction.
-- **Open point: AUD-R1-029** (k for the parallel moment in §6.4.3(4), up to 2 %).
+- **AUD-R1-029: CLOSED at 10c1af4** (R1-T2a, larger k for the parallel moment in §6.4.3(4)). Rerun: 1401/1401 agree, and production RC06 returns the evaluated value in every case. Evidence: `evidence/trial/t2a-punching-10c1af4.md`.
 - **Question for the owner:** §6.4.3(4)–(5) is applied to centred columns near an edge. This follows the decision and is on the safe side, but it makes U jump (up to 2.23 times) when a small moment appears, and 17 of the 160 moment cases FAIL only because of it.
 
 Evidence: `evidence/trial/t2-punching-3b57ca8.md`; `probe-dr09`.

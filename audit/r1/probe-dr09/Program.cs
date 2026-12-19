@@ -76,6 +76,7 @@ static class P
     }
     // --- Open perimeters (legs run straight to one edge or to one corner). Built as a polyline, so no closed formulas are used.
     // Returns u, enclosed area, first moments of the enclosed area, W about the perimeter's own centroid and about the column, and u1* of Fig. 6.20.
+    static readonly List<string> Prod = new();
     sealed record Open(double u, double A, double Sx, double Sy, double Ixx, double Iyy, double WxC, double WyC, double Wx0, double Wy0, double us);
     static Open OpenGeo(Wp1.Case c, double a, double d, bool x, bool y, int n = 400)
     {
@@ -107,8 +108,8 @@ static class P
         if ((e1 < 0 || e2 < 0) && !(e1 > 0 || e2 > 0))
         {
             if (x && y) star = v / g.us / den;
-            else if (x) star = (v / g.us + KT(kMode == 0 ? c.Cx / (2 * c.Cy) : kMode == 1 ? c.Cy / (2 * c.Cx) : c.Cy / c.Cx) * my / wy) / den;
-            else if (y) star = (v / g.us + KT(kMode == 0 ? c.Cy / (2 * c.Cx) : kMode == 1 ? c.Cx / (2 * c.Cy) : c.Cx / c.Cy) * mx / wx) / den;
+            else if (x) star = (v / g.us + KT(kMode == 0 ? c.Cx / (2 * c.Cy) : kMode == 1 ? c.Cy / (2 * c.Cx) : Math.Max(c.Cy / c.Cx, c.Cx / (2 * c.Cy))) * my / wy) / den;
+            else if (y) star = (v / g.us + KT(kMode == 0 ? c.Cy / (2 * c.Cx) : kMode == 1 ? c.Cx / (2 * c.Cy) : Math.Max(c.Cx / c.Cy, c.Cy / (2 * c.Cx))) * mx / wx) / den;
         }
         return (lin, star);
     }
@@ -144,16 +145,17 @@ static class P
         var rows = new[] { (new Wp1.Case("ROW 3.3 / 8.8", 3, 3, .6, .4, .4, 1.5, 16, 150, 30, 2100, 1.35), new Act(75, 0, 0, 225)) };
         var sets = new (string, (Wp1.Case c, Act f)[])[] { ("40 sweep", sweep.Select(c => (c, zero)).ToArray()), ("160 moment", mom), ("600 narrow", nar.Select(c => (c, zero)).ToArray()), ("Rows 3.3, 8.8", rows), ("300 random H and M", ran), ("300 narrow with moment", narM) };
         md.AppendLine("# DR-09, T2: production punching against the auditor's brute force\n\n| Set | Convention | Agree within 1e-4 | Out of scope | Auditor PASS / FAIL | Engine PASS / FAIL | Verdict differs | Engine lower by > 1e-4 | Worst rel. diff |\n|---|---|---|---|---|---|---|---|---|"); var dis = new List<string>();
-        foreach (var (nm, set) in sets) foreach (var wm in new[] { W.Centroid }) foreach (int km in new[] { 0, 1, 2 })
+        foreach (var (nm, set) in sets) foreach (var wm in new[] { W.Centroid }) foreach (int km in new[] { 2 })
         {
             var q = set.AsParallel().AsOrdered().WithDegreeOfParallelism(4).Select(x =>
             {
                 var s = Sec(x.c); bool full = 6 * Math.Abs(x.f.my + x.f.hx * x.c.H) / s.ntot / x.c.L + 6 * Math.Abs(x.f.mx - x.f.hy * x.c.H) / s.ntot / x.c.B <= 1; var m = Wp1.Build(x.c, x.c.H, x.f.hx, x.f.my, x.f.hy, x.f.mx); var r = m.Design();
                 var e = V2.Evaluate(r.Loads.Single(l => l.LoadCaseId == "ULS1"), new ColumnFootprint(Length.Metres(x.c.Cx), Length.Metres(x.c.Cy), Length.Metres(0), Length.Metres(0)), r.ActualLayout!.ToSlabReinforcement(), Stress.Megapascals(x.c.Fck), m.Profile);
+                var r6 = r["RC06-PUNCHING-FOOTING"]!.Details.First(z => z.LoadCaseId == "ULS1").Result.Utilization?.Value ?? double.NaN; if (e.InScope && !e.Overall.Unbounded && !(Math.Abs(r6 / e.Overall.U - 1) < 1e-9)) lock (Prod) Prod.Add(x.c.Id); 
                 if (!full || !e.InScope) return (x.c, x.f, ok: !full && !e.InScope, o: double.NaN, e: double.NaN, t: "out", et: e.OutOfScopeReason ?? "", rel: 0.0);
                 var o = Overall(x.c, x.f, wm, km); double eu = e.Overall.U, rel = double.IsInfinity(o.U) || double.IsInfinity(eu) ? (o.U == eu ? 0 : 1) : eu / o.U - 1;
                 return (x.c, x.f, ok: Math.Abs(rel) <= 1e-4, o: o.U, e: eu, t: o.T, et: e.Overall.Type + (e.Overall.EdgeColumnRuleGoverns ? ", u1*" : ""), rel);
-            }).ToArray(); var v = q.Where(z => z.t != "out").ToArray(); string cv = wm + (km == 0 ? ", k(c1/2c2)" : km == 1 ? ", k(c2/2c1)" : ", k(c2/c1)");
+            }).ToArray(); var v = q.Where(z => z.t != "out").ToArray(); string cv = wm + (km == 0 ? ", k(c1/2c2)" : km == 1 ? ", k(c2/2c1)" : ", larger k");
             md.AppendLine($"| {nm} | {cv} | {q.Count(z => z.ok)}/{q.Length} | {q.Length - v.Length} | {v.Count(z => z.o <= 1)} / {v.Count(z => z.o > 1)} | {v.Count(z => z.e <= 1)} / {v.Count(z => z.e > 1)} | {v.Count(z => z.o <= 1 != z.e <= 1)} | {v.Count(z => z.rel < -1e-4)} | {(v.Length > 0 ? v.Max(z => Math.Abs(z.rel)) : 0):0.0E+0} |");
             foreach (var z in q.Where(z => !z.ok).OrderByDescending(z => Math.Abs(z.rel)).Take(4)) dis.Add($"{nm}, {cv}, {z.c.Id} (Mx {z.f.mx:0.#}, My {z.f.my:0.#}): auditor {z.o:0.00000} ({z.t}), engine {z.e:0.00000} ({z.et})");
             if (set.All(z => z.f == zero)) break;
@@ -164,6 +166,7 @@ static class P
             var g = Cut(x.c, 1e-9, false, false); double o = 1 + g.u / x.c.N * (KT(x.c.Cx / x.c.Cy) * Dem(x.f.my, by, g.rx, Mode.Deduct) / g.wx + KT(x.c.Cy / x.c.Cx) * Dem(x.f.mx, bx, g.ry, Mode.Deduct) / g.wy);
             var r = Wp1.Build(x.c, x.c.H, x.f.hx, x.f.my, x.f.hy, x.f.mx).Design(); double e = V2.FaceBeta(r.Loads.Single(l => l.LoadCaseId == "ULS1"), new ColumnFootprint(Length.Metres(x.c.Cx), Length.Metres(x.c.Cy), Length.Metres(0), Length.Metres(0))); fn++; if (Math.Abs(e / o - 1) < 1e-5) fb++; fw = Math.Max(fw, Math.Abs(e / o - 1));
         }
+        md.AppendLine($"\nProduction RC06 differs from the evaluated method in {Prod.Count} cases. {string.Join(", ", Prod.Take(5))}");
         md.AppendLine($"\nRC07 β on the column face: {fb}/{fn} agree within 1e-5, worst {fw:0.0E+0}.");
         md.AppendLine("\nLargest differences:\n\n- " + string.Join("\n- ", dis)); File.WriteAllText(args[0], md.ToString().Replace("\r\n", "\n")); Console.Write(md); return 0;
     }
