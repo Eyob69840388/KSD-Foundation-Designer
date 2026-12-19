@@ -44,7 +44,7 @@ namespace Ksd.Core.Tests
             LoadCaseId = lc, L = Length.Metres(3), B = Length.Metres(3), Thickness = Length.Metres(0.6), FoundingDepth = Length.Metres(1.5),
             ConcreteUnitWeight = 25, ConcreteUnitWeightSource = "test", BackfillUnitWeight = 18, StructuralAction = act,
             PermanentFactor = gamma, SurchargeFactor = 1, UpliftFactor = 1,
-            StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false,
+            StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false, StructuralActionIncludesStemWeight = true,
         };
 
         /// <summary>Applied action on the footing at (0, 0, z): forces (Hx, Hy, −N) kN, moments (Mx, My, 0) kN·m.</summary>
@@ -59,7 +59,7 @@ namespace Ksd.Core.Tests
             Fck = Stress.Megapascals(30), Profile = TestProfile,
             Combinations = new[]
             {
-                new FootingCombination(Load("SLS1", 1.0, sls ?? Act(0, 0, 1500, 0)), DesignSituation.SLS),
+                new FootingCombination(Load("SLS1", 1.0, sls ?? Act(0, 0, 1500, 0)), DesignSituation.SLS, SlsCombinationType.QuasiPermanent),
                 new FootingCombination(Load("ULS1", 1.35, uls), DesignSituation.ULS),
             },
             Geotechnical = new GeotechnicalInput { AllowablePressureKPa = 250, AllowableBasis = AllowableBasis.Gross, UlsDesignBearingResistanceKPa = 400, DesignInterfaceFrictionTanDelta = 0.4 },

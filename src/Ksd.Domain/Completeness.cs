@@ -89,7 +89,7 @@ namespace Ksd.Domain.CodeProfiles
             new CheckApplicabilityRule("RC07-PUNCHING-FACE", "applies", "as RC06", "ULS, Seismic", "as RC06"),
             new CheckApplicabilityRule("RC09-INTERFACE-SHEAR", "applies (R1 restricted domain)", "applies (R1 restricted domain)", "ULS, Seismic", Never),
             new CheckApplicabilityRule("RC10-LOCAL-BEARING", "applies", "applies", "ULS, Seismic", "no compression at the support in that combination (N ≤ 0)"),
-            new CheckApplicabilityRule("RC11-CRACK-WIDTH", "applies", "applies", "SLS", "engineer not-required rule with documented justification (B8)"),
+            new CheckApplicabilityRule("RC11-CRACK-WIDTH", "applies", "applies", "SLS (quasi-permanent)", "engineer not-required rule with documented justification (B8)"),
             new CheckApplicabilityRule("RC12-ANCHORAGE", "applies", "applies", "ULS, Seismic, layout",
                 "top bars not required in tension; no laps declared; F02 bars along a wall reaching the edge (distribution bars)"),
             new CheckApplicabilityRule("RC12-SPACING", "applies", "applies", "layout", Never),

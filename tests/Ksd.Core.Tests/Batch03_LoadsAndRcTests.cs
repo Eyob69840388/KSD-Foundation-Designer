@@ -28,7 +28,7 @@ namespace Ksd.Core.Tests
                 StructuralAction = action ?? new PointAction(Point3.Origin, new ForceVector(0, 0, -N), new MomentVector(0, 0, 0), "column"),
                 PermanentFactor = gG, SurchargeFactor = 1.0, UpliftFactor = 1.0,
                 StructuralActionIncludesFoundationWeight = inclWeight, StructuralActionIncludesBackfill = inclBackfill,
-                StructuralActionIncludesSurcharge = false, Stem = stem,
+                StructuralActionIncludesSurcharge = false, StructuralActionIncludesStemWeight = true, Stem = stem,
             };
         }
 

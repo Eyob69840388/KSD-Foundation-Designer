@@ -46,7 +46,7 @@ namespace Ksd.Reporting.Tests
         public static ProjectDocument Doc()
         {
             var d = new ProjectDocument();
-            d.Info.Name = "KSD sample project";
+            d.Info.Name = "KSD sample project"; d.Settings.ReactionsIncludeStemWeight = true;
             d.Settings.Geotechnical = new GeotechnicalInput { AllowablePressureKPa = 250, AllowableBasis = AllowableBasis.Gross, AllowableSource = "test report",
                 UlsDesignBearingResistanceKPa = 400, DesignInterfaceFrictionTanDelta = 0.4 };
             d.Settings.Detailing = new DetailingInput
@@ -66,7 +66,7 @@ namespace Ksd.Reporting.Tests
             Ref = id, Type = FoundationType.F01, SupportCxM = c, SupportCyM = c, X = x, Y = y,
             Combinations =
             {
-                new CombinationRecord { Id = "SLS", Situation = DesignSituation.SLS, PermanentFactor = 1, SurchargeFactor = 1, UpliftFactor = 1, Fz = -nSls, ConfirmedBy = "eng" },
+                new CombinationRecord { Id = "SLS", Situation = DesignSituation.SLS, SlsType = SlsCombinationType.QuasiPermanent, PermanentFactor = 1, SurchargeFactor = 1, UpliftFactor = 1, Fz = -nSls, ConfirmedBy = "eng" },
                 new CombinationRecord { Id = "ULS", Situation = DesignSituation.ULS, PermanentFactor = 1.35, SurchargeFactor = 1, UpliftFactor = 1, Fz = -1.4 * nSls, ConfirmedBy = "eng" },
             },
         };

@@ -1,6 +1,6 @@
 # W07: Prepared solutions for PO decisions (CI-5, CI-6, CI-7, CI-10)
 
-- **Status:** prepared. **No default behaviour changed.**
+- **Status:** implemented as defaults in R1-T10 (PO decisions P7 and P8, 2026-12-19): CI-6 option (a) on GT02, CI-5 acknowledgement, CI-7 quasi-permanent only, CI-10 mandatory declaration. The text below is the preparation record of 2026-12-17; where it says "opt-in" or "specification only", R1-T10 replaces it. Tests: `R1T10_DeclarationTests`, `R1T10_ProjectDeclarationTests`, `R1Audit_FavourablePermanentTests`.
 - **Date:** 2026-12-17.
 - **Branch:** `dev/r1-audit-corrections`.
 

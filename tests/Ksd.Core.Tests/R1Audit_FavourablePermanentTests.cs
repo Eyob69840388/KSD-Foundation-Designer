@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Ksd.Core.Tests
 {
-    /// <summary>R1 audit CI-6 (AUD-R1-005): opt-in γ_G,inf on the GT02 sliding resistance side. Default behaviour unchanged.</summary>
+    /// <summary>R1 audit CI-6 (AUD-R1-005): γ_G,inf on the GT02 sliding resistance side. Default 1.0 since R1-T10 (option (a), PO decision P7).</summary>
     public class R1Audit_FavourablePermanentTests
     {
         private static CalculationRecord Gt02(double? gInf)
@@ -21,12 +21,13 @@ namespace Ksd.Core.Tests
         }
 
         [Fact]
-        public void Default_is_unchanged_row88_U_0_07574()
+        public void Default_is_gamma_G_inf_1_row88_U_0_07884()
         {
             var r = Gt02(null);
             Assert.Equal(2475.58, r.Value("V'_d"), 2);
-            Assert.Equal(75 / (r.Value("V'_d") * 0.4), r.Result.Utilization!.Value.Value, 12);
-            Assert.DoesNotContain(r.Trace, t => t.Symbol == "V'_d,fav");
+            Assert.Equal(1.0, r.Value("gamma_G,inf"));
+            Assert.Equal(Gt02(1.0).Result.Utilization!.Value.Value, r.Result.Utilization!.Value.Value, 12);
+            Assert.Equal(75 / (r.Value("V'_d,fav") * 0.4), r.Result.Utilization!.Value.Value, 12);
         }
 
         [Fact]
@@ -40,6 +41,15 @@ namespace Ksd.Core.Tests
             // (75/(2378.208·0.4) = 0.0788409); recorded in docs/eng/R1-corrections/W07-PO-Decision-Solutions.md.
             Assert.Equal(75 / (r.Value("V'_d,fav") * 0.4), r.Result.Utilization!.Value.Value, 12);
             Assert.True(Math.Abs(r.Result.Utilization!.Value.Value - 0.078838) < 5e-6);
+        }
+
+        [Fact]
+        public void A_combination_factor_below_1_is_kept()
+        {
+            var m = R1AuditFixture.Model(R1AuditFixture.Act(0, 75, 2100, 270));
+            m.Combinations = new[] { m.Combinations[0], new FootingCombination(R1AuditFixture.Load("ULS1", 0.9, R1AuditFixture.Act(0, 75, 2100, 270)), DesignSituation.ULS) };
+            var r = R1AuditFixture.Uls(m.Design(), GeotechnicalChecks.Sliding);
+            Assert.Equal(0.9, r.Value("gamma_G,inf")); Assert.Equal(0, r.Value("dV'_fav"), 12);
         }
 
         [Fact]

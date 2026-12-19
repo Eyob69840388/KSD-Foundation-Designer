@@ -35,7 +35,7 @@ namespace Ksd.Core.Tests
             LoadCaseId = "template", L = Length.Metres(L), B = Length.Metres(B), Thickness = Length.Metres(h), FoundingDepth = Length.Metres(h),
             ConcreteUnitWeight = 25, ConcreteUnitWeightSource = "P06", StructuralAction = new Ksd.Engineering.Actions.PointAction(),
             PermanentFactor = 1, SurchargeFactor = 1, UpliftFactor = 1,
-            StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false,
+            StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false, StructuralActionIncludesStemWeight = true,
         };
 
         public static FootingSourceDefinition F01(string support = "1", double cx = 10, double cy = 20, double zf = -0.6, double rot = 0) => new FootingSourceDefinition
@@ -43,6 +43,9 @@ namespace Ksd.Core.Tests
             FootingRef = "F01-A", Type = FoundationType.F01, SupportNames = new[] { support }, CentreX = cx, CentreY = cy, FoundingLevelZ = zf,
             PlanRotationRad = rot, Support = B3.Col(0.6), Template = Template(),
         };
+
+        /// <summary>CI-5: the two combinations of C04 that no test maps, acknowledged.</summary>
+        public static FootingSourceDefinition Ack(FootingSourceDefinition d, params string[] names) { d.UnmappedAcknowledgement = new UnmappedAcknowledgement(names, "engineer", new DateTime(2026, 12, 19)); return d; }
 
         public static CombinationMapping Map(string n, DesignSituation s, double gG = 1.35) => new CombinationMapping(n, s, gG, 1, 1, "engineer");
 
@@ -96,7 +99,7 @@ namespace Ksd.Core.Tests
         [Fact]
         public void F01_reaction_is_negated_transferred_to_the_founding_plane_and_kept_concurrent()
         {
-            var imp = ReactionImport.Map(B6.C04(), B6.F01(), Maps);
+            var imp = ReactionImport.Map(B6.C04(), B6.Ack(B6.F01(), "ENV", "UNSEL"), Maps);
             var a = imp.ActionsAtBase["ULS1"];
             Assert.Equal(50, a.F.KN.X, 9);                 // action on the foundation = −reaction
             Assert.Equal(-2700, a.F.KN.Z, 9);
@@ -229,7 +232,7 @@ namespace Ksd.Core.Tests
 
             var parsed = B6.Parse(x.SnapshotJson!);
             Assert.Equal("stub", parsed.Origin);
-            var imp = ReactionImport.Map(parsed, B6.F01(), new[] { B6.Map("ULS1", DesignSituation.ULS), B6.Map("SLS1", DesignSituation.SLS, 1.0) });
+            var imp = ReactionImport.Map(parsed, B6.Ack(B6.F01(), "ENV", "UNSEL"), new[] { B6.Map("ULS1", DesignSituation.ULS), B6.Map("SLS1", DesignSituation.SLS, 1.0) });
             Assert.True(imp.Complete);
             var r = FootingPipeline.Evaluate(Design(imp));
             Assert.Equal(new[] { "ULS1" }, r[Flexure.CheckId]!.Details.Select(d => d.LoadCaseId).Distinct().ToArray());

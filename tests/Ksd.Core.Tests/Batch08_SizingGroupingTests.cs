@@ -41,7 +41,7 @@ namespace Ksd.Core.Tests
             ConcreteUnitWeight = GammaC, ConcreteUnitWeightSource = "test", BackfillUnitWeight = GammaS,
             StructuralAction = new PointAction(Point3.Origin, new ForceVector(0, 0, -n), new MomentVector(0, 0, 0), "support"),
             PermanentFactor = gammaG, SurchargeFactor = 1, UpliftFactor = 1,
-            StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false,
+            StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false, StructuralActionIncludesStemWeight = true,
         };
 
         public static DetailingInput Det(double crack = 0.3) => new DetailingInput
@@ -66,7 +66,7 @@ namespace Ksd.Core.Tests
         {
             FootingRef = id, L = Length.Metres(3), B = Length.Metres(3), Thickness = Length.Metres(0.6), ColumnCx = Length.Metres(c), ColumnCy = Length.Metres(c),
             Layout = Lay(600, new BarLayer(16, 150), new BarLayer(16, 150)), Fck = Stress.Megapascals(fck), Profile = Profile,
-            Combinations = new[] { new FootingCombination(P("SLS", nSls, 1), DesignSituation.SLS) }
+            Combinations = new[] { new FootingCombination(P("SLS", nSls, 1), DesignSituation.SLS, SlsCombinationType.QuasiPermanent) }
                 .Concat((uls.Length == 0 ? new[] { ("ULS", nSls * 1.4) } : uls).Select(u => new FootingCombination(P(u.Item1, u.Item2, 1.35), DesignSituation.ULS))).ToArray(),
             Geotechnical = new GeotechnicalInput { AllowablePressureKPa = qa, AllowableBasis = AllowableBasis.Gross, UlsDesignBearingResistanceKPa = qa * 1.6, DesignInterfaceFrictionTanDelta = 0.4 },
             Detailing = Det(), Interface = new InterfaceShearInput { RoughnessCategory = "rough", RoughnessProvenance = "test" },
@@ -128,7 +128,7 @@ namespace Ksd.Core.Tests
                 FootingRef = "W1", L = Length.Metres(3), B = Length.Metres(3), Thickness = Length.Metres(0.6),
                 WallLength = Length.Metres(3.0), WallThickness = Length.Metres(0.25),
                 Layout = B8.Lay(600, new BarLayer(16, 150), new BarLayer(16, 150)), Fck = Stress.Megapascals(30), Profile = B8.Profile,
-                Combinations = new[] { new FootingCombination(B8.P("SLS", 600, 1), DesignSituation.SLS), new FootingCombination(B8.P("ULS", 840, 1.35), DesignSituation.ULS) },
+                Combinations = new[] { new FootingCombination(B8.P("SLS", 600, 1), DesignSituation.SLS, SlsCombinationType.QuasiPermanent), new FootingCombination(B8.P("ULS", 840, 1.35), DesignSituation.ULS) },
                 Geotechnical = new GeotechnicalInput { AllowablePressureKPa = 250, AllowableBasis = AllowableBasis.Gross, UlsDesignBearingResistanceKPa = 400, DesignInterfaceFrictionTanDelta = 0.4 },
                 Detailing = B8.Det(), Interface = new InterfaceShearInput { RoughnessCategory = "rough", RoughnessProvenance = "test" },
                 WallLocalizedLoading = WallLocalizedLoading.NoneDeclared, WallLocalizedLoadingJustification = "uniform wall load, no openings (test)",
@@ -198,10 +198,10 @@ namespace Ksd.Core.Tests
             Assert.Equal("L3400-B3400-h700-X16@200-Y16@200", b.Id);
             Assert.Equal(Flexure.CheckId, b.GoverningCheck);
             // EV-02B: m_Ed = ((2100 − 1.35·18·(1.5 − 0.7)·0.6²)/3.4²)·1.4²/2 = 177.434 kN·m/m (historical full-plan backfill basis: 178.03);
-            // A_s,min = 0.26·f_ctm/f_yk·b·d = 0.26·2.896/500·1000·632 = 951.9 mm²/m
+            // A_s,min = 0.26·f_ctm/f_yk·b·d = 0.26·2.9/500·1000·632 = 953.1 mm²/m (R1-T10: tabulated f_ctm)
             var face = b.Result![Flexure.CheckId]!.Details.First(d => d.LoadCaseId == "ULS" && d.Location.StartsWith("X+"));
             B5.Near((2100 - 1.35 * 18 * (1.5 - 0.7) * 0.36) / (3.4 * 3.4) * 1.4 * 1.4 / 2, face.Value("m_Ed"), 1e-3);
-            B5.Near(0.26 * 2.896 / 500 * 1000 * 632, face.Value("A_s,min"), 0.5);
+            B5.Near(0.26 * 2.9 / 500 * 1000 * 632, face.Value("A_s,min"), 0.5);
             Assert.True(face.Value("A_s,prov") >= face.Value("A_s,min"));
             var lighter = B8.At(m, p, 3400, 3400, 700, new BarLayer(16, 225), new BarLayer(16, 200));
             Assert.Contains(Flexure.CheckId, B8.FailedChecks(lighter));

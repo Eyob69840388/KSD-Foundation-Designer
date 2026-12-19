@@ -99,4 +99,5 @@ Methodology: `docs/eng/EV-04/EV-04C-I01-RC04-Method-B-Implementation.md`.
   diagnostic `B.As,min[table]` rows. The formula rows `B.As,min[formula]` are the regression basis
   (C25/30, b 3000, d 532: 2128.71 mm² formula vs 2157.79 mm² table, Δ 1.35 %).
 - Using the tabulated f_ctm instead of the formula is a **PO decision**, not a numerical correction.
-  The engine is not changed pending that decision. Regression: tests/Ksd.Core.Tests/R1Audit_MinimumReinforcementTests.cs.
+  **Decided 2026-12-19 (PO decision P8, R1-T10):** the engine now uses the tabulated f_ctm of EN 1992-1-1 Table 3.1 for the listed
+  grades, and the formula for other f_ck. The table row is now the regression basis. CES wording NOT CONFIRMED. Regression: tests/Ksd.Core.Tests/R1Audit_MinimumReinforcementTests.cs.

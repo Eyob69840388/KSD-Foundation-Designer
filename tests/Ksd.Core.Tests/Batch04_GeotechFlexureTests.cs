@@ -294,9 +294,9 @@ namespace Ksd.Core.Tests
             Assert.Equal(216, x.Value("m_Ed"), 9);                 // 300 × 1.2²/2
             Assert.Equal(216, y.Value("m_Ed"), 9);
             Assert.Equal(959.6, x.Value("A_s,req"), 1);            // C04 table (0.1 mm²/m)
-            Assert.Equal(798.3, x.Value("A_s,min"), 1);
+            Assert.Equal(799.2, x.Value("A_s,min"), 1);            // R1-T10: 0.26·2.9/500·1000·530 (tabulated f_ctm; formula 798.3)
             Assert.Equal(999.1, y.Value("A_s,req"), 1);
-            Assert.Equal(768.1, y.Value("A_s,min"), 1);
+            Assert.Equal(769.1, y.Value("A_s,min"), 1);            // d = 510 (formula 768.1)
             Assert.Equal(17, x.Value("f_cd"), 12);
             Assert.Equal(500 / 1.15, x.Value("f_yd"), 12);
             Assert.Equal(CheckStatus.NotVerified, x.Result.Status);   // screening: RC13 / max steel / RC02 cover unverified

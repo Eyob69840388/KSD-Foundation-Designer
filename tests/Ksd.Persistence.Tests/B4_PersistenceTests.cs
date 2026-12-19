@@ -30,7 +30,7 @@ namespace Ksd.Persistence.Tests
                 ConcreteUnitWeight = 25, ConcreteUnitWeightSource = "test",
                 StructuralAction = new PointAction(Point3.Origin, new ForceVector(hx, 0, -N), new MomentVector(0, 0, 0), "column"),
                 PermanentFactor = gG, SurchargeFactor = 1, UpliftFactor = 1,
-                StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false,
+                StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false, StructuralActionIncludesStemWeight = true,
             };
         }
 

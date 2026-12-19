@@ -60,9 +60,8 @@ namespace Ksd.Engineering.Loads
         public PointAction StructuralAction { get; set; }
         public double PermanentFactor { get; set; } = double.NaN;
         /// <summary>
-        /// R1 audit CI-6 (AUD-R1-005), opt-in: γ_G,inf for the stabilising permanent actions (foundation concrete and backfill added by KSD)
-        /// on the GT02 sliding resistance side. Null (default): the combination's <see cref="PermanentFactor"/> is used (unchanged behaviour;
-        /// which rule R1 adopts is a PO decision). It never changes the action side, bearing or structural checks.
+        /// R1 audit CI-6 (AUD-R1-005): γ_G,inf for the stabilising permanent actions (foundation concrete and backfill added by KSD)
+        /// on the GT02 sliding resistance side. Null (default): min(1.0, γ_G) (option (a), PO decision P7, R1-T10). It never changes the action side, bearing or structural checks.
         /// </summary>
         public double? FavourablePermanentFactor { get; set; }
         /// <summary>
@@ -80,8 +79,8 @@ namespace Ksd.Engineering.Loads
         public bool? StructuralActionIncludesBackfill { get; set; }
         public bool? StructuralActionIncludesSurcharge { get; set; }
         /// <summary>
-        /// R1 audit CI-10 (AUD-R1-012), opt-in declaration for the stem/pedestal concrete between the slab top and finished grade
-        /// (γc·A_stem·(D_f − h)). Null (default): unchanged R1 assumption that the structural action includes it (not added).
+        /// R1 audit CI-10 (AUD-R1-012): declaration, mandatory since R1-T10 (PO decision P8), for the stem/pedestal concrete between the slab top and finished grade
+        /// (γc·A_stem·(D_f − h)). Null: not declared; treated as included, and the footing pipeline adds an open item.
         /// False: KSD adds it (permanent factor, at the stem centroid, also in the punching column force). True: declared included.
         /// </summary>
         public bool? StructuralActionIncludesStemWeight { get; set; }

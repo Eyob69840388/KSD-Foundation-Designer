@@ -12,16 +12,22 @@ using Ksd.Engineering.Loads;
 namespace Ksd.Engineering.Pipeline
 {
     /// <summary>One imported combination with its design situation. The concurrent action vector is carried unchanged in the load input.</summary>
+    /// <summary>CI-7 (PO decision P8, R1-T10): type of an SLS combination, declared by the engineer. RC11 uses quasi-permanent combinations only.</summary>
+    public enum SlsCombinationType { NotDeclared, Characteristic, Frequent, QuasiPermanent }
+
     public sealed class FootingCombination
     {
-        public FootingCombination(FoundationLoadInput input, DesignSituation situation)
+        public FootingCombination(FoundationLoadInput input, DesignSituation situation, SlsCombinationType slsType = SlsCombinationType.NotDeclared)
         {
+            SlsType = slsType;
             Input = input ?? throw new ArgumentNullException(nameof(input));
             Situation = situation;
         }
 
         public FoundationLoadInput Input { get; }
         public DesignSituation Situation { get; }
+        /// <summary>Meaningful for SLS combinations only.</summary>
+        public SlsCombinationType SlsType { get; }
     }
 
     public sealed class FootingDesignInput
@@ -82,6 +88,12 @@ namespace Ksd.Engineering.Pipeline
     public static class FootingPipeline
     {
         public const string LayoutCase = "(layout)";
+        public const string StemWeightItem = "stem weight declaration: do the support reactions include the concrete between the slab top and ground level? (CI-10)";
+        /// <summary>Checks whose vertical force depends on the stem weight. RC09 ignores it on purpose (conservative).</summary>
+        internal static readonly HashSet<string> StemWeightChecks = new HashSet<string>(AnalyticalDomain.PressureChecks, StringComparer.Ordinal)
+        {
+            GeotechnicalChecks.Sliding, GeotechnicalChecks.Overturning, GeotechnicalChecks.Uplift, ConcentricPunching.FaceCheckId, Detailing.LocalBearingCheckId,
+        };
 
         /// <summary>
         /// EV-02B: copy of the load input with the stem footprint set to the support footprint clipped to the footing plan, when the
@@ -192,8 +204,11 @@ namespace Ksd.Engineering.Pipeline
             }
 
             var sls = Enumerable.Range(0, loads.Length).Where(i => situations[i] == DesignSituation.SLS).ToArray();
+            // CI-7: crack width on quasi-permanent combinations only (CES 149 §7.3.1(5), Table 7.1N). A justified "not required" still needs no type.
+            var qp = det.CrackControlRequired == false ? sls : sls.Where(i => input.Combinations[i].SlsType == SlsCombinationType.QuasiPermanent).ToArray();
             if (sls.Length == 0) records.Add(Missing(Detailing.CrackCheckId, "(none)", "an SLS combination"));
-            foreach (var i in sls)
+            else if (qp.Length == 0) records.Add(Missing(Detailing.CrackCheckId, "(none)", "an SLS combination declared quasi-permanent (RC11; CES 149 §7.3.1(5); CI-7)"));
+            foreach (var i in qp)
             {
                 var l = loads[i];
                 if (actual == null) records.Add(Blocked(Detailing.CrackCheckId, l.LoadCaseId, noFit));
@@ -234,7 +249,13 @@ namespace Ksd.Engineering.Pipeline
 
             // gate 5 (R1-T8): outside overhang/h ≤ 2.0 the pressure-based checks get an open item (FEM required)
             var domain = AnalyticalDomain.Classify(g0.L.Metre, g0.B.Metre, g0.Thickness.Metre, col);
-            sets = sets.Select(s => new CalculationSet(s.Details.Select(r => AnalyticalDomain.Apply(domain, r, p)))).ToList();
+            // CI-10 (R1-T10): the weight of the support between slab top and ground level must be declared, included or not
+            bool stemOpen = input.Combinations.Zip(loads, (c, l) => l.Stem != null && c.Input.FoundingDepth.Metre > c.Input.Thickness.Metre && c.Input.StructuralActionIncludesStemWeight == null).Any(x => x);
+            sets = sets.Select(s => new CalculationSet(s.Details.Select(r =>
+            {
+                r = AnalyticalDomain.Apply(domain, r, p);
+                return stemOpen && StemWeightChecks.Contains(r.Result.CheckId) ? OpenItem.Add(r, StemWeightItem, p) : r;
+            }))).ToList();
 
             var gated = sets.Select(s => new KeyValuePair<string, CheckStatus>(s.CheckId,
                 ProfileGate.Apply(CheckDefinitionRegistry.Controlled, s.Governing.Result, p).Status));

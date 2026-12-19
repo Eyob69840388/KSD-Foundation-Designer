@@ -275,11 +275,12 @@ namespace Ksd.App.Wpf
 
             var combos = Ui.Grid(s.Combinations, readOnly: false, maxHeight: 260)
                 .Check("Include", nameof(CombinationRow.Include), nameof(CombinationRow.CanInclude)).Col("Combination", nameof(CombinationRow.Name)).Col("ETABS type", nameof(CombinationRow.RawType))
-                .Col("Result availability", nameof(CombinationRow.Availability)).Combo("Situation", nameof(CombinationRow.Situation), Enum.GetValues(typeof(DesignSituation)))
+                .Col("Result availability", nameof(CombinationRow.Availability)).Combo("Situation", nameof(CombinationRow.Situation), Enum.GetValues(typeof(DesignSituation))).Combo("SLS type", nameof(CombinationRow.SlsType), Enum.GetValues(typeof(Ksd.Engineering.Pipeline.SlsCombinationType)))
                 .Col("γ_G", nameof(CombinationRow.PermanentFactor), editable: true, format: "0.###").Col("γ_Q surcharge", nameof(CombinationRow.SurchargeFactor), editable: true, format: "0.###")
                 .Col("γ uplift", nameof(CombinationRow.UpliftFactor), editable: true, format: "0.###").Col("Confirmed by (engineer)", nameof(CombinationRow.ConfirmedBy), editable: true)
                 .Col("R1 status", nameof(CombinationRow.R1Status), width: 330).Col("Note", nameof(CombinationRow.IncludeMessage), width: 360);
-            root.Children.Add(Ui.Box("Combinations (situation proposals are advisory; each included row needs engineer confirmation)", combos));
+            root.Children.Add(Ui.Box("Combinations (situation proposals are advisory; each included row needs engineer confirmation; crack width uses quasi-permanent SLS combinations only)", combos));
+            root.Children.Add(Ui.Row(Ui.Text("Combinations not included are not needed for the design. Acknowledged by (engineer):"), Ui.Input(200, nameof(ImportSession.UnmappedAcknowledgedBy), s)));
 
             var supports = Ui.Grid(s.Supports, readOnly: false, maxHeight: 240).Check("Select", nameof(SupportRow.Selected)).Col("Support", nameof(SupportRow.Name))
                 .Col("X (m)", nameof(SupportRow.X), format: "0.###").Col("Y (m)", nameof(SupportRow.Y), format: "0.###").Col("Z (m)", nameof(SupportRow.Z), format: "0.###")
@@ -332,7 +333,7 @@ namespace Ksd.App.Wpf
                 .Col("Missing inputs", nameof(FoundationRow.MissingText), width: 420);
             grid.MaxHeight = 420;
 
-            var combos = Ui.Grid(null, readOnly: false, maxHeight: 220).Col("Combination", nameof(CombinationRecord.Id)).Col("Situation", nameof(CombinationRecord.Situation))
+            var combos = Ui.Grid(null, readOnly: false, maxHeight: 220).Col("Combination", nameof(CombinationRecord.Id)).Col("Situation", nameof(CombinationRecord.Situation)).Combo("SLS type", nameof(CombinationRecord.SlsType), Enum.GetValues(typeof(Ksd.Engineering.Pipeline.SlsCombinationType)))
                 .Col("γ_G", nameof(CombinationRecord.PermanentFactor), editable: true).Col("Fx", nameof(CombinationRecord.Fx), editable: true).Col("Fy", nameof(CombinationRecord.Fy), editable: true)
                 .Col("Fz", nameof(CombinationRecord.Fz), editable: true).Col("Mx", nameof(CombinationRecord.Mx), editable: true).Col("My", nameof(CombinationRecord.My), editable: true)
                 .Col("Mz", nameof(CombinationRecord.Mz), editable: true).Col("Confirmed by", nameof(CombinationRecord.ConfirmedBy), editable: true);

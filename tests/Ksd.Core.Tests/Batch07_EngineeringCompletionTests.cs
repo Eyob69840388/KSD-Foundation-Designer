@@ -241,7 +241,7 @@ namespace Ksd.Core.Tests
             FootingRef = "W1", L = Length.Metres(3.4), B = Length.Metres(1.6), Thickness = Length.Metres(0.5),
             WallLength = Length.Metres(wallLen), WallThickness = Length.Metres(0.25),
             Layout = B5.Lay(500, 60, 16, 150), Fck = B5.C30, Profile = B3.Seed,
-            Combinations = new[] { new FootingCombination(W("SLS", 800, 1.0, 3.4, 1.6), DesignSituation.SLS), new FootingCombination(W("ULS", 1100, 1.35, 3.4, 1.6), DesignSituation.ULS) },
+            Combinations = new[] { new FootingCombination(W("SLS", 800, 1.0, 3.4, 1.6), DesignSituation.SLS, SlsCombinationType.QuasiPermanent), new FootingCombination(W("ULS", 1100, 1.35, 3.4, 1.6), DesignSituation.ULS) },
         };
 
         [Fact]
@@ -351,7 +351,7 @@ namespace Ksd.Core.Tests
             {
                 FootingRef = "F01-A1", L = B5.L3, B = B5.L3, Thickness = Length.Metres(0.6), ColumnCx = Length.Metres(0.6), ColumnCy = Length.Metres(0.6),
                 Layout = B5.Lay(), Fck = B5.C30, Profile = B3.Seed,
-                Combinations = new[] { new FootingCombination(B5.C04("SLS-1", 1960, 1.0), DesignSituation.SLS), new FootingCombination(B5.C04("ULS-1", 2700, 1.35), DesignSituation.ULS) },
+                Combinations = new[] { new FootingCombination(B5.C04("SLS-1", 1960, 1.0), DesignSituation.SLS, SlsCombinationType.QuasiPermanent), new FootingCombination(B5.C04("ULS-1", 2700, 1.35), DesignSituation.ULS) },
             };
             Assert.Empty(f01.Validate());
             var res = f01.Design();

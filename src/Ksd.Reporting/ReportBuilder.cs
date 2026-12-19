@@ -5,6 +5,8 @@ using System.Linq;
 using System.Text.Json;
 using Ksd.Domain.Checks;
 using Ksd.Domain.CodeProfiles;
+using Ksd.Engineering.Geotechnical;
+using Ksd.Engineering.Pipeline;
 using Ksd.Engineering.Optimization;
 using Ksd.Persistence;
 using Ksd.Presentation;
@@ -368,9 +370,11 @@ namespace Ksd.Reporting
             var t = new TableBlock { Title = "Combinations imported and confirmed (actions on the footing at the founding plane, footing axes)" }
                 .Columns(("Combination", 1.4), ("Situation", 0.9), ("γ_G", 0.6), ("γ_Q", 0.6), ("γ_u", 0.6), ("Fx kN", 0.9), ("Fy kN", 0.9), ("Fz kN", 1), ("Mx kN·m", 1), ("My kN·m", 1), ("Mz kN·m", 0.9), ("Confirmed by", 1.1));
             foreach (var c in f.Combinations)
-                t.Row(c.Id, c.Situation.ToString(), F(c.PermanentFactor), F(c.SurchargeFactor), F(c.UpliftFactor), F(c.Fx, "0.0"), F(c.Fy, "0.0"), F(c.Fz, "0.0"), F(c.Mx, "0.0"), F(c.My, "0.0"), F(c.Mz, "0.0"), c.ConfirmedBy);
+                t.Row(c.Id, c.Situation == DesignSituation.SLS ? $"SLS ({c.SlsType switch { SlsCombinationType.QuasiPermanent => "quasi-permanent", SlsCombinationType.Characteristic => "characteristic", SlsCombinationType.Frequent => "frequent", _ => "type not declared" }})" : c.Situation.ToString(), F(c.PermanentFactor), F(c.SurchargeFactor), F(c.UpliftFactor), F(c.Fx, "0.0"), F(c.Fy, "0.0"), F(c.Fz, "0.0"), F(c.Mx, "0.0"), F(c.My, "0.0"), F(c.Mz, "0.0"), c.ConfirmedBy);
             t.Note = "Sign convention: Fz < 0 is compression on the footing. Unrounded values are stored in the input snapshot.";
             s.Add(t);
+            s.Add(new KeyValueBlock().Add("Stem weight (support concrete between slab top and ground level)", d.Doc.Settings.ReactionsIncludeStemWeight switch
+                { true => "declared as included in the support reactions", false => "not in the support reactions: added by KSD", _ => "NOT DECLARED (open item, CI-10)" }));
             bool gk = f.ColumnPermanentKN.HasValue && !string.IsNullOrWhiteSpace(f.ColumnPermanentSource);
             s.Add(new KeyValueBlock().Add("Permanent part of the support force G_k", gk ? $"{F(f.ColumnPermanentKN!.Value)} kN (characteristic, compression +). Source: {f.ColumnPermanentSource}"
                 : "NOT DECLARED: the minimum normal force at the joint is not known (RC09 and RC10)"));
@@ -392,6 +396,8 @@ namespace Ksd.Reporting
                     .Add("Snapshot SHA-256", imp.SnapshotSha256 ?? "").Add("Model file hash before / after", $"{imp.FileSha256Before ?? "(none)"} / {imp.FileSha256After ?? "(none)"}")
                     .Add("Captured / imported", $"{imp.CapturedUtc:u} / {imp.ImportedUtc:u}"));
             else s.Add(new Paragraph("No ETABS import provenance stored: combinations were entered manually.", Tone.Note));
+            if (imp != null && imp.UnmappedCombinations.Count > 0)
+                s.Add(new KeyValueBlock().Add("Source combinations NOT used for this design", $"{string.Join(", ", imp.UnmappedCombinations)}. Acknowledged by {imp.UnmappedAcknowledgedBy}" + (imp.UnmappedAcknowledgedUtc.HasValue ? $" ({imp.UnmappedAcknowledgedUtc:yyyy-MM-dd})" : "")));
             if (!f.ImportComplete) s.Add(new BannerBlock("Import incomplete: " + string.Join(" | ", f.ImportFindings), Tone.Failure));
         }
 

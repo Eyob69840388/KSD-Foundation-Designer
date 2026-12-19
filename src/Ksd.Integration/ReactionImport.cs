@@ -42,8 +42,10 @@ namespace Ksd.Integration.Import
     /// <summary>Engineer-confirmed mapping of one source combination to a design situation with its permanent/surcharge/uplift factors.</summary>
     public sealed class CombinationMapping
     {
-        public CombinationMapping(string name, DesignSituation situation, double permanentFactor, double surchargeFactor, double upliftFactor, string confirmedBy)
+        public CombinationMapping(string name, DesignSituation situation, double permanentFactor, double surchargeFactor, double upliftFactor, string confirmedBy,
+            SlsCombinationType slsType = SlsCombinationType.NotDeclared)
         {
+            SlsType = slsType;
             if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Combination name required.", nameof(name));
             if (string.IsNullOrWhiteSpace(confirmedBy)) throw new ArgumentException("Engineer confirmation required (no automatic classification).", nameof(confirmedBy));
             Name = name; Situation = situation; PermanentFactor = permanentFactor; SurchargeFactor = surchargeFactor; UpliftFactor = upliftFactor; ConfirmedBy = confirmedBy;
@@ -51,6 +53,8 @@ namespace Ksd.Integration.Import
 
         public string Name { get; }
         public DesignSituation Situation { get; }
+        /// <summary>CI-7: characteristic, frequent or quasi-permanent (SLS only; declared by the engineer, never guessed).</summary>
+        public SlsCombinationType SlsType { get; }
         /// <summary>Factor applied to foundation self-weight/backfill in this combination (taken from the combination definition).</summary>
         public double PermanentFactor { get; }
         public double SurchargeFactor { get; }
@@ -72,6 +76,20 @@ namespace Ksd.Integration.Import
         }
     }
 
+    /// <summary>CI-5 (PO decision P8, R1-T10): the engineer has seen the source combinations that are not used for design.</summary>
+    public sealed class UnmappedAcknowledgement
+    {
+        public UnmappedAcknowledgement(IReadOnlyList<string> names, string engineer, DateTime utc)
+        {
+            if (names == null) throw new ArgumentNullException(nameof(names));
+            if (string.IsNullOrWhiteSpace(engineer)) throw new ArgumentException("The acknowledgement needs the name of the engineer.", nameof(engineer));
+            Names = names; Engineer = engineer; Utc = utc;
+        }
+        public IReadOnlyList<string> Names { get; }
+        public string Engineer { get; }
+        public DateTime Utc { get; }
+    }
+
     /// <summary>Which source supports belong to one footing, and where the footing reference (base-plan centroid on the founding plane) lies in the global system.</summary>
     public sealed class FootingSourceDefinition
     {
@@ -89,9 +107,11 @@ namespace Ksd.Integration.Import
         public ColumnFootprint? Support { get; set; }
         /// <summary>Geometry, weights and inclusion flags shared by all combinations (LoadCaseId, StructuralAction and factors are replaced).</summary>
         public FoundationLoadInput Template { get; set; } = null!;
+        public UnmappedAcknowledgement? UnmappedAcknowledgement { get; set; }
     }
 
-    public enum ImportSeverity { Info, Excluded, Blocked }
+    /// <summary>OpenItem (CI-5): the import works, but it is not complete until the engineer has acknowledged the combination.</summary>
+    public enum ImportSeverity { Info, Excluded, OpenItem, Blocked }
 
     public sealed class ImportFinding
     {
@@ -111,7 +131,7 @@ namespace Ksd.Integration.Import
         /// <summary>Action ON THE FOUNDATION (= −Σ reactions), at the base centroid on the founding plane, footing axes, kN / kN·m.</summary>
         public IReadOnlyDictionary<string, PointAction> ActionsAtBase { get; internal set; } = new Dictionary<string, PointAction>();
         public IReadOnlyList<ImportFinding> Findings { get; internal set; } = Array.Empty<ImportFinding>();
-        /// <summary>False when the footing is blocked or any mapped combination could not be imported (final PASS must be prevented).</summary>
+        /// <summary>False when the footing is blocked, a mapped combination could not be imported, or an unmapped one is not acknowledged (final PASS must be prevented).</summary>
         public bool Complete { get; internal set; }
         public bool Blocked => Findings.Any(f => f.Severity == ImportSeverity.Blocked && f.Combination == null);
     }
@@ -138,7 +158,7 @@ namespace Ksd.Integration.Import
             var f = new List<ImportFinding>();
             var res = new FootingImport { FootingRef = def.FootingRef, SnapshotOrigin = snap.Origin };
             void Block(string m) => f.Add(new ImportFinding(ImportSeverity.Blocked, null, m));
-            FootingImport Done() { res.Findings = f; res.Complete = !f.Any(x => x.Severity == ImportSeverity.Blocked); return res; }
+            FootingImport Done() { res.Findings = f; res.Complete = !f.Any(x => x.Severity == ImportSeverity.Blocked || x.Severity == ImportSeverity.OpenItem); return res; }
 
             if (snap.Identity.IsLocked != true) Block("Source model is not locked (not analysed) or its lock state is unknown.");
             if (!SourceUnits.TryParse(snap.Identity.PresentUnits, out var kN, out var m, out var ur)) Block(ur!);
@@ -209,10 +229,18 @@ namespace Ksd.Integration.Import
                 input.PermanentFactor = map.PermanentFactor;
                 input.SurchargeFactor = map.SurchargeFactor;
                 input.UpliftFactor = map.UpliftFactor;
-                combos.Add(new FootingCombination(input, map.Situation));
+                combos.Add(new FootingCombination(input, map.Situation, map.SlsType));
             }
             foreach (var c in snap.Combinations.Where(c => !mappings.Any(x => x.Name == c.Name)))
-                f.Add(new ImportFinding(ImportSeverity.Excluded, c.Name, "Not mapped by the engineer: not imported."));
+            {
+                var ack = def.UnmappedAcknowledgement;
+                if (ack != null && ack.Names.Contains(c.Name))
+                    f.Add(new ImportFinding(ImportSeverity.Excluded, c.Name, $"Not mapped by the engineer: not imported. Acknowledged by {ack.Engineer} ({ack.Utc:yyyy-MM-dd})."));
+                else
+                    f.Add(new ImportFinding(ImportSeverity.OpenItem, c.Name, "Not mapped and not acknowledged: the engineer must confirm that this combination is not needed for the design (CI-5)."));
+            }
+            foreach (var n in def.UnmappedAcknowledgement?.Names.Where(n => !snap.Combinations.Any(c => c.Name == n)) ?? Enumerable.Empty<string>())
+                Block($"The acknowledgement of unmapped combinations names '{n}', which is not in the snapshot: it belongs to another extraction (CI-5).");
             if (combos.Count == 0) Block("No combination could be imported.");
             res.Combinations = combos;
             res.ActionsAtBase = actions;
@@ -230,7 +258,7 @@ namespace Ksd.Integration.Import
             if (import == null || model == null) throw new ArgumentNullException();
             model.Combinations = import.Combinations;
             model.ImportComplete = import.Complete && !import.Blocked;
-            model.ImportFindings = import.Findings.Where(x => x.Severity == ImportSeverity.Blocked).Select(x => x.ToString()).ToArray();
+            model.ImportFindings = import.Findings.Where(x => x.Severity == ImportSeverity.Blocked || x.Severity == ImportSeverity.OpenItem).Select(x => x.ToString()).ToArray();
         }
 
         /// <summary>Copies every public settable property of the template (geometry, weights, groundwater, flags).</summary>

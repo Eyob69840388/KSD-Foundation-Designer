@@ -38,6 +38,8 @@ namespace Ksd.Presentation.Model
         public double? WaterTableDepthM { get; set; }
         public double? WaterUnitWeight { get; set; }
         public double SurchargeKPa { get; set; }
+        /// <summary>CI-10: true when the support reactions include the support concrete between slab top and ground level; false: KSD adds it; null: not declared (open item).</summary>
+        public bool? ReactionsIncludeStemWeight { get; set; }
         public string CodeProfileId { get; set; } = EthEc2015.ProfileId;
         public GeotechnicalInput Geotechnical { get; set; } = new GeotechnicalInput();
         public DetailingInput Detailing { get; set; } = new DetailingInput();
@@ -80,6 +82,8 @@ namespace Ksd.Presentation.Model
     {
         public string Id { get; set; } = "";
         public DesignSituation Situation { get; set; } = DesignSituation.ULS;
+        /// <summary>CI-7: type of an SLS combination. RC11 uses quasi-permanent combinations only.</summary>
+        public SlsCombinationType SlsType { get; set; } = SlsCombinationType.NotDeclared;
         public double PermanentFactor { get; set; } = 1;
         public double SurchargeFactor { get; set; } = 1;
         public double UpliftFactor { get; set; } = 1;
@@ -179,6 +183,10 @@ namespace Ksd.Presentation.Model
         public DateTime CapturedUtc { get; set; }
         public DateTime ImportedUtc { get; set; }
         public List<string> Findings { get; set; } = new List<string>();
+        /// <summary>CI-5: source combinations not used for design, with the engineer who acknowledged them.</summary>
+        public List<string> UnmappedCombinations { get; set; } = new List<string>();
+        public string UnmappedAcknowledgedBy { get; set; } = "";
+        public DateTime? UnmappedAcknowledgedUtc { get; set; }
     }
 
     public sealed class GroupingEvent
@@ -192,7 +200,10 @@ namespace Ksd.Presentation.Model
     /// <summary>The whole project input (the persisted input snapshot). Results are re-derived from it by the engine.</summary>
     public sealed class ProjectDocument
     {
-        /// <summary>Version 2 (R1-T4) adds G_k and its source per foundation. Version 1 files open with both not declared (null, never 0).</summary>
+        /// <summary>
+        /// Version 2 (R1-T4, R1-T10) adds G_k with its source, the SLS combination type, the stem weight declaration and the acknowledgement of
+        /// unmapped combinations. Version 1 files open with all of them not declared (null, never 0).
+        /// </summary>
         public const string SchemaId = "ksd.project/2";
         public const string SchemaV1 = "ksd.project/1";
         public string Schema { get; set; } = SchemaId;

@@ -51,7 +51,7 @@ static class P
         LoadCaseId = lc, L = Length.Metres(3), B = Length.Metres(3), Thickness = Length.Metres(0.6), FoundingDepth = Length.Metres(1.5),
         ConcreteUnitWeight = 25, ConcreteUnitWeightSource = "audit", BackfillUnitWeight = 18, StructuralAction = act,
         PermanentFactor = gamma, SurchargeFactor = 1, UpliftFactor = 1,
-        StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false,
+        StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false, StructuralActionIncludesStemWeight = true,
     };
 
     static PointAction Act(double z, double fx, double n, double my) =>
@@ -142,7 +142,7 @@ static class P
         H("A3. Row 8.8 corrected fixture (EV-02 §3; EV-02B backfill) — full pipeline");
         var sls = new O.Row88(1500, 50, 180, 1.0);
         var uls = new O.Row88(2100, 75, 270, 1.35);
-        var m88 = Model(30, new FootingCombination(Load("SLS1", 1.0, Act(0, 50, 1500, 180)), DesignSituation.SLS),
+        var m88 = Model(30, new FootingCombination(Load("SLS1", 1.0, Act(0, 50, 1500, 180)), DesignSituation.SLS, SlsCombinationType.QuasiPermanent),
                             new FootingCombination(Load("ULS1", 1.35, Act(0, 75, 2100, 270)), DesignSituation.ULS));
         var r88 = m88.Design();
         var lS = r88.Loads.Single(l => l.LoadCaseId == "SLS1"); var lU = r88.Loads.Single(l => l.LoadCaseId == "ULS1");
@@ -208,7 +208,7 @@ static class P
         // ------------------------------------------------------------ A4 concentric punching
         H("A4. Concentric punching (row 8.8 geometry, concentric ULS N = 2100 kN, γG 1.35)");
         var conc = new O.Row88(2100, 0, 0, 1.35);
-        var mC = Model(30, new FootingCombination(Load("SLS1", 1.0, Act(0, 0, 1500, 0)), DesignSituation.SLS), new FootingCombination(Load("ULS1", 1.35, Act(0, 0, 2100, 0)), DesignSituation.ULS));
+        var mC = Model(30, new FootingCombination(Load("SLS1", 1.0, Act(0, 0, 1500, 0)), DesignSituation.SLS, SlsCombinationType.QuasiPermanent), new FootingCombination(Load("ULS1", 1.35, Act(0, 0, 2100, 0)), DesignSituation.ULS));
         var rC = mC.Design();
         double d524 = (O.Row88.DX + O.Row88.DY) / 2, rhoP = Math.Sqrt(As / (1000 * O.Row88.DX) * (As / (1000 * O.Row88.DY))), kP = O.Mat.K(d524);
         double vBase = Math.Max(O.Mat.VRdc(kP, rhoP, 30), O.Mat.Vmin(kP, 30));
@@ -223,7 +223,7 @@ static class P
 
         // ------------------------------------------------------------ D1 moment cancelled at the base
         H("D1. Punching scope gate: column moment cancelled at the base by H·h (defect probe)");
-        var mD1 = Model(30, new FootingCombination(Load("SLS1", 1.0, Act(0, 0, 1500, 0)), DesignSituation.SLS), new FootingCombination(Load("ULS1", 1.35, Act(0.6, 75, 2100, -45)), DesignSituation.ULS));
+        var mD1 = Model(30, new FootingCombination(Load("SLS1", 1.0, Act(0, 0, 1500, 0)), DesignSituation.SLS, SlsCombinationType.QuasiPermanent), new FootingCombination(Load("ULS1", 1.35, Act(0.6, 75, 2100, -45)), DesignSituation.ULS));
         var rD1 = mD1.Design();
         var lD1 = rD1.Loads.Single(l => l.LoadCaseId == "ULS1");
         var g6 = rD1[ConcentricPunching.CheckId]!.Governing;
@@ -234,7 +234,7 @@ static class P
 
         foreach (var (n, h, mTop) in new[] { (2500.0, 150.0, -90.0), (2550.0, 150.0, -90.0) })
         {
-            var mm = Model(30, new FootingCombination(Load("SLS1", 1.0, Act(0, 0, 1500, 0)), DesignSituation.SLS), new FootingCombination(Load("ULS1", 1.35, Act(0.6, h, n, mTop)), DesignSituation.ULS));
+            var mm = Model(30, new FootingCombination(Load("SLS1", 1.0, Act(0, 0, 1500, 0)), DesignSituation.SLS, SlsCombinationType.QuasiPermanent), new FootingCombination(Load("ULS1", 1.35, Act(0.6, h, n, mTop)), DesignSituation.ULS));
             var rr = mm.Design();
             var gg = rr[ConcentricPunching.CheckId]!.Governing;
             var cc = new O.Row88(n, 0, 0, 1.35);
@@ -244,7 +244,7 @@ static class P
 
         // ------------------------------------------------------------ D2 RC09 with large column moment
         H("D2. RC09 interface shear with a large column moment (defect probe)");
-        var mD2 = Model(30, new FootingCombination(Load("SLS1", 1.0, Act(0, 0, 500, 0)), DesignSituation.SLS), new FootingCombination(Load("ULS1", 1.35, Act(0.6, 60, 600, 150)), DesignSituation.ULS));
+        var mD2 = Model(30, new FootingCombination(Load("SLS1", 1.0, Act(0, 0, 500, 0)), DesignSituation.SLS, SlsCombinationType.QuasiPermanent), new FootingCombination(Load("ULS1", 1.35, Act(0.6, 60, 600, 150)), DesignSituation.ULS));
         var rD2 = mD2.Design();
         var g9 = Rec(rD2, RestrictedDomain.InterfaceShearCheckId, "ULS1", "");
         // DELTA-PROBE CHANGE 1: a BLOCKED RC09 record has no sigma_n / v_Rdi trace values; report its reason instead of throwing.
@@ -271,7 +271,7 @@ static class P
                 LoadCaseId = lc, L = Length.Metres(6), B = Length.Metres(2.4), Thickness = Length.Metres(0.5), FoundingDepth = Length.Metres(1.2),
                 ConcreteUnitWeight = 25, ConcreteUnitWeightSource = "audit", BackfillUnitWeight = 18, StructuralAction = Act(0, 0, n, 0),
                 PermanentFactor = g, SurchargeFactor = 1, UpliftFactor = 1,
-                StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false,
+                StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false, StructuralActionIncludesStemWeight = true,
             };
             var w = new F02WallFootingModel
             {
@@ -279,7 +279,7 @@ static class P
                 WallLength = Length.Metres(6), WallThickness = Length.Metres(0.3),
                 Layout = new ReinforcementLayout(Length.Millimetres(500), new FaceReinforcement(Length.Millimetres(60), new BarLayer(16, 200), new BarLayer(16, 150), LayerDirection.Y)),
                 Fck = Stress.Megapascals(30), Profile = TestProfile,
-                Combinations = new[] { new FootingCombination(L2("SLS1", 1.0, 900), DesignSituation.SLS), new FootingCombination(L2("ULS1", 1.35, 1200), DesignSituation.ULS) },
+                Combinations = new[] { new FootingCombination(L2("SLS1", 1.0, 900), DesignSituation.SLS, SlsCombinationType.QuasiPermanent), new FootingCombination(L2("ULS1", 1.35, 1200), DesignSituation.ULS) },
                 Geotechnical = new GeotechnicalInput { AllowablePressureKPa = 250, AllowableBasis = AllowableBasis.Gross, UlsDesignBearingResistanceKPa = 400, DesignInterfaceFrictionTanDelta = 0.4 },
                 Detailing = Det(), Interface = new InterfaceShearInput { RoughnessCategory = "rough", RoughnessProvenance = "audit" },
             };

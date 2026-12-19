@@ -95,13 +95,23 @@ namespace Ksd.Engineering.Pipeline
         /// <summary>Adds the open item to a record of <see cref="PressureChecks"/>. U, trace and a computed FAIL are kept; BLOCKED and NOT APPLICABLE are unchanged.</summary>
         internal static CalculationRecord Apply(AnalyticalApplicabilityCandidate.Result r, CalculationRecord c, Domain.CodeProfiles.CodeProfile profile)
         {
-            if (r.Verdict == AnalyticalApplicabilityCandidate.Verdict.WithinCandidateDomain || !((HashSet<string>)PressureChecks).Contains(c.Result.CheckId)
-                || (c.Result.Status != CheckStatus.Pass && c.Result.Status != CheckStatus.NotVerified)) return c;
+            if (r.Verdict == AnalyticalApplicabilityCandidate.Verdict.WithinCandidateDomain || !((HashSet<string>)PressureChecks).Contains(c.Result.CheckId)) return c;
+            return Pipeline.OpenItem.Add(c, OpenItem(r), profile, r.Trace[0]);
+        }
+    }
+
+    /// <summary>Adds an open item to a computed record. U, trace and a computed FAIL are kept; BLOCKED and NOT APPLICABLE are unchanged.</summary>
+    internal static class OpenItem
+    {
+        internal static CalculationRecord Add(CalculationRecord c, string item, Domain.CodeProfiles.CodeProfile profile, TraceEntry? trace = null)
+        {
+            if (c.Result.Status != CheckStatus.Pass && c.Result.Status != CheckStatus.NotVerified) return c;
             // a result that the profile gate blocks (unresolved parameter) stays as it is, so that BLOCKED is not softened to NOT VERIFIED
             if (Domain.CodeProfiles.ProfileGate.Apply(Domain.CodeProfiles.CheckDefinitionRegistry.Controlled, c.Result, profile).UnresolvedParameters.Count > 0) return c;
-            var open = new List<string>(c.Result.MissingInputs) { OpenItem(r) };
+            var open = new List<string>(c.Result.MissingInputs) { item };
             var res = c.Result.Utilization is { } u ? CheckResult.ScreeningWithOpenItems(c.Result.CheckId, u.Value, 1, open) : CheckResult.Evaluate(c.Result.CheckId, null, null, CheckBasis.Screening, missingInputs: open);
-            return new CalculationRecord(res.WithParameterKeys(c.Result.ParameterKeys), c.LoadCaseId, c.Location, new List<TraceEntry>(c.Trace) { r.Trace[0] });
+            var t = new List<TraceEntry>(c.Trace); if (trace != null) t.Add(trace);
+            return new CalculationRecord(res.WithParameterKeys(c.Result.ParameterKeys), c.LoadCaseId, c.Location, t);
         }
     }
 }

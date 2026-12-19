@@ -73,7 +73,7 @@ namespace Ksd.Presentation.Tests
             Ref = id, Type = FoundationType.F01, SupportCxM = c, SupportCyM = c, X = x, Y = y,
             Combinations =
             {
-                new CombinationRecord { Id = "SLS", Situation = DesignSituation.SLS, PermanentFactor = 1, SurchargeFactor = 1, UpliftFactor = 1, Fz = -nSls, ConfirmedBy = "eng" },
+                new CombinationRecord { Id = "SLS", Situation = DesignSituation.SLS, SlsType = SlsCombinationType.QuasiPermanent, PermanentFactor = 1, SurchargeFactor = 1, UpliftFactor = 1, Fz = -nSls, ConfirmedBy = "eng" },
                 new CombinationRecord { Id = "ULS", Situation = DesignSituation.ULS, PermanentFactor = 1.35, SurchargeFactor = 1, UpliftFactor = 1, Fz = -1.4 * nSls, ConfirmedBy = "eng" },
             },
         };
@@ -241,6 +241,14 @@ namespace Ksd.Presentation.Tests
             foreach (var c in s.Combinations.Where(c => c.Include)) c.ConfirmedBy = "eng";
             s.SupportToFoundingPlaneM = 1.5;
             foreach (var d in s.Definitions) { d.SupportCxM = 0.4; d.SupportCyM = 0.4; }
+            // CI-5 (R1-T10): RSA-X is not mapped, so it must be acknowledged; a later change of the selection needs a new acknowledgement
+            Assert.Contains("RSA-X", Assert.Single(s.Validate()));
+            s.UnmappedAcknowledgedBy = "eng";
+            Assert.Empty(s.Validate());
+            s.Combinations.Single(c => c.Name == "ULS1").Include = false;
+            Assert.Contains("ULS1", Assert.Single(s.Validate()));
+            s.Combinations.Single(c => c.Name == "ULS1").Include = true;
+            s.Combinations.Single(c => c.Name == "SLS1").SlsType = SlsCombinationType.QuasiPermanent;
             Assert.Empty(s.Validate());
 
             var o = vm.Apply()!;
@@ -253,7 +261,9 @@ namespace Ksd.Presentation.Tests
             Assert.Equal(10, f1.X, 9);
             Assert.Equal(-1500, f1.Combinations.Single(c => c.Id == "SLS1").Fz, 6);   // reaction on the structure → action on the footing
             Assert.Equal(DesignSituation.ULS, f1.Combinations.Single(c => c.Id == "ULS1").Situation);
+            Assert.Equal(SlsCombinationType.QuasiPermanent, f1.Combinations.Single(c => c.Id == "SLS1").SlsType);
             Assert.Single(vm.Provenance);
+            Assert.Equal(new[] { "RSA-X" }, vm.Provenance[0].UnmappedCombinations); Assert.Equal("eng", vm.Provenance[0].UnmappedAcknowledgedBy);
             Assert.Equal(ReactionSnapshotJson.Sha256(T.SnapshotJson()), vm.Provenance[0].SnapshotSha256);
         }
 

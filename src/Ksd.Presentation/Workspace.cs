@@ -84,7 +84,7 @@ namespace Ksd.Presentation
                 StructuralAction = new PointAction(Point3.Origin, new ForceVector(c.Fx, c.Fy, c.Fz), new MomentVector(c.Mx, c.My, c.Mz), c.Id),
                 PermanentFactor = c.PermanentFactor, SurchargeFactor = c.SurchargeFactor, UpliftFactor = c.UpliftFactor,
                 StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false,
-                ColumnPermanentCharacteristicKN = rec.ColumnPermanentKN, ColumnPermanentProvenance = rec.ColumnPermanentSource,
+                ColumnPermanentCharacteristicKN = rec.ColumnPermanentKN, ColumnPermanentProvenance = rec.ColumnPermanentSource, StructuralActionIncludesStemWeight = s.ReactionsIncludeStemWeight,
             };
             FootingModuleModel m = rec.Type == FoundationType.F01
                 ? new F01ColumnFootingModel { ColumnCx = Length.Metres(rec.SupportCxM), ColumnCy = Length.Metres(rec.SupportCyM), ColumnX0 = Length.Metres(rec.SupportX0M), ColumnY0 = Length.Metres(rec.SupportY0M) }
@@ -94,7 +94,7 @@ namespace Ksd.Presentation
             m.Geotechnical = ProjectJson.Clone(s.Geotechnical); m.Detailing = ProjectJson.Clone(s.Detailing); m.Interface = ProjectJson.Clone(s.Interface);
             m.SeismicActionBasis = rec.SeismicActionBasis; m.SeismicActionProvenance = rec.SeismicActionProvenance;
             m.WallLocalizedLoading = rec.WallLocalizedLoading; m.WallLocalizedLoadingJustification = rec.WallLocalizedLoadingJustification;
-            m.Combinations = rec.Combinations.Select(c => new FootingCombination(Load(c), c.Situation)).ToArray();
+            m.Combinations = rec.Combinations.Select(c => new FootingCombination(Load(c), c.Situation, c.SlsType)).ToArray();
             m.ImportComplete = rec.ImportComplete; m.ImportFindings = rec.ImportFindings.ToArray();
             return m;
         }
@@ -240,6 +240,9 @@ namespace Ksd.Presentation
             var list = new List<string>();
             if (rec.Combinations.Count == 0) list.Add("No combinations (import from ETABS or enter manually).");
             if (!rec.Combinations.Any(c => c.Situation == DesignSituation.SLS)) list.Add("No SLS combination.");
+            else if (!rec.Combinations.Any(c => c.Situation == DesignSituation.SLS && c.SlsType == SlsCombinationType.QuasiPermanent) && Document.Settings.Detailing.CrackControlRequired != false)
+                list.Add("No SLS combination declared quasi-permanent (RC11, CI-7).");
+            if (Document.Settings.ReactionsIncludeStemWeight == null) list.Add("Stem weight not declared: included in the support reactions or not (CI-10).");
             if (!rec.Combinations.Any(c => c.Situation == DesignSituation.ULS)) list.Add("No ULS combination.");
             if (rec.Combinations.Any(c => string.IsNullOrWhiteSpace(c.ConfirmedBy))) list.Add("Combination classification not confirmed by the engineer.");
             if (!rec.ImportComplete) list.Add("Import incomplete: blocked or unmapped combinations.");

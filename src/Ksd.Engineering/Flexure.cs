@@ -117,7 +117,7 @@ namespace Ksd.Engineering.Concrete
             { res.Flexure = new CalculationSet(new[] { Blocked(blocked!) }); return res; }
 
             double fcd = p["P01"] * fckv / p["P03"], fyk = p["P05"], fyd = fyk / p["P04"];
-            double fctm = 0.30 * Math.Pow(fckv, 2.0 / 3.0);
+            double fctm = ConcreteStrength.Fctm(fckv);
             double h = layout.Thickness.Millimetre, L = loads.L.Metre, B = loads.B.Metre;
             var list = new List<CalculationRecord>();
             foreach (var (dir, side) in new[] { ("X", +1), ("X", -1), ("Y", +1), ("Y", -1) })
@@ -144,7 +144,7 @@ namespace Ksd.Engineering.Concrete
                 {
                     new TraceEntry("f_cd", fcd, "MPa", $"α_cc·f_ck/γ_c = {p["P01"]:R}·{fckv:R}/{p["P03"]:R}", "RC01: CES 149 §3.1.6 (P01, P03)"),
                     new TraceEntry("f_yd", fyd, "MPa", $"f_yk/γ_s = {fyk:R}/{p["P04"]:R}", "RC01: CES 149 §3.2.7 (P04, P05)"),
-                    new TraceEntry("f_ctm", fctm, "MPa", "0.30·f_ck^(2/3) (f_ck ≤ 50)", "RC01: CES 149 Table 3.1"),
+                    new TraceEntry("f_ctm", fctm, "MPa", ConcreteStrength.Basis(fckv), "RC01: CES 149 Table 3.1"),
                     new TraceEntry("x_face", face, "m", "column face", "FD-03 ETD-05"),
                     new TraceEntry("M_Ed,total", Mtot, "kN·m", beyond ? "face at/beyond the edge: no cantilever" : "∫ p_struct·lever dA beyond the face (+ sagging)", "FD-03 ETD-05"),
                     new TraceEntry("b", width * 1000, "mm", "full foundation width (uniform per-metre distribution)", "FD-03 ETD-05"),

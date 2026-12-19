@@ -58,7 +58,7 @@ namespace Ksd.Presentation
     /// <summary>Combination row on the import page: ETABS type, R1 concurrency, proposal, and the engineer's classification and confirmation.</summary>
     public sealed class CombinationRow : ObservableObject
     {
-        private bool _include; private DesignSituation? _situation; private double _g = 1, _q = 1, _u = 1; private string _confirmedBy = "";
+        private bool _include; private DesignSituation? _situation; private SlsCombinationType _sls; private double _g = 1, _q = 1, _u = 1; private string _confirmedBy = "";
         public string Name { get; internal set; } = "";
         public SourceComboType Type { get; internal set; }
         public string RawType { get; internal set; } = "";
@@ -88,6 +88,8 @@ namespace Ksd.Presentation
         public string IncludeMessage => Concurrent ? ""
             : $"{Name} cannot be included: {Type} results (ETABS type {RawType}) are not concurrent (signs and simultaneity are lost). R1 accepts linear additive combinations only.";
         public DesignSituation? Situation { get => _situation; set => Set(ref _situation, value); }
+        /// <summary>CI-7: the engineer declares the type of an SLS combination; KSD proposes nothing.</summary>
+        public SlsCombinationType SlsType { get => _sls; set => Set(ref _sls, value); }
         public double PermanentFactor { get => _g; set => Set(ref _g, value); }
         public double SurchargeFactor { get => _q; set => Set(ref _q, value); }
         public double UpliftFactor { get => _u; set => Set(ref _u, value); }
@@ -143,7 +145,15 @@ namespace Ksd.Presentation
     /// </summary>
     public sealed class ImportSession : ObservableObject
     {
-        private double? _supportToFounding;
+        private double? _supportToFounding; private string _ackBy = ""; private DateTime _ackUtc; private IReadOnlyList<string> _ackNames = Array.Empty<string>();
+        /// <summary>CI-5: combinations of the snapshot that will not be imported.</summary>
+        public IReadOnlyList<string> UnmappedCombinations => Combinations.Where(c => !c.Include).Select(c => c.Name).ToArray();
+        /// <summary>CI-5: name of the engineer who acknowledges the unmapped combinations. It covers the names unmapped when it is entered; a later change of the selection needs a new entry.</summary>
+        public string UnmappedAcknowledgedBy
+        {
+            get => _ackBy;
+            set { _ackNames = UnmappedCombinations; _ackUtc = DateTime.UtcNow; _ackBy = (value ?? "").Trim(); Raise(nameof(UnmappedAcknowledgedBy)); }
+        }
         public ReactionSnapshot? Snapshot { get; private set; }
         public string SnapshotSha256 { get; private set; } = "";
         public ObservableCollection<CombinationRow> Combinations { get; } = new ObservableCollection<CombinationRow>();
@@ -186,7 +196,7 @@ namespace Ksd.Presentation
             Supports.Clear();
             foreach (var p in s.Supports.OrderBy(p => p.Name, StringComparer.Ordinal))
                 Supports.Add(new SupportRow { Name = p.Name, X = p.X * ToM, Y = p.Y * ToM, Z = p.Z * ToM, FullyFixed = p.Restraints.All(b => b), LocalAxesRotated = p.LocalAxesRotated });
-            Definitions.Clear();
+            Definitions.Clear(); UnmappedAcknowledgedBy = "";
             Raise(nameof(Snapshot)); Raise(nameof(UnitsText)); Raise(nameof(ProtectionText)); Raise(nameof(IdentityText)); Raise(nameof(HasNonConcurrent));
         }
 
@@ -238,6 +248,8 @@ namespace Ksd.Presentation
                 if (c.Situation == null) e.Add($"{c.Name}: design situation not classified.");
                 if (string.IsNullOrWhiteSpace(c.ConfirmedBy)) e.Add($"{c.Name}: classification and factors not confirmed by the engineer.");
             }
+            var open = string.IsNullOrWhiteSpace(_ackBy) ? UnmappedCombinations : UnmappedCombinations.Except(_ackNames, StringComparer.Ordinal).ToArray();
+            if (open.Count > 0) e.Add($"Not mapped and not acknowledged by the engineer: {string.Join(", ", open)}. Include them, or enter your name to confirm that the design does not need them (CI-5).");
             if (Definitions.Select(d => d.Ref).Distinct(StringComparer.Ordinal).Count() != Definitions.Count) e.Add("Footing references must be unique.");
             return e;
         }
@@ -248,7 +260,8 @@ namespace Ksd.Presentation
             var errors = Validate();
             if (errors.Count > 0) throw new InvalidOperationException(string.Join(" ", errors));
             var snap = Snapshot!;
-            var maps = Combinations.Where(c => c.Include).Select(c => new CombinationMapping(c.Name, c.Situation!.Value, c.PermanentFactor, c.SurchargeFactor, c.UpliftFactor, c.ConfirmedBy)).ToArray();
+            var maps = Combinations.Where(c => c.Include).Select(c => new CombinationMapping(c.Name, c.Situation!.Value, c.PermanentFactor, c.SurchargeFactor, c.UpliftFactor, c.ConfirmedBy, c.SlsType)).ToArray();
+            var ack = UnmappedCombinations.Count == 0 ? null : new UnmappedAcknowledgement(UnmappedCombinations, _ackBy, _ackUtc);
             var imported = new List<string>(); var excluded = new List<string>(); var blocked = new List<string>(); var made = new List<string>();
             foreach (var c in Combinations.Where(c => !c.Include)) excluded.Add($"{c.Name}: {(c.Concurrent ? "not included by the engineer" : "not concurrent (" + c.Type + ")")}");
             var s = ws.Document.Settings;
@@ -257,7 +270,7 @@ namespace Ksd.Presentation
             {
                 var def = new FootingSourceDefinition
                 {
-                    FootingRef = d.Ref, Type = d.Type, SupportNames = d.Supports, CentreX = d.CentreX, CentreY = d.CentreY,
+                    UnmappedAcknowledgement = ack, FootingRef = d.Ref, Type = d.Type, SupportNames = d.Supports, CentreX = d.CentreX, CentreY = d.CentreY,
                     FoundingLevelZ = d.SupportZ - SupportToFoundingPlaneM!.Value, PlanRotationRad = d.DirectionRad,
                     Support = new ColumnFootprint(Length.Metres(d.SupportCxM), Length.Metres(d.SupportCyM), Length.Metres(0), Length.Metres(0)),
                     Template = new FoundationLoadInput
@@ -277,7 +290,7 @@ namespace Ksd.Presentation
                     ImportComplete = imp.Complete, ImportFindings = imp.Findings.Where(f => f.Severity != ImportSeverity.Info).Select(f => f.ToString()).ToList(),
                     Combinations = imp.Combinations.Select(c => new CombinationRecord
                     {
-                        Id = c.Input.LoadCaseId, Situation = c.Situation, PermanentFactor = c.Input.PermanentFactor, SurchargeFactor = c.Input.SurchargeFactor,
+                        Id = c.Input.LoadCaseId, Situation = c.Situation, SlsType = c.SlsType, PermanentFactor = c.Input.PermanentFactor, SurchargeFactor = c.Input.SurchargeFactor,
                         UpliftFactor = c.Input.UpliftFactor, Fx = c.Input.StructuralAction.F.KN.X, Fy = c.Input.StructuralAction.F.KN.Y, Fz = c.Input.StructuralAction.F.KN.Z,
                         Mx = c.Input.StructuralAction.M.KNm.X, My = c.Input.StructuralAction.M.KNm.Y, Mz = c.Input.StructuralAction.M.KNm.Z,
                         ConfirmedBy = maps.First(mm => mm.Name == c.Input.LoadCaseId).ConfirmedBy,
@@ -298,6 +311,7 @@ namespace Ksd.Presentation
                 {
                     Origin = snap.Origin, Program = id.ProgramName, ProgramVersion = id.ProgramVersion, ModelPath = id.ModelPath, Locked = id.IsLocked,
                     PresentUnits = id.PresentUnits, FileSha256Before = snap.FileBefore?.Sha256, FileSha256After = snap.FileAfter?.Sha256, SnapshotSha256 = SnapshotSha256,
+                    UnmappedCombinations = UnmappedCombinations.ToList(), UnmappedAcknowledgedBy = ack?.Engineer ?? "", UnmappedAcknowledgedUtc = ack?.Utc,
                     CapturedUtc = snap.CapturedUtc, ImportedUtc = DateTime.UtcNow, Findings = blocked.Concat(excluded).ToList(),
                 });
             });

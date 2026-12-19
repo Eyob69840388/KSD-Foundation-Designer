@@ -100,7 +100,7 @@ namespace Ksd.Engineering.Pipeline
                 var x = new FoundationLoadInput();
                 foreach (var p in typeof(FoundationLoadInput).GetProperties().Where(p => p.CanRead && p.CanWrite)) p.SetValue(x, p.GetValue(c.Input));
                 x.L = l; x.B = b; x.Thickness = h;
-                return new FootingCombination(x, c.Situation);
+                return new FootingCombination(x, c.Situation, c.SlsType);
             }).ToArray();
             return m;
         }

@@ -14,8 +14,8 @@
 | T6 P4 laps | DONE | `fab4c59` | 766 with T7 |
 | T7 RC12 bar count | DONE | `7615bc7` | 766 |
 | T8 P5 classifier | DONE | `2a6ca49` | 773 |
-| T9 P6 Method B | DONE | "R1-T9" | 790 with T10 |
-| T10 P7/P8 | TODO | | |
+| T9 P6 Method B | DONE | `c401cfb` | 790 with T10 |
+| T10 P7/P8 | DONE | "R1-T10" | 790 |
 | T11 Regression and evidence | TODO | | |
 | T12 Trial package | TODO | | |
 | T13 Report | TODO | | |
@@ -45,6 +45,12 @@
 | `B8` F02 width | from 250 kPa (900 mm) | from 250/1.07 kPa (1000 mm) | T8 (× 1.07) |
 | `B8.Larger_thickness…` sample plan | 2700 mm | 2800 mm, because 2700 fails GT01 now | T8 (× 1.07) |
 | `R1Audit_PunchingScopeTests` −45 case; `…CandidateTests.Concentric…` | RC06 PASS | NOT VERIFIED "FEM required", same U (overhang/h 2.17) | T8 (P5) |
+| `B5.Minimum_steel…`, `B4.C04_F01_flexure…` | A_s,min 798.3 / 768.1 mm²/m | 799.2 / 769.1 mm²/m | T10 (P8, f_ctm 2.9 from the table instead of 2.896) |
+| `R1Audit_MinimumReinforcementTests` | 2128.71 mm² (formula) for C25 | 2157.79 mm² (table); grades C20 to C50 | T10 (P8) |
+| `B8.Reinforcement_governed_by_flexure…` | A_s,min 951.7 mm²/m | 953.1 mm²/m | T10 (P8) |
+| `R1Audit_FavourablePermanentTests`, default | U 0.07574 | 0.07884 (γ_G,inf = 1.0) | T10 (P7) |
+| `B6` import (2 tests), `B9` import | complete without an acknowledgement | the unmapped combinations must be acknowledged | T10 (P8, CI-5) |
+| Test fixtures and tools | nothing declared | SLS declared quasi-permanent, stem weight declared as included; results unchanged | T10 (P8, CI-7, CI-10) |
 
 ## Readings to confirm
 
@@ -57,3 +63,8 @@
 7. T8: outside the domain a computed FAIL stays FAIL, and a check blocked by an unresolved parameter stays BLOCKED. RC07, RC09, RC10 and sliding do not use the linear pressure and are not flagged.
 8. T8: automatic sizing may still choose a footing outside the domain, because NOT VERIFIED candidates are allowed. The note "FEM required" then appears. Should sizing prefer footings with overhang/h ≤ 2.0?
 9. T9: Method B was already possible with the TEST-ONLY profile. This item adds the proof for both profiles and changes no engine code.
+10. T10, CI-6: γ_G,inf = min(1.0, γ_G), so a combination with γ_G = 0.9 keeps 0.9. It covers the weights that KSD adds (foundation, backfill, stem). The permanent part of the column force keeps the factor of the combination. EQU and UPL stay open under AUD-R1-005.
+11. T10, CI-7: if no SLS combination is declared quasi-permanent, RC11 is NOT VERIFIED. KSD never guesses the type.
+12. T10, CI-10: "mandatory" means an open item on every check that uses the stem weight. The calculation still runs, with the weight treated as included. If KSD adds the weight, it is left out of N_min (RC09, RC10), because G_k does not contain it.
+13. T10, CI-5: in the import page the acknowledgement covers the names that are unmapped when the engineer enters their name. A later change of the selection needs a new entry. Projects imported before this build keep their old import record, so import them again.
+14. T10, f_ctm: the table is used for C12 to C50. Grades above C50 are still refused by the checks. f_ctk,0.05 stays an engineer input (the decision names f_ctm only).

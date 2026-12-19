@@ -59,7 +59,7 @@ static class P
             ConcreteUnitWeight = 25, ConcreteUnitWeightSource = "study", BackfillUnitWeight = 18, PermanentFactor = c.Gamma, SurchargeFactor = 1, UpliftFactor = 1,
             StructuralAction = new PointAction(new Point3(0, 0, z ?? c.H), new ForceVector(hor, 0, -c.N), new MomentVector(mx, double.IsNaN(baseMy) ? my : baseMy, 0), "S"),
             Stem = new StemFootprint(Length.Metres(c.Cx), Length.Metres(c.Cy), Length.Metres(0), Length.Metres(0)),
-            StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false,
+            StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false, StructuralActionIncludesStemWeight = true,
         });
         var s = Section(c);
         var reo = new SlabReinforcement(Length.Millimetres(s.dX), Length.Millimetres(s.dY), s.asX, s.asY);

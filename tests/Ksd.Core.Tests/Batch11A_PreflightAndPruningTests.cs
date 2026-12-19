@@ -23,7 +23,7 @@ namespace Ksd.Core.Tests
             FootingRef = id, L = Length.Metres(3), B = Length.Metres(2), Thickness = Length.Metres(0.6),
             WallLength = Length.Metres(3.0), WallThickness = Length.Metres(t),
             Layout = B8.Lay(600, new BarLayer(16, 150), new BarLayer(16, 150)), Fck = Stress.Megapascals(30), Profile = profile,
-            Combinations = new[] { new FootingCombination(B8.P("SLS", nSls, 1), DesignSituation.SLS), new FootingCombination(B8.P("ULS", nSls * 1.4, 1.35), DesignSituation.ULS) },
+            Combinations = new[] { new FootingCombination(B8.P("SLS", nSls, 1), DesignSituation.SLS, SlsCombinationType.QuasiPermanent), new FootingCombination(B8.P("ULS", nSls * 1.4, 1.35), DesignSituation.ULS) },
             Geotechnical = new GeotechnicalInput { AllowablePressureKPa = 250, AllowableBasis = AllowableBasis.Gross, UlsDesignBearingResistanceKPa = 400, DesignInterfaceFrictionTanDelta = 0.4 },
             Detailing = B8.Det(), Interface = new InterfaceShearInput { RoughnessCategory = "rough", RoughnessProvenance = "test" },
             WallLocalizedLoading = WallLocalizedLoading.NoneDeclared, WallLocalizedLoadingJustification = "uniform wall load, no openings (test)",
@@ -41,7 +41,7 @@ namespace Ksd.Core.Tests
                     LoadCaseId = i.LoadCaseId, L = i.L, B = i.B, Thickness = i.Thickness, FoundingDepth = i.FoundingDepth, ConcreteUnitWeight = i.ConcreteUnitWeight,
                     ConcreteUnitWeightSource = i.ConcreteUnitWeightSource, BackfillUnitWeight = i.BackfillUnitWeight, StructuralAction = a,
                     PermanentFactor = i.PermanentFactor, SurchargeFactor = i.SurchargeFactor, UpliftFactor = i.UpliftFactor,
-                    StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false,
+                    StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false, StructuralActionIncludesStemWeight = true,
                     ColumnPermanentCharacteristicKN = gk > 0 ? gk : (double?)null, ColumnPermanentProvenance = gk > 0 ? "test" : null,
                 }, k.Situation);
             }).ToArray();

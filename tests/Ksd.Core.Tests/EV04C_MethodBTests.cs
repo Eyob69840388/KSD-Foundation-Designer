@@ -62,7 +62,7 @@ namespace Ksd.Core.Tests
             det.ShearEligibility = method; det.BottomBarsPoorBond = poorBond;
             var combos = new[]
             {
-                new FootingCombination(Act("SLS", f.N / 1.4, 1.0, f.Mx / 1.4, f.My / 1.4, g: f), DesignSituation.SLS),
+                new FootingCombination(Act("SLS", f.N / 1.4, 1.0, f.Mx / 1.4, f.My / 1.4, g: f), DesignSituation.SLS, SlsCombinationType.QuasiPermanent),
                 new FootingCombination(Act("ULS", f.N, 1.35, f.Mx, f.My, g: f), DesignSituation.ULS),
             };
             var geo = new GeotechnicalInput { AllowablePressureKPa = 600, AllowableBasis = AllowableBasis.Gross, UlsDesignBearingResistanceKPa = 900, DesignInterfaceFrictionTanDelta = 0.4 };

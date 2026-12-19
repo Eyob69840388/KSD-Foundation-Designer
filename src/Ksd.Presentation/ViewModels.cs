@@ -468,6 +468,7 @@ namespace Ksd.Presentation
                 Fields.N(ws, "Starters (B6)", "Starter bar diameter", "mm", d => d.Settings.Detailing.StarterBarDiameterMm, (d, v) => d.Settings.Detailing.StarterBarDiameterMm = v),
                 Fields.N(ws, "Starters (B6)", "Starter straight embedment", "mm", d => d.Settings.Detailing.StarterEmbedmentMm, (d, v) => d.Settings.Detailing.StarterEmbedmentMm = v),
                 new FieldRow(ws, "Detailing", "Laps present", "", typeof(bool?), d => d.Settings.Detailing.LapsPresent, (d, v) => d.Settings.Detailing.LapsPresent = (bool?)v),
+                new FieldRow(ws, "Loads (CI-10)", "Support reactions include the stem weight", "", typeof(bool?), d => d.Settings.ReactionsIncludeStemWeight, (d, v) => d.Settings.ReactionsIncludeStemWeight = (bool?)v, "Mandatory. Stem: support concrete between slab top and ground level. False: KSD adds it"),
                 Fields.S(ws, "Interface (RC09)", "Joint roughness category", d => d.Settings.Interface.RoughnessCategory, (d, v) => d.Settings.Interface.RoughnessCategory = v),
                 Fields.S(ws, "Interface (RC09)", "Roughness provenance", d => d.Settings.Interface.RoughnessProvenance, (d, v) => d.Settings.Interface.RoughnessProvenance = v),
                 new FieldRow(ws, "Geotechnical (B1)", "ULS partial contact accepted", "", typeof(bool?), d => d.Settings.Geotechnical.UlsPartialContactGeotechnicallyAccepted, (d, v) => d.Settings.Geotechnical.UlsPartialContactGeotechnicallyAccepted = (bool?)v),

@@ -68,7 +68,7 @@ namespace Ksd.Core.Tests
             Assert.Equal(CheckStatus.Blocked, Detailing.ReinforcementLimits(B5.Lay(), B5.L3, B5.L3, B5.C30, B3.Seed, "L").Governing.Result.Status);
             var set = Detailing.ReinforcementLimits(B5.Lay(), B5.L3, B5.L3, B5.C30, B7.Profile, "L");
             var x = set.Details.First(d => d.Location == "bottom bars spanning X (A_s,min)");
-            B5.Near(798.3 * 3, x.Value("A_s,min"), 0.3);                  // C04 / Batch 04 benchmark 798.3 mm²/m over b_t = 3 m
+            B5.Near(0.26 * 2.9 / 500 * 530 * 1000 * 3, x.Value("A_s,min"), 0.3);   // R1-T10: tabulated f_ctm 2.9 MPa for C30 (799.24 mm²/m; formula gave 798.3)
             Assert.Equal(CheckStatus.Pass, x.Result.Status);              // computed (final basis); gate → NOT VERIFIED (provisional)
             B3.U(x.Result.Utilization!.Value.Value, Math.Round(x.Value("A_s,min") / x.Value("A_s,prov"), 15));
             var thin = Detailing.ReinforcementLimits(B5.Lay(600, 60, 12, 250), B5.L3, B5.L3, B5.C30, B7.Profile, "L");
@@ -200,7 +200,7 @@ namespace Ksd.Core.Tests
 
         private static FootingCombination[] C04Set() => new[]
         {
-            new FootingCombination(B5.C04("SLS-1", 1960, 1.0), DesignSituation.SLS),
+            new FootingCombination(B5.C04("SLS-1", 1960, 1.0), DesignSituation.SLS, SlsCombinationType.QuasiPermanent),
             new FootingCombination(B5.C04("ULS-1", 2700, 1.35), DesignSituation.ULS),
             new FootingCombination(B5.C04("ULS-2", 2000, 1.35, hx: 150, my: 300), DesignSituation.ULS),
             new FootingCombination(B5.C04("EQU-1", 1500, 0.9, hx: 150, my: 300), DesignSituation.EQU),
@@ -236,13 +236,13 @@ namespace Ksd.Core.Tests
         [Fact]
         public void Pipeline_reports_missing_situations_and_rejects_inconsistent_input()
         {
-            var r = FootingPipeline.Evaluate(F01(new FootingCombination(B5.C04("SLS-1", 1960, 1.0), DesignSituation.SLS)));
+            var r = FootingPipeline.Evaluate(F01(new FootingCombination(B5.C04("SLS-1", 1960, 1.0), DesignSituation.SLS, SlsCombinationType.QuasiPermanent)));
             Assert.Contains(r[Flexure.CheckId]!.Governing.Result.MissingInputs, m => m.Contains("ULS"));
             Assert.Empty(r.Completeness.Missing);
             Assert.Throws<ArgumentException>(() => FootingPipeline.Evaluate(F01(
-                new FootingCombination(B5.C04("A", 1960, 1.0), DesignSituation.SLS), new FootingCombination(B5.C04("A", 2700, 1.35), DesignSituation.ULS))));
+                new FootingCombination(B5.C04("A", 1960, 1.0), DesignSituation.SLS, SlsCombinationType.QuasiPermanent), new FootingCombination(B5.C04("A", 2700, 1.35), DesignSituation.ULS))));
             Assert.Throws<ArgumentException>(() => FootingPipeline.Evaluate(F01(
-                new FootingCombination(B5.C04("A", 1960, 1.0), DesignSituation.SLS), new FootingCombination(B5.C04("B", 2700, 1.35, L: 3.2), DesignSituation.ULS))));
+                new FootingCombination(B5.C04("A", 1960, 1.0), DesignSituation.SLS, SlsCombinationType.QuasiPermanent), new FootingCombination(B5.C04("B", 2700, 1.35, L: 3.2), DesignSituation.ULS))));
             Assert.Throws<ArgumentException>(() => FootingPipeline.Evaluate(F01()));
         }
 
@@ -265,7 +265,7 @@ namespace Ksd.Core.Tests
             {
                 FootingRef = "W1", Type = FoundationType.F02, Support = new ColumnFootprint(Length.Metres(0.25), Length.Metres(3.0), Length.Metres(0), Length.Metres(0)),
                 Layout = B5.Lay(500, 60, 16, 150), Fck = B5.C30, Profile = B3.Seed,
-                Combinations = new[] { new FootingCombination(W("SLS", 800, 1.0), DesignSituation.SLS), new FootingCombination(W("ULS", 1100, 1.35), DesignSituation.ULS) },
+                Combinations = new[] { new FootingCombination(W("SLS", 800, 1.0), DesignSituation.SLS, SlsCombinationType.QuasiPermanent), new FootingCombination(W("ULS", 1100, 1.35), DesignSituation.ULS) },
             };
             var r = FootingPipeline.Evaluate(i);
             Assert.Equal(FoundationType.F02, r.Completeness.FoundationType);

@@ -30,7 +30,7 @@ namespace Ksd.Persistence.Tests
             ConcreteUnitWeight = 25, ConcreteUnitWeightSource = "test",
             StructuralAction = new PointAction(Point3.Origin, new ForceVector(0, 0, -N), new MomentVector(0, my, 0), "column"),
             PermanentFactor = gG, SurchargeFactor = 1, UpliftFactor = 1,
-            StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false,
+            StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false, StructuralActionIncludesStemWeight = true,
         };
 
         private (KsdStore S, string Rev) NewRevision()
@@ -52,7 +52,7 @@ namespace Ksd.Persistence.Tests
                 Fck = Stress.Megapascals(30), Profile = Profile,
                 Combinations = new[]
                 {
-                    new FootingCombination(Pad("SLS-1", 1960, 1.0), DesignSituation.SLS),
+                    new FootingCombination(Pad("SLS-1", 1960, 1.0), DesignSituation.SLS, SlsCombinationType.QuasiPermanent),
                     new FootingCombination(Pad("ULS-1", 2700, 1.35), DesignSituation.ULS),
                     new FootingCombination(Pad("ULS-2", 2000, 1.35, my: 300), DesignSituation.ULS),
                 },

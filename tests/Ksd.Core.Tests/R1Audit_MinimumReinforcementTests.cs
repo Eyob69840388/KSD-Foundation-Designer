@@ -7,10 +7,8 @@ using Xunit;
 namespace Ksd.Core.Tests
 {
     /// <summary>
-    /// R1 audit CI-8 / AUD-R1-007: A_s,min benchmark evidence on the verified engine formula basis
-    /// f_ctm = 0.30·f_ck^(2/3) (CES 149 Table 3.1 expression), A_s,min = max(0.26·f_ctm/f_yk, 0.0013)·b_t·d.
-    /// The tabulated-f_ctm values in the earlier EV-04 benchmark rows are NOT the engine basis (see
-    /// evidence/ev-04/ev04_benchmarks.py, rows B.As,min[formula] vs B.As,min[table]); table vs formula is a PO decision.
+    /// R1 audit CI-8 / AUD-R1-007: A_s,min = max(0.26·f_ctm/f_yk, 0.0013)·b_t·d. Since R1-T10 (PO decision P8) f_ctm is the tabulated value of
+    /// EN 1992-1-1 Table 3.1 for the listed grades (evidence/ev-04/ev04_benchmarks.py, row B.As,min[table]); the formula remains for other grades.
     /// </summary>
     public class R1Audit_MinimumReinforcementTests
     {
@@ -25,21 +23,26 @@ namespace Ksd.Core.Tests
         }
 
         [Fact]
-        public void C25_b3000_d532_matches_formula_benchmark_2128_71()
+        public void C25_b3000_d532_matches_table_benchmark_2157_79()
         {
             double v = AsMin(25);
-            Assert.True(Math.Abs(v - 2128.71) / 2128.71 <= 0.005, $"A_s,min {v} vs formula benchmark 2128.71");
-            Assert.True(Math.Abs(v - 2157.79) / 2157.79 > 0.005, "engine must not be on the tabulated f_ctm basis");
+            Assert.True(Math.Abs(v - 2157.79) / 2157.79 <= 0.005, $"A_s,min {v} vs table benchmark 2157.79");
+            Assert.True(Math.Abs(v - 2128.71) / 2128.71 > 0.005, "engine must not be on the formula basis for a listed grade");
         }
 
         [Theory]
-        [InlineData(20)]
-        [InlineData(25)]
-        [InlineData(30)]
-        [InlineData(35)]
-        public void Engine_equals_closed_form_across_grades(double fck)
+        [InlineData(20, 2.2)]
+        [InlineData(25, 2.6)]
+        [InlineData(30, 2.9)]
+        [InlineData(35, 3.2)]
+        [InlineData(40, 3.5)]
+        [InlineData(45, 3.8)]
+        [InlineData(50, 4.1)]
+        [InlineData(28, 2.766263)]   // not a listed grade: 0.30·28^(2/3)
+        public void Engine_equals_table_3_1_across_grades(double fck, double table)
         {
-            double fctm = 0.30 * Math.Pow(fck, 2.0 / 3.0);
+            double fctm = fck == 28 ? 0.30 * Math.Pow(fck, 2.0 / 3.0) : table;
+            Assert.Equal(table, ConcreteStrength.Fctm(fck), 5);
             double expected = Math.Max(0.26 * fctm / 500.0, 0.0013) * 3000 * 532;
             Assert.Equal(expected, AsMin(fck), 6);
         }

@@ -158,9 +158,13 @@ namespace Ksd.Engineering.Pipeline
         /// <summary>AUD-R1-020: min(1, γ_G)·G_k + min(0, N − γ_G·G_k), never above N. Call only when <see cref="PermanentPartDeclared"/>.</summary>
         internal static double MinimumNormalForce(LoadAccountingResult loads)
         {
-            double gk = loads.ColumnPermanentCharacteristicKN!.Value, gG = loads.PermanentFactor;
-            return Math.Min(loads.ColumnLoadKN, Math.Min(1.0, gG) * gk + Math.Min(0, loads.ColumnLoadKN - gG * gk));
+            double gk = loads.ColumnPermanentCharacteristicKN!.Value, gG = loads.PermanentFactor, n = ForceWithoutAddedStem(loads);
+            return Math.Min(n, Math.Min(1.0, gG) * gk + Math.Min(0, n - gG * gk));
         }
+
+        /// <summary>CI-10: a stem weight added by KSD is permanent but not part of G_k, so it must not hide variable uplift in N_var. It is left out (conservative).</summary>
+        internal static double ForceWithoutAddedStem(LoadAccountingResult loads) =>
+            loads.ColumnLoadKN - loads.Contributions.Where(c => c.AddedToResultant && c.Name == FoundationLoadAccounting.StemWeightName).Sum(c => c.DesignKN);
 
         /// <summary>
         /// RC09 R1 domain: horizontal shear transfer across the support–footing construction joint, α = 90° crossing steel.
@@ -180,7 +184,7 @@ namespace Ksd.Engineering.Pipeline
         public static PermanentSplit? SplitOf(LoadAccountingResult loads)
         {
             if (!loads.IsValid || !PermanentPartDeclared(loads)) return null;
-            return new PermanentSplit(loads.ColumnLoadKN, loads.ColumnPermanentCharacteristicKN!.Value, loads.PermanentFactor, MinimumNormalForce(loads), loads.ColumnPermanentProvenance!);
+            return new PermanentSplit(ForceWithoutAddedStem(loads), loads.ColumnPermanentCharacteristicKN!.Value, loads.PermanentFactor, MinimumNormalForce(loads), loads.ColumnPermanentProvenance!);
         }
 
         public static CalculationRecord InterfaceShear(LoadAccountingResult loads, PointAction action, ColumnFootprint col, Stress fck,
@@ -190,7 +194,7 @@ namespace Ksd.Engineering.Pipeline
             CalculationRecord Blocked(string why, IEnumerable<TraceEntry>? t = null) =>
                 new CalculationRecord(CheckResult.Evaluate(InterfaceShearCheckId, null, null, blockedReason: why), lc, loc, t ?? Array.Empty<TraceEntry>());
             if (!loads.IsValid) return Blocked("Load accounting not valid: " + loads.Detail);
-            double ai = col.Cx.Metre * col.Cy.Metre * 1e6, H = Math.Sqrt(action.F.KN.X * action.F.KN.X + action.F.KN.Y * action.F.KN.Y), N = loads.ColumnLoadKN;
+            double ai = col.Cx.Metre * col.Cy.Metre * 1e6, H = Math.Sqrt(action.F.KN.X * action.F.KN.X + action.F.KN.Y * action.F.KN.Y), N = ForceWithoutAddedStem(loads);
             double vEdi = H * 1000 / ai;
             var t = new List<TraceEntry>
             {

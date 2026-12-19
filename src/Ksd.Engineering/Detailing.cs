@@ -210,7 +210,7 @@ namespace Ksd.Engineering.Concrete
                 return new CalculationSet(new[] { Blocked(LimitsCheckId, lc, Na, blocked!) });
             double fckv = fck.Megapascal, fyk = p["P05"], h = lay.Thickness.Millimetre;
             if (Fck(fckv) is string bad) return new CalculationSet(new[] { Blocked(LimitsCheckId, lc, Na, bad) });
-            double fctm = 0.30 * Math.Pow(fckv, 2.0 / 3.0);
+            double fctm = ConcreteStrength.Fctm(fckv);
             var asTotal = new Dictionary<LayerDirection, double> { [LayerDirection.X] = 0, [LayerDirection.Y] = 0 };
             foreach (var (name, face, dir, layer) in Layers(lay))
             {
@@ -225,7 +225,7 @@ namespace Ksd.Engineering.Concrete
                     new TraceEntry("b_t", arr.WidthMm, "mm", "distribution width", "geometry"),
                     new TraceEntry("A_s,prov", arr.TotalAreaMm2, "mm²", "n·πφ²/4 (actual arrangement)", "ALG-C30"),
                     new TraceEntry("d", d, "mm", "actual layer-order effective depth", "E06 §3"),
-                    new TraceEntry("f_ctm", fctm, "MPa", "0.30·f_ck^(2/3)", "CES 149 Table 3.1"),
+                    new TraceEntry("f_ctm", fctm, "MPa", ConcreteStrength.Basis(fckv), "CES 149 Table 3.1"),
                     P(profile, "P39", "k_min", "-", "A_s,min coefficient"),
                     P(profile, "P40", "rho_min,floor", "-", "A_s,min floor"),
                 };
@@ -648,7 +648,7 @@ namespace Ksd.Engineering.Concrete
             bool ecIn = input.EffectiveConcreteModulusGPa.HasValue;
             double ec = ecIn ? input.EffectiveConcreteModulusGPa!.Value : 22 * Math.Pow((fckv + 8) / 10, 0.3);
             if (!(ec > 0) || !Fin(ec)) return new CalculationSet(new[] { Blocked(CrackCheckId, lc, Na, "Effective concrete modulus must be finite and positive.") });
-            double ae = EsMPa / (ec * 1000), h = lay.Thickness.Millimetre, fctm = 0.30 * Math.Pow(fckv, 2.0 / 3.0);
+            double ae = EsMPa / (ec * 1000), h = lay.Thickness.Millimetre, fctm = ConcreteStrength.Fctm(fckv);
             var list = new List<CalculationRecord>();
             foreach (var fm in FaceMoments(loads, col))
             {
@@ -685,7 +685,7 @@ namespace Ksd.Engineering.Concrete
                 t.Add(new TraceEntry("sigma_s", sigma, "MPa", "m/(A_s (d − x/3))", "ALG-C29"));
                 t.Add(new TraceEntry("h_c,ef", hcef, "mm", "min(2.5(h − d), (h − x)/3, h/2)", "CES 149 §7.3.2(3)"));
                 t.Add(new TraceEntry("rho_p,eff", rho, "-", "A_s/(b·h_c,ef)", "CES 149 §7.3.4(2)"));
-                t.Add(new TraceEntry("f_ct,eff", fctm, "MPa", "f_ctm", "CES 149 §7.3.4(2)"));
+                t.Add(new TraceEntry("f_ct,eff", fctm, "MPa", "f_ctm: " + ConcreteStrength.Basis(fckv), "CES 149 §7.3.4(2)"));
                 t.Add(P(profile, input.CrackLoadDuration == CrackLoadDuration.LongTerm ? "P38" : "P37", "k_t", "-", input.CrackLoadDuration == CrackLoadDuration.LongTerm ? "long-term" : "short-term"));
                 t.Add(new TraceEntry("eps_sm-eps_cm", eps, "-", "max[(σ_s − k_t f_ct,eff(1 + α_e ρ)/ρ)/E_s, 0.6σ_s/E_s]", "CES 149 §7.3.4(2)"));
                 t.Add(new TraceEntry("c", cLong, "mm", "cover to the longitudinal bars", "CES 149 §7.3.4(3)"));

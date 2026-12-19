@@ -397,15 +397,16 @@ namespace Ksd.Engineering.Geotechnical
                 new TraceEntry("H_d", Hd, "kN", "√(H_x² + H_y²)", "FD-03 ETD-04; ALG-C13"),
                 new TraceEntry("V'_d", V, "kN", "concurrent effective compression (after uplift)", "ALG-C13"),
             };
-            if (l.FavourablePermanentFactor is double gInf)
             {
-                // R1 audit CI-6 (opt-in): stabilising permanent actions added by KSD use γ_G,inf on the resistance side.
-                double dV = l.Contributions.Where(x => x.AddedToResultant && (x.Name == "Foundation concrete self-weight" || x.Name == "Backfill weight"))
+                // CI-6 option (a) (PO decision P7, R1-T10): stabilising permanent actions added by KSD use γ_G,inf = 1.0 on the resistance side,
+                // unless the input gives another value. A combination with γ_G < 1 keeps its own lower factor.
+                double gInf = l.FavourablePermanentFactor ?? Math.Min(1.0, l.PermanentFactor);
+                double dV = l.Contributions.Where(x => x.AddedToResultant && (x.Name == "Foundation concrete self-weight" || x.Name == "Backfill weight" || x.Name == FoundationLoadAccounting.StemWeightName))
                     .Sum(x => x.CharacteristicKN * (x.Factor - gInf));
                 V -= dV;
                 if (!Fin(V)) return BlockedRec(Sliding, c, loc, NonFinite + "V'_d,fav.", t);
-                t.Add(new TraceEntry("gamma_G,inf", gInf, "-", "favourable permanent factor on foundation and backfill weight (resistance side)", "EN 1990 Table A1.2; R1 audit CI-6"));
-                t.Add(new TraceEntry("dV'_fav", dV, "kN", "Σ W_k·(γ_G − γ_G,inf) over the KSD-added foundation and backfill weights", "R1 audit CI-6"));
+                t.Add(new TraceEntry("gamma_G,inf", gInf, "-", l.FavourablePermanentFactor.HasValue ? "favourable permanent factor (input) on the weights added by KSD (resistance side)" : "favourable permanent factor min(1.0, γ_G) on the weights added by KSD (resistance side)", "EN 1990 Table A1.2; CI-6 option (a), PO decision P7"));
+                t.Add(new TraceEntry("dV'_fav", dV, "kN", "Σ W_k·(γ_G − γ_G,inf) over the foundation, backfill and stem weights added by KSD", "R1 audit CI-6"));
                 t.Add(new TraceEntry("V'_d,fav", V, "kN", "V'_d − dV'_fav (used for the sliding resistance)", "R1 audit CI-6"));
             }
             if (ToleranceRegistry.Compare("TOL-T01", Moment.KilonewtonMetres(M.Z), Moment.KilonewtonMetres(0)).Outcome != ComparisonOutcome.Within)

@@ -37,7 +37,7 @@ namespace Ksd.Core.Tests
             m.Geotechnical.UlsDesignBearingResistanceKPa = 400;
             m.Combinations = new[]
             {
-                new FootingCombination(Load("SLS1", 50, 1500, 180, 1.0), DesignSituation.SLS),
+                new FootingCombination(Load("SLS1", 50, 1500, 180, 1.0), DesignSituation.SLS, SlsCombinationType.QuasiPermanent),
                 new FootingCombination(Load("ULS1", 75, 2100, 270, 1.35), DesignSituation.ULS),
             };
             return m;

@@ -239,6 +239,27 @@ namespace Ksd.Reporting.Tests
             foreach (var none in new[] { Doc(null, null), Doc(800, " ") }) { Assert.Contains("NOT DECLARED", Gk(none)); Assert.Null(Split(none)); }
         }
 
+        [Fact]
+        public void Stem_declaration_SLS_type_and_unmapped_combinations_are_printed()      // R1-T10
+        {
+            string All(bool? stem, bool import)
+            {
+                var ws = T.Ws(T.F01("F7", 900)); ws.Edit(d =>
+                {
+                    d.Settings.ReactionsIncludeStemWeight = stem;
+                    if (import) d.Imports.Add(new ImportProvenance { UnmappedCombinations = { "ENV-X" }, UnmappedAcknowledgedBy = "engineer A", UnmappedAcknowledgedUtc = new DateTime(2026, 12, 19) });
+                });
+                ws.Evaluate("F7", 2400, 2400, 500, new BarSpec(16, 150), new BarSpec(16, 150));
+                using var repo = ProjectRepository.Create(T.TempFile(), ws.Document); repo.Save(ws);
+                var doc = new ReportBuilder(repo).Footing(ws.Document.Get("F7").Design!.RevisionId!);
+                return string.Join("\n", doc.AllBlocks().SelectMany(b => b is KeyValueBlock k ? k.Rows.Select(r => r.Key + " = " + r.Value) : b is TableBlock t ? t.Rows.Select(r => string.Join("|", r)) : Array.Empty<string>()));
+            }
+            var a = All(null, true);
+            Assert.Contains("NOT DECLARED (open item, CI-10)", a); Assert.Contains("SLS (quasi-permanent)", a);
+            Assert.Contains("ENV-X. Acknowledged by engineer A (2026-12-19)", a);
+            Assert.Contains("added by KSD", All(false, false));
+        }
+
         [Theory]
         [InlineData(0, 0, 0, 1)]     // closed
         [InlineData(5, 0, 0, 2)]     // two straight lines
