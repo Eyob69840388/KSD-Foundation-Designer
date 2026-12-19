@@ -621,3 +621,23 @@ Follows addendum 14, with six restrictions of 40 cases each: none, square, equal
 - **Evidence (2a6ca49):** the sizing benchmark returns 2800 × 2800 × 500 mm for a 500 mm column. Its overhang/h is 2.3, so the result needs FEM.
 - **Cause:** outside the limit the checks are NOT VERIFIED, which sizing treats like every other preliminary result. Decision P5 does not say otherwise, so this is not a defect against the decision.
 - **Recommendation for the owner:** let sizing require overhang/h ≤ 2.0 by default, with a switch to allow thinner footings. Until then, set the minimum thickness to at least half of the longest overhang.
+
+### Status after DR-09 (6e28175)
+
+| ID | Status | Commit | Basis |
+|---|---|---|---|
+| AUD-R1-004 | **CLOSED** | 5e4c687 | Acknowledgement required, 400/400 imports |
+| AUD-R1-005 | **CLOSED for GT02**; OPEN for EQU and UPL | 5e4c687 | 600/600; EQU and UPL not part of decision P7 |
+| AUD-R1-011 | **CLOSED** | 5e4c687 | Quasi-permanent only, 300/300 |
+| AUD-R1-012 | **CLOSED** | 5e4c687 | Declaration mandatory, 10200/10200 |
+| AUD-R1-016 | **CLOSED** (method on EN text; CES wording NOT CONFIRMED) | 3b57ca8 | Production RC06 1401/1401 |
+| AUD-R1-017 | **CLOSED** | 2a6ca49 | Gate 5 active |
+| AUD-R1-021 | **CLOSED** (decision P1) | 3b57ca8 | Same evidence as 016 |
+| AUD-R1-024 | **CLOSED** | fdbf186 | 0 PASS without a declared G_k |
+| AUD-R1-025 | **CLOSED** | 096f1ac | Note corrected; both examples tested |
+| AUD-R1-026 | **CLOSED** | 3b57ca8 | All shapes of Fig. 6.15 evaluated |
+| AUD-R1-027 | **CLOSED** | 7615bc7 | 2384/2384 |
+| AUD-R1-028 | **CLOSED** | fab4c59 | 600/600 |
+| AUD-R1-023 | Observation; no new occurrence | 6e28175 | Fourteen commit messages read |
+| AUD-R1-003 (HIGH), -008, -009 | **OPEN** | — | Native ETABS tests not run |
+| AUD-R1-013, -018, -019, -030 | **OPEN** | — | Owner decisions and release gates |

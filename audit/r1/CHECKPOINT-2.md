@@ -27,3 +27,4 @@
 - 02:23Z: no new commits (045b7dd). Backlog: automatic sizing against exhaustive search, same optimum 167/167, none 73/73; no new finding.
 - 03:21Z: no new commits (045b7dd). Backlog: sizing with plan modes and locks, same optimum 103/103, none 137/137; no new finding.
 - 04:02Z: last fetch, no new commits (045b7dd). Report written: `11-Overnight-2-Report.md`, NOT QUALIFIED. Hourly task deleted. STOPPED.
+- 20:08Z: DR-09 closed at 6e28175. 790/790; trial verdict YES WITH CONDITIONS. Native ETABS tests not run. STOPPED.

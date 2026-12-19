@@ -436,7 +436,7 @@ The DR-06 oracle cases were all column footings, but N1 and N2 also apply to wal
 
 Evidence: `evidence/delta/dr06-walls-045b7dd.md`.
 
-## DR-09: `dev/r1-trial-1` (R1-T1 to R1-T10), in progress
+## DR-09: `dev/r1-trial-1` (R1-T1 to R1-T10); closed at 6e28175
 
 Basis: `docs/eng/R1-corrections/PO-Decisions-2026-12-19.md` at bcdebaf. Reference values for T4 to T8 were frozen before the engine commits (`probe-trial-ref`, `evidence/trial/reference.md`).
 
@@ -497,3 +497,42 @@ Evidence: `evidence/trial/t5-rc10-6849395.md`, `t3-t5-walls-6849395.md`.
 - **AUD-R1-030 (observation):** automatic sizing does not prefer footings inside the limit.
 
 Evidence: `evidence/trial/t8-gate5-2a6ca49.md`; `probe-dr09g`.
+
+### T9: Method B by profile (c401cfb)
+
+- 200 footings: the production profile uses Method B in 0, and P33 and P34 have no value there. The TEST-ONLY profile uses it in 200, with 0 final PASS. No engine code changed.
+
+### T10: defaults (5e4c687)
+
+- **CI-6, sliding:** γ_G,inf = min(1.0, γ_G) on the weights that KSD adds. GT02 600/600 agree, three in seven with the stem weight added by KSD.
+- **CI-5:** 400/400 random imports. Open items are exactly the combinations that are neither mapped nor acknowledged. No summary check shows PASS with such an item.
+- **CI-7:** 300/300 sets. RC11 uses only the quasi-permanent combinations; without one it never passes.
+- **CI-10:** a stem weight added by KSD gives the same U and status as the same weight put into the reaction by hand, 10200/10200 records. RC09 leaves it out on purpose (safe side), 300/300. Not declared: same U, and an open item on each check that uses the weight.
+- **f_ctm:** table values for the listed grades. RC03, RC11 and RC13 agree with the auditor's table in all cases.
+- **Storage:** G_k reloads bit by bit (40/40), with null and 0 kept apart, with source and SLS type. 40/40 designs are identical after reload. Version 1 files open with G_k not declared.
+
+### Frozen head 6e28175
+
+- `src` and `tests` are unchanged since 5e4c687. T11 to T13 change tools, documents and evidence only. The changed expected values in the tools follow from the decisions; tolerances are unchanged.
+- **Regression in the auditor's clone (SDK 8.0.428): 790 passed, 0 failed, 0 skipped** (727 before). The WPF application builds with 0 warnings. Every changed expected value has a stated reason that follows from a decision.
+- **Rerun of the auditor's probes:** RC03, RC11, RC04 A and B, RC06, RC07, RC09, RC10, RC12, RC13, GT01, GT02, EQU and UPL agree in all cases but one. That case is a column under RC09 with U = 137 (FAIL on both sides, 3e-5 apart).
+- **Sizing:** same optimum as the exhaustive search in 66/66 feasible cases; none in both in the other 54.
+- **Trial package:** all SHA-256 values match; no CSI file. The steps of the guide were run on the view models: import refused without the acknowledgement, then import, G_k, sizing, save, reopen and export. NOT FOR CONSTRUCTION is in every exported DOCX; no report claims CES confirmation.
+- The three example footings of the guide have overhang/h of 2.18 to 2.33, so each shows "FEM required" (AUD-R1-030).
+- No AI model name in the eleven engine commits or the three closing commits.
+
+**The code implements the decisions of 2026-12-19, no more and no less.**
+
+### Not run
+
+- Native ETABS tests (NA-01 to NA-11) and R02 diagnostics D0a to D6. Two ETABS processes of another origin were running all evening, and the procedure allows only one. The preparation P1 to P4 passed: hashes match, real-API build, 574/574 tests.
+- Design, save and export in the WPF window itself.
+
+### Verdict for the owner's TEST-ONLY trial: YES WITH CONDITIONS
+
+1. TEST-ONLY profile, not for construction, no real project.
+2. Use the sample snapshot. Leave out section 4 of the guide (own ETABS model) until the native tests pass (AUD-R1-003).
+3. The engineer enters G_k and the stem declaration correctly; KSD cannot check them.
+4. A footing with "FEM required" is outside the method. Use a thicker one, or FEM.
+
+Questions for the owner: the scope of §6.4.3(4)–(5) for centred columns on small footings, and AUD-R1-030.

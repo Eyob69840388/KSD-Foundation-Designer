@@ -20,6 +20,7 @@ static class P
         if (side < 0) { double u0 = Len - a; return (c > u0 ? p0 * Math.Pow(c - u0, 3) / (6 * c) : 0) - w * a * a / 2; }
         double t = Math.Min(a, c); return p0 * (a * t - (a / c + 1) * t * t / 2 + t * t * t / (3 * c)) - w * a * a / 2;
     }
+    static double T31(double f) => f switch { 20 => 2.2, 25 => 2.6, 30 => 2.9, 35 => 3.2, 40 => 3.5, 45 => 3.8, 50 => 4.1, _ => .3 * Math.Pow(f, 2.0 / 3) };   // EN 1992-1-1 Table 3.1 (decision P8)
     static int Main(string[] args)
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture; var rnd = new Random(20261227); T Pick<T>(params T[] a) => a[rnd.Next(a.Length)];
@@ -40,7 +41,7 @@ static class P
                 void Cmp(string nm, double o, double e) { tot[nm] = tot.GetValueOrDefault(nm) + 1; double z = Math.Abs(e / o - 1); if (z <= 1e-8) { ok[nm] = ok.GetValueOrDefault(nm) + 1; worst[nm] = Math.Max(worst.GetValueOrDefault(nm), z); } else if (bad.Count < 12) bad.Add($"{c.Id} {s} {nm}: oracle {o:0.######}, engine {e:0.######} ({f3?.Result.Status}/{f11?.Result.Status}; {f3?.Result.Reason})"); }
                 double V(CalculationRecord? q, string k) => q != null && q.Trace.Any(t => t.Symbol == k) ? q.Value(k) : double.NaN; double U(CalculationRecord? q) => q?.Result.Utilization?.Value ?? double.NaN;
                 (double d, double As, double cl, double ph, double s) Steel(bool hg) { double cv = hg ? ct : cb, ph = hg ? pt : pb, sp = hg ? stp : sb, n = Math.Floor((W - 2 * cv - ph) / sp + 1e-9) + 1; return (h * 1000 - cv - ph / 2 - (X ? 0 : ph), n * Math.PI * ph * ph / 4 / W * 1000, cv + (X ? 0 : ph), ph, W / n); }
-                double fyd = 500 / 1.15, fcd = .85 * fck / 1.5, fctm = .3 * Math.Pow(fck, 2.0 / 3);
+                double fyd = 500 / 1.15, fcd = .85 * fck / 1.5, fctm = T31(fck);
                 string k3 = mu < 0 ? "hogging" : "sagging", k11 = ms < 0 ? "hogging" : "sagging"; if (mu < 0) hogU++; if (ms < 0) hogS++;
                 Cmp($"RC03 m_Ed, {k3}", mu, V(f3, "m_Ed"));
                 if (mu < 0 && !top) { no3++; if (f3!.Result.Status == CheckStatus.NotVerified && f3.Result.MissingInputs.Any(q => q.Contains("top reinforcement"))) no3ok++; }
@@ -54,7 +55,7 @@ static class P
                 }
             }
         }
-        string o = $"# RC03 and RC11 in partial contact, with hogging (engine 045b7dd)\n\nTEST-ONLY parameters. {foot} random footings, one-axis eccentricity 0.10 to 0.42 of the length; partial contact in {pu} (ULS) and {ps} (SLS). One footing in three has no top steel. {edge} sections with almost zero moment left out.\n\n| Quantity | Agree | Worst relative difference |\n|---|---|---|\n" + string.Join("\n", tot.Select(k => $"| {k.Key} | {ok.GetValueOrDefault(k.Key)}/{k.Value} | {worst.GetValueOrDefault(k.Key):0.0E+0} |")) + $"\n\nHogging sections: {hogU} ULS, {hogS} SLS. Hogging without top steel reported NOT VERIFIED with the missing top reinforcement: RC03 {no3ok}/{no3}, RC11 {no11ok}/{no11}. Wide spacing branch used in {wideN}. Steel that does not yield: {brittle}, engine BLOCKED in {brBlk}.\n" + (bad.Count > 0 ? "\nDisagreements (first 12):\n\n- " + string.Join("\n- ", bad) + "\n" : "");
+        string o = $"# RC03 and RC11 in partial contact, with hogging (engine under DR-09)\n\nTEST-ONLY parameters. {foot} random footings, one-axis eccentricity 0.10 to 0.42 of the length; partial contact in {pu} (ULS) and {ps} (SLS). One footing in three has no top steel. {edge} sections with almost zero moment left out.\n\n| Quantity | Agree | Worst relative difference |\n|---|---|---|\n" + string.Join("\n", tot.Select(k => $"| {k.Key} | {ok.GetValueOrDefault(k.Key)}/{k.Value} | {worst.GetValueOrDefault(k.Key):0.0E+0} |")) + $"\n\nHogging sections: {hogU} ULS, {hogS} SLS. Hogging without top steel reported NOT VERIFIED with the missing top reinforcement: RC03 {no3ok}/{no3}, RC11 {no11ok}/{no11}. Wide spacing branch used in {wideN}. Steel that does not yield: {brittle}, engine BLOCKED in {brBlk}.\n" + (bad.Count > 0 ? "\nDisagreements (first 12):\n\n- " + string.Join("\n- ", bad) + "\n" : "");
         File.WriteAllText(args[0], o); Console.WriteLine(o); return 0;
     }
 }

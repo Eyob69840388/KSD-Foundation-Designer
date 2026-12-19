@@ -29,7 +29,7 @@ static class Wp1
             ConcreteUnitWeight = 25, ConcreteUnitWeightSource = "audit", BackfillUnitWeight = 18,
             StructuralAction = new PointAction(new Point3(0, 0, zz), new ForceVector(hx, hy, -n), new MomentVector(mmx, mmy, 0), "S"),
             PermanentFactor = g, SurchargeFactor = 1, UpliftFactor = 1,
-            StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false,
+            StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false, StructuralActionIncludesStemWeight = true,
         };
         return new F01ColumnFootingModel
         {
@@ -37,7 +37,7 @@ static class Wp1
             ColumnCx = Length.Metres(c.Cx), ColumnCy = Length.Metres(c.Cy),
             Layout = new ReinforcementLayout(Length.Millimetres(c.H * 1000), new FaceReinforcement(Length.Millimetres(60), new BarLayer(c.Phi, c.S), new BarLayer(c.Phi, c.S), LayerDirection.X)),
             Fck = Stress.Megapascals(c.Fck), Profile = Prof,
-            Combinations = new[] { new FootingCombination(Ld("SLS1", 1.0, c.N / c.Gamma, 0, 0, 0, 0, 0), DesignSituation.SLS),
+            Combinations = new[] { new FootingCombination(Ld("SLS1", 1.0, c.N / c.Gamma, 0, 0, 0, 0, 0), DesignSituation.SLS, SlsCombinationType.QuasiPermanent),
                                    new FootingCombination(Ld("ULS1", c.Gamma, c.N, z, fx, my, fy, mx), DesignSituation.ULS) },
             Geotechnical = new GeotechnicalInput { AllowablePressureKPa = 600, AllowableBasis = AllowableBasis.Gross, UlsDesignBearingResistanceKPa = 900, DesignInterfaceFrictionTanDelta = 0.4 },
             Detailing = new DetailingInput

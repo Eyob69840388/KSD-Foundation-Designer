@@ -10,6 +10,7 @@ using Ksd.Engineering.Concrete;
 
 static class P
 {
+    static double T31(double f) => f switch { 20 => 2.2, 25 => 2.6, 30 => 2.9, 35 => 3.2, 40 => 3.5, 45 => 3.8, 50 => 4.1, _ => .3 * Math.Pow(f, 2.0 / 3) };   // EN 1992-1-1 Table 3.1 (decision P8)
     static int Main(string[] args)
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture; var rnd = new Random(20261230); T Pick<T>(params T[] a) => a[rnd.Next(a.Length)];
@@ -22,7 +23,7 @@ static class P
             var q = m.Detailing!; q.TopBarsRequired = true; q.AggregateSizeMm = dg; q.MinCoverDurabilityMm = dur; q.CoverDeviationMm = dev; q.BottomCasting = cast; q.CharacteristicTensileStrength5MPa = f5; q.BottomBarsPoorBond = poor; q.StarterBarDiameterMm = ps; q.StarterEmbedmentMm = emb; q.LapsPresent = true; q.LapLengthProvidedMm = lap; q.LapPercentageLapped = rho;
             var d = m.Design(); CalculationRecord? Get(string id, string loc) => d[id]?.Details.FirstOrDefault(r => r.Location.StartsWith(loc));
             void Cmp(string nm, double e0, CalculationRecord? r) { double e = r?.Result.Utilization?.Value ?? double.NaN; tot[nm] = tot.GetValueOrDefault(nm) + 1; double z = Math.Abs(e / e0 - 1); if (z <= 1e-9) { ok[nm] = ok.GetValueOrDefault(nm) + 1; worst[nm] = Math.Max(worst.GetValueOrDefault(nm), z); } else if (bad.Count(b => b.Contains(nm)) < 3) bad.Add($"D{i} {nm}: oracle {e0:0.######}, engine {e:0.######} ({r?.Result.Status}: {r?.Result.Reason}) {r?.Location}"); }
-            double fbd = 2.25 * .85 * f5 / 1.5, fyd = 500 / 1.15, fctm = .3 * Math.Pow(fck, 2.0 / 3), hm = h * 1000; double lb(double p, double f) => p / 4 * fyd / f;
+            double fbd = 2.25 * .85 * f5 / 1.5, fyd = 500 / 1.15, fctm = T31(fck), hm = h * 1000; double lb(double p, double f) => p / 4 * fyd / f;
             var tA = new double[2];
             foreach (var (nm, c, p, s) in top ? new[] { ("bottom", cb, pb, sb), ("top", ct, pt, st) } : new[] { ("bottom", cb, pb, sb) })
             {
