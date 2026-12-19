@@ -327,7 +327,7 @@ namespace Ksd.App.Wpf
             var grid = Ui.Grid(f.Rows, readOnly: false).Check("Sel", nameof(FoundationRow.IsSelected)).Col("Ref", nameof(FoundationRow.Ref)).Col("Type", nameof(FoundationRow.Type))
                 .Col("Support (mm)", nameof(FoundationRow.Support)).Col("X (m)", nameof(FoundationRow.X), format: "0.###").Col("Y (m)", nameof(FoundationRow.Y), format: "0.###")
                 .Col("Rot (°)", nameof(FoundationRow.RotationDeg), format: "0.#").Col("Founding Z (m)", nameof(FoundationRow.FoundingLevelZ), format: "0.###")
-                .Col("Combs", nameof(FoundationRow.Combinations)).Col("Max N (kN)", nameof(FoundationRow.MaxCompressionKN), format: "0.0")
+                .Col("Combs", nameof(FoundationRow.Combinations)).Col("Max N (kN)", nameof(FoundationRow.MaxCompressionKN), format: "0.0").Col("G_k (kN)", nameof(FoundationRow.PermanentKN), format: "0.0")
                 .Col("Design", nameof(FoundationRow.Design)).Badge("Status", nameof(FoundationRow.Status)).Col("Missing", nameof(FoundationRow.MissingCount))
                 .Col("Missing inputs", nameof(FoundationRow.MissingText), width: 420);
             grid.MaxHeight = 420;
@@ -338,7 +338,25 @@ namespace Ksd.App.Wpf
                 .Col("Mz", nameof(CombinationRecord.Mz), editable: true).Col("Confirmed by", nameof(CombinationRecord.ConfirmedBy), editable: true);
             combos.CellEditEnding += (_, __) => combos.Dispatcher.BeginInvoke(new Action(() => vm.Workspace.Edit(_ => { })));   // mark edit → stale detection, unsaved flag
             var current = Ui.Text("Select one foundation to edit its imported reactions (kN, kN·m; action on the footing at the founding plane).", 11, false, Ui.Muted);
-            grid.SelectionChanged += (_, __) => { if (grid.SelectedItem is FoundationRow r) { combos.ItemsSource = r.Record.Combinations; current.Text = $"{r.Ref}: combinations"; } };
+            // permanent part of the support force (R1-T4): entered per support, with its source
+            string? gkRef = null; var gkBox = Ui.Input(90); var gkSource = Ui.Input(420); var gkTitle = Ui.Text("Select one foundation.", 11, false, Ui.Muted);
+            var splits = Ui.Grid(null, maxHeight: 180).Col("Combination", nameof(PermanentSplitRow.Combination)).Col("Situation", nameof(PermanentSplitRow.Situation))
+                .Col("N (kN)", nameof(PermanentSplitRow.NCombKN), format: "0.0").Col("γ_G", nameof(PermanentSplitRow.GammaG), format: "0.###").Col("G_k (kN)", nameof(PermanentSplitRow.GkKN), format: "0.0")
+                .Col("N_var (kN)", nameof(PermanentSplitRow.NVarKN), format: "0.0").Col("N_min (kN)", nameof(PermanentSplitRow.NMinKN), format: "0.0").Col("Finding", nameof(PermanentSplitRow.Finding), width: 520);
+            void ShowGk(string reference)
+            {
+                gkRef = reference; var rec = vm.Workspace.Document.Get(reference); gkTitle.Text = $"{reference}: G_k at the support–footing joint (kN, characteristic, compression positive; without foundation, backfill and surcharge)";
+                gkBox.Text = rec.ColumnPermanentKN?.ToString("R", System.Globalization.CultureInfo.CurrentCulture) ?? ""; gkSource.Text = rec.ColumnPermanentSource ?? ""; splits.ItemsSource = f.PermanentSplits(reference);
+            }
+            var gkPanel = Ui.Stack(gkTitle, Ui.Row(Ui.Text("G_k"), gkBox, Ui.Text("Source (required)"), gkSource,
+                Ui.Button("Declare G_k", click: () =>
+                {
+                    if (gkRef == null) { MessageBox.Show("Select one foundation in the list first."); return; }
+                    string? why = Ui.TryD(gkBox.Text, out var v) ? f.DeclarePermanentLoad(gkRef, v, gkSource.Text) : "G_k must be a number (kN, compression positive).";
+                    if (why != null) MessageBox.Show(why, "G_k not stored"); else ShowGk(gkRef);
+                }),
+                Ui.Button("Clear G_k", click: () => { if (gkRef != null) { f.ClearPermanentLoad(gkRef); ShowGk(gkRef); } })), splits);
+            grid.SelectionChanged += (_, __) => { if (grid.SelectedItem is FoundationRow r) { combos.ItemsSource = r.Record.Combinations; current.Text = $"{r.Ref}: combinations"; ShowGk(r.Ref); } };
 
             var lockH = Ui.Input(70); var lockL = Ui.Input(70); var lockB = Ui.Input(70); var x = Ui.Input(70); var y = Ui.Input(70); var rot = Ui.Input(60);
             void Bulk(TextBox box, Action<FoundationRecord, double?> set)
@@ -363,7 +381,7 @@ namespace Ksd.App.Wpf
                     Ui.Button("Select all", click: f.SelectAll), Ui.Button("Clear selection", click: f.ClearSelection),
                     Ui.Button("Add F01", click: () => f.AddManual(FoundationType.F01)), Ui.Button("Add F02", click: () => f.AddManual(FoundationType.F02)),
                     Ui.Button("Delete selected", click: () => { if (MessageBox.Show("Delete the selected foundations?", "Foundations", MessageBoxButton.YesNo) == MessageBoxResult.Yes) f.Delete(f.SelectedRefs); })),
-                grid, Ui.Box("Bulk edit (selected foundations; designs become STALE)", bulk), current, combos));
+                grid, Ui.Box("Bulk edit (selected foundations; designs become STALE)", bulk), Ui.Box("Permanent part of the support force G_k (used by RC09 and RC10)", gkPanel), current, combos));
         }
 
         // ---------------------------------------------------------------- D

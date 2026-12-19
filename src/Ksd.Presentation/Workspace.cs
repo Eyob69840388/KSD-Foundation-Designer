@@ -84,6 +84,7 @@ namespace Ksd.Presentation
                 StructuralAction = new PointAction(Point3.Origin, new ForceVector(c.Fx, c.Fy, c.Fz), new MomentVector(c.Mx, c.My, c.Mz), c.Id),
                 PermanentFactor = c.PermanentFactor, SurchargeFactor = c.SurchargeFactor, UpliftFactor = c.UpliftFactor,
                 StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false,
+                ColumnPermanentCharacteristicKN = rec.ColumnPermanentKN, ColumnPermanentProvenance = rec.ColumnPermanentSource,
             };
             FootingModuleModel m = rec.Type == FoundationType.F01
                 ? new F01ColumnFootingModel { ColumnCx = Length.Metres(rec.SupportCxM), ColumnCy = Length.Metres(rec.SupportCyM), ColumnX0 = Length.Metres(rec.SupportX0M), ColumnY0 = Length.Metres(rec.SupportY0M) }

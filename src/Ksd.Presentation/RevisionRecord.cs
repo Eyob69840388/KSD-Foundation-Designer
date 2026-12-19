@@ -97,7 +97,7 @@ namespace Ksd.Presentation.Model
             for (int i = 0; i < result.Loads.Count; i++)
             {
                 var la = result.Loads[i];
-                var c = la.Contact;
+                var c = la.Contact; var sp = RestrictedDomain.SplitOf(la);
                 r.Loads.Add(new LoadRecord
                 {
                     CombinationId = la.LoadCaseId, Situation = i < rec.Combinations.Count ? rec.Combinations[i].Situation.ToString() : "", Valid = la.IsValid, Detail = la.Detail,
@@ -109,6 +109,8 @@ namespace Ksd.Presentation.Model
                     ContactPolygon = c?.ContactPolygon?.Select(p => new[] { p.X, p.Y }).ToList() ?? new List<double[]>(),
                     MaxPressureKPa = c?.MaxPressure.Kilopascal, MinPressureKPa = c?.MinPressure.Kilopascal, GrossMaxKPa = la.GrossMaxPressure, GrossAverageKPa = la.GrossAveragePressure,
                     NetMaxKPa = la.NetMaxPressure, NetBasisNote = la.NetBasisNote,
+                    ColumnForceKN = la.ColumnLoadKN, PermanentFactor = la.PermanentFactor, PermanentPartKN = sp?.GkKN, VariablePartKN = sp?.NVarKN, MinimumForceKN = sp?.NMinKN,
+                    PermanentPartFindings = sp?.Findings.ToList() ?? new List<string>(),
                 });
             }
             foreach (var row in result.Summary.Rows)
@@ -153,6 +155,13 @@ namespace Ksd.Presentation.Model
         public double GrossAverageKPa { get; set; }
         public double? NetMaxKPa { get; set; }
         public string NetBasisNote { get; set; } = "";
+        /// <summary>Support force of the combination and its split with the declared G_k (R1-T4); null where not declared or saved before R1-T4.</summary>
+        public double? ColumnForceKN { get; set; }
+        public double? PermanentFactor { get; set; }
+        public double? PermanentPartKN { get; set; }
+        public double? VariablePartKN { get; set; }
+        public double? MinimumForceKN { get; set; }
+        public List<string> PermanentPartFindings { get; set; } = new List<string>();
     }
 
     public sealed class ContributionRecord

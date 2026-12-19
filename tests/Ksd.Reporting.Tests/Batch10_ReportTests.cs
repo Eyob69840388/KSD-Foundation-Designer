@@ -216,6 +216,29 @@ namespace Ksd.Reporting.Tests
             Assert.Contains(R.Fig(doc, "critical-sections").Scene.Shapes, s => s.Tag == "rc06-perimeter");
         }
 
+        [Fact]
+        public void Declared_G_k_is_printed_with_its_source_and_split()      // R1-T4
+        {
+            ReportDocument Doc(double? gk, string? src)
+            {
+                var f = T.F01("F7", 900); f.ColumnPermanentKN = gk; f.ColumnPermanentSource = src; var ws = T.Ws(f);      // ULS N 1260, γ_G 1.35
+                ws.Evaluate("F7", 2400, 2400, 500, new BarSpec(16, 150), new BarSpec(16, 150));
+                using var repo = ProjectRepository.Create(T.TempFile(), ws.Document); repo.Save(ws);
+                return new ReportBuilder(repo).Footing(ws.Document.Get("F7").Design!.RevisionId!);
+            }
+            TableBlock? Split(ReportDocument d) => d.AllBlocks().OfType<TableBlock>().SingleOrDefault(t => t.Title.StartsWith("Minimum normal force", StringComparison.Ordinal));
+            string Gk(ReportDocument d) => d.AllBlocks().OfType<KeyValueBlock>().SelectMany(b => b.Rows).Single(r => r.Key.Contains("G_k")).Value;
+
+            var ok = Doc(800, "take-down rev A");
+            Assert.Contains("800", Gk(ok)); Assert.Contains("take-down rev A", Gk(ok));
+            var row = Split(ok)!.Rows.Single(r => r[0] == "ULS");
+            Assert.Equal(new[] { "1260.0", "800.0", "180.0", "800.0", "" }, new[] { row[1], row[3], row[4], row[5], row[6] });
+            Assert.Contains("not checked against the load combination", Split(ok)!.Note);
+            var uplift = Split(Doc(1000, "take-down rev A"))!.Rows.Single(r => r[0] == "ULS");        // N_var = 1260 − 1350 = −90, N_min = 910
+            Assert.Equal(new[] { "-90.0", "910.0", "WARNING: N_var < 0" }, new[] { uplift[4], uplift[5], uplift[6] });
+            foreach (var none in new[] { Doc(null, null), Doc(800, " ") }) { Assert.Contains("NOT DECLARED", Gk(none)); Assert.Null(Split(none)); }
+        }
+
         [Theory]
         [InlineData(0, 0, 0, 1)]     // closed
         [InlineData(5, 0, 0, 2)]     // two straight lines

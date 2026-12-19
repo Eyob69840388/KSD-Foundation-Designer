@@ -371,6 +371,20 @@ namespace Ksd.Reporting
                 t.Row(c.Id, c.Situation.ToString(), F(c.PermanentFactor), F(c.SurchargeFactor), F(c.UpliftFactor), F(c.Fx, "0.0"), F(c.Fy, "0.0"), F(c.Fz, "0.0"), F(c.Mx, "0.0"), F(c.My, "0.0"), F(c.Mz, "0.0"), c.ConfirmedBy);
             t.Note = "Sign convention: Fz < 0 is compression on the footing. Unrounded values are stored in the input snapshot.";
             s.Add(t);
+            bool gk = f.ColumnPermanentKN.HasValue && !string.IsNullOrWhiteSpace(f.ColumnPermanentSource);
+            s.Add(new KeyValueBlock().Add("Permanent part of the support force G_k", gk ? $"{F(f.ColumnPermanentKN!.Value)} kN (characteristic, compression +). Source: {f.ColumnPermanentSource}"
+                : "NOT DECLARED: the minimum normal force at the joint is not known (RC09 and RC10)"));
+            var split = d.Record?.Loads.Where(l => l.PermanentPartKN.HasValue).ToList() ?? new List<LoadRecord>();
+            if (split.Count > 0)
+            {
+                var sp = new TableBlock { Title = "Minimum normal force at the support–footing joint (declared G_k)" }
+                    .Columns(("Combination", 1.4), ("N kN", 1), ("γ_G", 0.6), ("G_k kN", 1), ("N_var kN", 1), ("N_min kN", 1), ("Finding", 2.4));
+                foreach (var l in split)
+                    sp.Row(l.VariablePartKN < 0 ? Tone.Warning : Tone.Normal, l.CombinationId, F(l.ColumnForceKN ?? 0, "0.0"), F(l.PermanentFactor ?? 0), F(l.PermanentPartKN!.Value, "0.0"), F(l.VariablePartKN ?? 0, "0.0"),
+                        F(l.MinimumForceKN ?? 0, "0.0"), l.VariablePartKN < 0 ? "WARNING: N_var < 0" : "");
+                sp.Note = "N_var = N − γ_G·G_k; N_min = min(1, γ_G)·G_k + min(0, N_var). " + string.Join(". ", split.SelectMany(l => l.PermanentPartFindings).Distinct()) + ".";
+                s.Add(sp);
+            }
             var imp = d.Doc.Imports.LastOrDefault();
             if (imp != null)
                 s.Add(new KeyValueBlock().Add("ETABS source", $"{imp.Program} {imp.ProgramVersion}, model {imp.ModelPath}, units {imp.PresentUnits}, locked {imp.Locked}")

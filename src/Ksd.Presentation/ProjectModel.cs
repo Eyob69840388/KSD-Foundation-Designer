@@ -150,6 +150,13 @@ namespace Ksd.Presentation.Model
         public double? LockedThicknessMm { get; set; }
         public BarSpec? LockedBarsX { get; set; }
         public BarSpec? LockedBarsY { get; set; }
+        /// <summary>
+        /// Characteristic permanent part G_k of the support force at the support–footing joint (kN, compression +), without foundation, backfill and
+        /// surcharge (AUD-R1-020). Entered by the engineer; null = not declared. It is used only together with <see cref="ColumnPermanentSource"/>.
+        /// </summary>
+        public double? ColumnPermanentKN { get; set; }
+        /// <summary>Source of G_k (load take-down, model and load cases). Required: an empty source means G_k is not declared.</summary>
+        public string? ColumnPermanentSource { get; set; }
         public WallLocalizedLoading WallLocalizedLoading { get; set; } = WallLocalizedLoading.NotDeclared;
         public string? WallLocalizedLoadingJustification { get; set; }
         public SeismicActionBasis SeismicActionBasis { get; set; } = SeismicActionBasis.NotDeclared;
@@ -185,7 +192,9 @@ namespace Ksd.Presentation.Model
     /// <summary>The whole project input (the persisted input snapshot). Results are re-derived from it by the engine.</summary>
     public sealed class ProjectDocument
     {
-        public const string SchemaId = "ksd.project/1";
+        /// <summary>Version 2 (R1-T4) adds G_k and its source per foundation. Version 1 files open with both not declared (null, never 0).</summary>
+        public const string SchemaId = "ksd.project/2";
+        public const string SchemaV1 = "ksd.project/1";
         public string Schema { get; set; } = SchemaId;
         public ProjectInfo Info { get; set; } = new ProjectInfo();
         public ProjectSettings Settings { get; set; } = new ProjectSettings();
@@ -213,8 +222,16 @@ namespace Ksd.Presentation.Model
         public static ProjectDocument Deserialize(string json)
         {
             var d = JsonSerializer.Deserialize<ProjectDocument>(json, Options) ?? throw new FormatException("Empty project document.");
+            if (d.Schema == ProjectDocument.SchemaV1) MigrateFrom1(d);
             if (d.Schema != ProjectDocument.SchemaId) throw new FormatException($"Unsupported project schema '{d.Schema}'.");
             return d;
+        }
+
+        /// <summary>1 → 2: no value is invented; whatever a version 1 file says about G_k is not trusted, because that version had no such input.</summary>
+        private static void MigrateFrom1(ProjectDocument d)
+        {
+            foreach (var f in d.Foundations) { f.ColumnPermanentKN = null; f.ColumnPermanentSource = null; }
+            d.Schema = ProjectDocument.SchemaId;
         }
 
         public static T Deserialize<T>(string json) => JsonSerializer.Deserialize<T>(json, Options) ?? throw new FormatException("Empty JSON payload.");

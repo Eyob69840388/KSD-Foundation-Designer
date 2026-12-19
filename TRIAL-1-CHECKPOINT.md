@@ -7,9 +7,9 @@
 |---|---|---|---|
 | T1 Decision record | DONE | `bcdebaf` | 727 |
 | T2 P1 punching RC06/RC07 | DONE | `3b57ca8` | 742 |
-| T2a AUD-R1-029 (auditor): k of the moment parallel to the edge | DONE | "R1-T2a" | 755 with T4 |
+| T2a AUD-R1-029 (auditor): k of the moment parallel to the edge | DONE | `10c1af4` | 755 with T4 |
 | T3 P2 RC09 cohesion only | DONE | `fdbf186` | 744 |
-| T4 Manual G_k | TODO | | |
+| T4 Manual G_k | DONE | "R1-T4" | 764 with T5 |
 | T5 P3 RC10 | TODO | | |
 | T6 P4 laps | TODO | | |
 | T7 RC12 bar count | TODO | | |
@@ -40,3 +40,4 @@
 1. T2: §6.4.3(4)–(5) is applied only to edges nearer than 2d, with u1* as drawn in Fig. 6.20. It alone causes 17 of 41 FAIL results in the 160 moment cases. Is it intended for centred columns in small footings? See W14.
 2. T2: cut and straight lines that meet two opposite edges keep the linear sum, because the clause gives no u1* for them.
 3. T3: without G_k and without a moment, a computed U > 1 from cohesion alone stays FAIL. Only the former PASS becomes NOT VERIFIED.
+4. T4: KSD cannot check G_k or γ_G against the model, so that finding is always shown. A new import of a footing does not carry the declared G_k over. Designs saved before this build show STALE, because the input hash now includes G_k.

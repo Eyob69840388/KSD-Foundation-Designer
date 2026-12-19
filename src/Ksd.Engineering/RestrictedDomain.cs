@@ -99,6 +99,21 @@ namespace Ksd.Engineering.Pipeline
         }
     }
 
+    /// <summary>N split into its declared permanent part and the rest (AUD-R1-020), with the findings AUD-R1-025 asks for.</summary>
+    public sealed class PermanentSplit
+    {
+        public const string NegativeVariablePart = "WARNING: N_var < 0. The combination holds variable uplift, or G_k or γ_G is wrong. An error in G_k has no safe direction (AUD-R1-025): check both against the model";
+        public const string FactorNotChecked = "γ_G is the factor confirmed by the engineer; it is not checked against the load combination in the model. If the actual factor is below 1 and lower than entered, N_min is overstated (AUD-R1-025)";
+        internal PermanentSplit(double n, double gk, double gammaG, double nMin, string source) { NCombKN = n; GkKN = gk; GammaG = gammaG; NMinKN = nMin; Source = source; }
+        public double NCombKN { get; }
+        public double GkKN { get; }
+        public double GammaG { get; }
+        public double NVarKN => NCombKN - GammaG * GkKN;
+        public double NMinKN { get; }
+        public string Source { get; }
+        public IReadOnlyList<string> Findings => NVarKN < 0 ? new[] { NegativeVariablePart, FactorNotChecked } : new[] { FactorNotChecked };
+    }
+
     /// <summary>GT03 and RC09 within the explicitly restricted R1 domain.</summary>
     public static class RestrictedDomain
     {
@@ -161,6 +176,13 @@ namespace Ksd.Engineering.Pipeline
         /// replaces N in the joint solution, with the combination's moments unreduced. Not known (AUD-R1-024): with an interface
         /// moment the joint state is not known and the check is BLOCKED; without a moment only c·f_ctd is counted and the result is NOT VERIFIED (PO decision P2), never PASS.
         /// </summary>
+        /// <summary>AUD-R1-020/025: the split of the column force for one combination; null when G_k or its source is not declared.</summary>
+        public static PermanentSplit? SplitOf(LoadAccountingResult loads)
+        {
+            if (!loads.IsValid || !PermanentPartDeclared(loads)) return null;
+            return new PermanentSplit(loads.ColumnLoadKN, loads.ColumnPermanentCharacteristicKN!.Value, loads.PermanentFactor, MinimumNormalForce(loads), loads.ColumnPermanentProvenance!);
+        }
+
         public static CalculationRecord InterfaceShear(LoadAccountingResult loads, PointAction action, ColumnFootprint col, Stress fck,
             DetailingInput det, InterfaceShearInput ii, CodeProfile profile)
         {
@@ -186,7 +208,7 @@ namespace Ksd.Engineering.Pipeline
                 double gk = loads.ColumnPermanentCharacteristicKN!.Value, gG = loads.PermanentFactor, varN = N - gG * gk;
                 double nMin = Math.Min(N, Math.Min(1.0, gG) * gk + Math.Min(0, varN));
                 t.Add(new TraceEntry("G_k", gk, "kN", "characteristic permanent part of the column force: " + loads.ColumnPermanentProvenance, "AUD-R1-020 input"));
-                t.Add(new TraceEntry("N_var", varN, "kN", $"variable part = N_comb − γ_G·G_k (γ_G = {gG:R}); compression is ignored, tension is kept", minN));
+                t.Add(new TraceEntry("N_var", varN, "kN", $"variable part = N_comb − γ_G·G_k (γ_G = {gG:R}); compression is ignored, tension is kept" + (varN < 0 ? ". " + PermanentSplit.NegativeVariablePart : ""), minN));
                 t.Add(new TraceEntry("N_min", nMin, "kN", "min(1, γ_G)·G_k + min(0, N_var): minimum normal force acting with the shear", minN));
                 if (!(nMin > 0)) return Blocked($"Minimum normal force acting with the shear is not compressive (N_min = {nMin:R} kN): tension across the interface is outside the R1 RC09 domain (AUD-R1-020).", t);
                 N = nMin;

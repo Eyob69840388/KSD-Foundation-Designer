@@ -304,6 +304,7 @@ namespace Ksd.Presentation
         public double FoundingLevelZ => Record.FoundingLevelZ;
         public int Combinations => Record.Combinations.Count;
         public double MaxCompressionKN => Record.Combinations.Count == 0 ? 0 : Record.Combinations.Max(c => -c.Fz);
+        public double? PermanentKN => string.IsNullOrWhiteSpace(Record.ColumnPermanentSource) ? null : Record.ColumnPermanentKN;
         public string Design => Record.Design == null || !(Record.Design.LMm > 0) ? "" : $"{Record.Design.LMm:0}×{Record.Design.BMm:0}×{Record.Design.ThicknessMm:0} {Record.Design.BarsX}/{Record.Design.BarsY}";
         public StatusBadge Status => _ws.Badge(Record);
         public IReadOnlyList<string> Missing => _ws.MissingInputs(Record);
@@ -315,6 +316,19 @@ namespace Ksd.Presentation
             set { if (value && !_ws.Selection.Contains(Ref)) _ws.Selection.Add(Ref); else if (!value) _ws.Selection.Remove(Ref); Raise(); }
         }
         public void Refresh() { foreach (var p in new[] { nameof(Status), nameof(Missing), nameof(MissingCount), nameof(MissingText), nameof(Design), nameof(IsSelected), nameof(Support), nameof(Combinations), nameof(MaxCompressionKN) }) Raise(p); }
+    }
+
+    /// <summary>G_k panel of the Foundations page: the split of the support force for one combination.</summary>
+    public sealed class PermanentSplitRow
+    {
+        public string Combination { get; internal set; } = "";
+        public string Situation { get; internal set; } = "";
+        public double NCombKN { get; internal set; }
+        public double GammaG { get; internal set; }
+        public double? GkKN { get; internal set; }
+        public double? NVarKN { get; internal set; }
+        public double? NMinKN { get; internal set; }
+        public string Finding { get; internal set; } = "";
     }
 
     public enum FoundationSort { Ref, Type, Status, MaxCompression, Missing }
@@ -364,6 +378,34 @@ namespace Ksd.Presentation
             if (refs.Length == 0) return 0;
             _ws.Edit(d => { foreach (var r in refs) change(d.Get(r)); });
             return refs.Length;
+        }
+
+        /// <summary>Declares G_k for one support. Returns null when stored, otherwise the reason it was refused (nothing is changed then).</summary>
+        public string? DeclarePermanentLoad(string reference, double gkKN, string? source)
+        {
+            if (double.IsNaN(gkKN) || double.IsInfinity(gkKN)) return "G_k must be a number (kN, compression positive).";
+            if (string.IsNullOrWhiteSpace(source)) return "Enter the source of G_k (for example the load take-down, or the model and its permanent load cases).";
+            EditOne(reference, f => { f.ColumnPermanentKN = gkKN; f.ColumnPermanentSource = source!.Trim(); });
+            return null;
+        }
+
+        public void ClearPermanentLoad(string reference) => EditOne(reference, f => { f.ColumnPermanentKN = null; f.ColumnPermanentSource = null; });
+
+        /// <summary>G_k, N_var and N_min per combination, from the engine (AUD-R1-025).</summary>
+        public IReadOnlyList<PermanentSplitRow> PermanentSplits(string reference)
+        {
+            var rec = _ws.Document.Get(reference); var d = rec.Design;
+            var m = d != null && d.LMm > 0 ? ModelFactory.Build(_ws.Document, rec, _ws.Profile, d.LMm, d.BMm, d.ThicknessMm, d.BarsX.ToLayer(), d.BarsY.ToLayer()) : ModelFactory.Template(_ws.Document, rec, _ws.Profile);
+            return m.Combinations.Select((c, i) =>
+            {
+                var la = Ksd.Engineering.Loads.FoundationLoadAccounting.Evaluate(c.Input); var s = Ksd.Engineering.Pipeline.RestrictedDomain.SplitOf(la);
+                return new PermanentSplitRow
+                {
+                    Combination = la.LoadCaseId, Situation = c.Situation.ToString(), NCombKN = la.IsValid ? la.ColumnLoadKN : -rec.Combinations[i].Fz, GammaG = rec.Combinations[i].PermanentFactor,
+                    GkKN = s?.GkKN, NVarKN = s?.NVarKN, NMinKN = s?.NMinKN,
+                    Finding = s != null ? string.Join(". ", s.Findings) : la.IsValid ? "G_k not declared: RC09 gives no PASS" : "Load accounting not valid: " + la.Detail,
+                };
+            }).ToArray();
         }
 
         public void EditOne(string reference, Action<FoundationRecord> change) => _ws.Edit(d => change(d.Get(reference)));

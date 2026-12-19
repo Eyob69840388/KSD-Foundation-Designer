@@ -287,6 +287,10 @@ namespace Ksd.Presentation
                 recs.Add(rec); made.Add(d.Ref);
             }
             var id = snap.Identity;
+            // a declared G_k belongs to the reactions it was entered for: it is neither carried over nor dropped silently
+            foreach (var r in recs)
+                if (ws.Document.Foundations.FirstOrDefault(f => f.Ref == r.Ref)?.ColumnPermanentKN is double gk)
+                    imported.Add($"{r.Ref}: the declared G_k ({gk:0.##} kN) was not carried over to the new reactions. Enter G_k and its source again.");
             ws.Edit(doc =>
             {
                 foreach (var r in recs) { doc.Foundations.RemoveAll(f => f.Ref == r.Ref); doc.Foundations.Add(r); }
