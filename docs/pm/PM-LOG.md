@@ -13,6 +13,25 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-21 17:05 EAT: correction. Cloud sessions can reach the owner's PC; roles still decide who does what
+
+The owner reports that the cloud sessions can reach the Windows PC (folders, programs, ETABS) through the device link. This **replaces the capability table of the 17:00 entry.** The report-delivery and honesty rules of that entry stay.
+
+| Session | May do on the owner's PC | Must not |
+|---|---|---|
+| KSD-FD-TESTER (cloud or local, linked to the PC) | ETABS 22.7 on disposable copies only; native tests; WPF builds; the trial package | Open or change real project models; run while another session uses ETABS |
+| KSD-FD-DEV | Build the WPF app and the trial package; run the WPF/Presentation tests | Start or attach to ETABS (ETABS stays with TESTER alone, so there is never a duplicate run) |
+| KSD-FD-AUDITOR | Read-only checks: run the trial program, compare hashes, inspect evidence | Change folders, settings or the test setup; run ETABS; create evidence it then judges |
+
+### Rules for every session using the PC
+
+- **One session at a time.** Before using the PC, check that no other KSD session is using it (memory is scarce, and only one session can hold screen control). Release computer-use control when done.
+- **Memory:** before building or running ETABS, check free memory. Below 8 GB, ask the owner to close programs in **all** Windows users. Never close the owner's programs yourself.
+- **ETABS:** the owner confirms that no real project is open before any ETABS step. Never answer Yes to a save prompt.
+- **Test results:** state where each test ran (cloud Linux or the owner's PC). Anything not run stays NOT RUN.
+
+---
+
 ## 2026-12-21 17:00 EAT: session environments (the owner moved DEV and AUDITOR to the cloud)
 
 | Session | Runs | Can | Cannot |
