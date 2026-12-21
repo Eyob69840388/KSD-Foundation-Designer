@@ -19,7 +19,7 @@
 | T11 Regression and evidence | DONE | `9590022` | 790 |
 | T12 Trial package | DONE | `3843bc9` | 790, start test of the UI |
 | T13 Report | DONE | this commit | Issue #8 text on the Desktop; not posted |
-| AUD-R1-030 Sizing preference (PO 2026-12-21) | DONE | "AUD-R1-030" | 795 |
+| AUD-R1-030 Sizing preference (PO 2026-12-21) | DONE | `8cca823` | 795 |
 
 ## Changed expected values
 

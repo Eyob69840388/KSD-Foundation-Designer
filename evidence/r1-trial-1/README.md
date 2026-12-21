@@ -59,3 +59,11 @@ The three D1 rows (moment at the slab top) now agree with the auditor's oracle: 
 - SHA-256 values: `release-sha256.txt`.
 - Start test of the WPF program on this PC, with the TEST-ONLY profile enabled (`ui-smoke.txt`): the window and all nine pages open with no error window. The sample snapshot loads. The new SLS type column, the acknowledgement field and the G_k panel are present. The test process was then stopped.
 - **Not tested in the window:** a full design, saving, and the report export (unit tests cover their logic). The extraction tool was built but not run. ETABS was not started or used.
+
+## Sizing preference, 2026-12-21 (AUD-R1-030)
+
+- **Commit tested:** `8cca823`. `src` and `tests` changed after `5e4c687`: `Sizing.cs`, the sizing tests, and five new tests.
+- **Tests:** 795 passed, 0 failed, 0 skipped (Core 540, P0 107, Persistence 31, Presentation 80, Reporting 37). Log: `regression-sizing-preference.txt`.
+- The brute-force comparisons of the search (random domains, all modes and objectives) agree with the new ranking.
+- The Release build was repeated and the trial folder updated; `release-sha256.txt` holds the new values. The start test was repeated with no error.
+- The check methods did not change, so `r1-delta-probe` and the gate 4 tools were not run again.
