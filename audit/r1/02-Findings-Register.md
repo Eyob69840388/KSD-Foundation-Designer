@@ -641,3 +641,28 @@ Follows addendum 14, with six restrictions of 40 cases each: none, square, equal
 | AUD-R1-023 | Observation; no new occurrence | 6e28175 | Fourteen commit messages read |
 | AUD-R1-003 (HIGH), -008, -009 | **OPEN** | — | Native ETABS tests not run |
 | AUD-R1-013, -018, -019, -030 | **OPEN** | — | Owner decisions and release gates |
+
+## Addendum 17: DR-10 (6e28175..1c9cad3)
+
+| ID | Sev. | Kind | Title | R1 blocking |
+|---|---|---|---|---|
+| AUD-R1-031 | MEDIUM | V | The project summary report marks a stored design "current" after its inputs changed | Yes for issued reports; not caused by this delta |
+
+### AUD-R1-031: outdated design shown as "current" (MEDIUM, verified)
+
+- **Evidence (1c9cad3, `probe-dr10u`):** three footings were designed at 250 kPa and saved. The allowable soil pressure was changed to 100 kPa and saved without a new design. The window shows STALE for all three. The exported project summary shows "current" for all three, with the old U (for example 0.994) and no warning.
+- **Cause:** `ReportBuilder.Current` compares only the revision ID. A stale design gets no new revision when it is saved, so its ID still matches. The other text of that column, "SUPERSEDED: inputs or design changed after this revision", shows that input changes were meant to be covered.
+- **Age:** since Batch 10 (0c5f0ba). Not introduced by this delta. The auditor did not find it earlier.
+- **Limit of the effect:** every report is stamped not verified and not for construction, so no false final PASS results today.
+- **Recommended correction:** compare the stored input hash as well (as `ProjectWorkspace.IsStale` does), and show SUPERSEDED with a warning colour and a banner.
+- **Required acceptance test:** change one input, save, export: the summary shows SUPERSEDED for the footings concerned and "current" for the others. After a new design it shows "current" again.
+- **Until then:** design again before exporting.
+
+### Status after DR-10
+
+| ID | Status | Commit | Basis |
+|---|---|---|---|
+| AUD-R1-030 | **CLOSED** | 8cca823, abd4716 | Exhaustive search, switch off 121/121, on 121/121, groups 120/120 |
+| AUD-R1-029 | **CLOSED** (unchanged); the rule now applies to asymmetric cuts only, by PM ruling | d602dbd | Punching 1401/1401; the 17 former FAILs verified one by one |
+| AUD-R1-031 | **OPEN** | — | New |
+| AUD-R1-003 (HIGH), -005 (EQU, UPL), -008, -009, -013, -018, -019 | **OPEN** | — | Unchanged |

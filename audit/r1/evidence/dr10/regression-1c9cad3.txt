@@ -1,0 +1,7 @@
+Regression in the auditor's clone at 1c9cad3, SDK 8.0.428
+Passed!  - Failed:     0, Passed:   568, Skipped:     0, Total:   568, Duration: 2 m 4 s - Ksd.Core.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:   107, Skipped:     0, Total:   107, Duration: 170 ms - Ksd.P0.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    31, Skipped:     0, Total:    31, Duration: 2 s - Ksd.Persistence.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    88, Skipped:     0, Total:    88, Duration: 47 s - Ksd.Presentation.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    38, Skipped:     0, Total:    38, Duration: 23 s - Ksd.Reporting.Tests.dll (net8.0)
+WPF application: 0 warnings, 0 errors

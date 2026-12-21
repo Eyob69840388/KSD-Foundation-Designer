@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- KSD-FD-AUDITOR: DR-10, thinner-footing declaration in file, workspace and report. -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><IsPackable>false</IsPackable></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\..\..\src\Ksd.Reporting.Documents\Ksd.Reporting.Documents.csproj" /></ItemGroup>
+</Project>

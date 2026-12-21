@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- KSD-FD-AUDITOR: DR-10, scope of the edge-column rule (T2b). -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><IsPackable>false</IsPackable></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\probe\Wp1Punching.cs" Link="Wp1Punching.cs" />
+    <ProjectReference Include="..\oracle\Ksd.Audit.Oracle.csproj" />
+    <ProjectReference Include="..\..\..\src\Ksd.Domain\Ksd.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\Ksd.Engineering\Ksd.Engineering.csproj" />
+    <ProjectReference Include="..\..\..\src\Ksd.Abstractions\Ksd.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\src\Ksd.Integration\Ksd.Integration.csproj" />
+    <ProjectReference Include="..\..\..\src\Ksd.Presentation\Ksd.Presentation.csproj" />
+  </ItemGroup>
+</Project>

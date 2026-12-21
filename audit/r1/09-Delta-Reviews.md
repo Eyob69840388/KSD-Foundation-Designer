@@ -536,3 +536,72 @@ Evidence: `evidence/trial/t8-gate5-2a6ca49.md`; `probe-dr09g`.
 4. A footing with "FEM required" is outside the method. Use a thicker one, or FEM.
 
 Questions for the owner: the scope of §6.4.3(4)–(5) for centred columns on small footings, and AUD-R1-030.
+
+## DR-10: `dev/r1-trial-1` 6e28175..1c9cad3 (AUD-R1-030, T2b, T2c)
+
+Basis: `docs/pm/PM-LOG.md` on `pm/log` at 97db06a (entries of 2026-12-21, 15:10 and 15:30). Engine commits: 8cca823 (sizing preference), d602dbd (T2b), abd4716 (T2c). The other three commits change no file in `src` or `tests`. The punching code at 1c9cad3 is the code at d602dbd.
+
+### T2b: §6.4.3(4)–(5) only for asymmetric cuts
+
+- **Method:** own brute force. The footing edges cut by the 2d perimeter are found by walking its outline. The rule applies to a shape only if its edges are cut and at least one of them has an uncut opposite edge.
+- **Result:** 1401/1401 cases agree within 1e-4 (worst 1.3e-5). The 160 moment cases go from 119 PASS / 41 FAIL to 136 / 24. The concentric sets and rows 3.3 and 8.8 are unchanged.
+- **Each of the 17 former FAILs is confirmed.** Every column is centred: 12 are cut on all four sides, 5 on two opposite sides. A closed perimeter governs in all of them, with U from 0.464 to 0.712 (engine and auditor the same).
+
+| Case (M_x, M_y in kNm) | Edges cut | U before | U now |
+|---|---|---|---|
+| S09 (0, 92) | ±x | 1.0329 | 0.6834 |
+| S09 (64, 64) | ±x | 1.0638 | 0.7117 |
+| S09 (28, −92) | ±x | 1.0501 | 0.7060 |
+| S16 (0, 283) | all | 1.0265 | 0.4822 |
+| S16 (283, 0) | all | 1.0358 | 0.4640 |
+| S16 (198, 198) | all | 1.0538 | 0.4968 |
+| S16 (85, −283) | all | 1.0449 | 0.4972 |
+| S33 (167, 167) | ±y | 1.0014 | 0.6986 |
+| S33 (72, −239) | ±y | 1.0072 | 0.6902 |
+| EDGE-OUT (0, 125) | all | 1.3109 | 0.6088 |
+| EDGE-OUT (125, 0) | all | 1.3109 | 0.6088 |
+| EDGE-OUT (87, 87) | all | 1.3413 | 0.6400 |
+| EDGE-OUT (37, −125) | all | 1.3337 | 0.6322 |
+| VMIN (0, 283) | all | 1.2779 | 0.5920 |
+| VMIN (283, 0) | all | 1.2779 | 0.5920 |
+| VMIN (198, 198) | all | 1.3071 | 0.6230 |
+| VMIN (85, −283) | all | 1.2998 | 0.6153 |
+
+- **Status:** 15 show PASS. The two S33 cases show NOT VERIFIED (U ≤ 1, with another item open). The developer's "17 change to PASS" counts U ≤ 1.
+- **Two harder assumptions, 17/17 still below 1:** without relief from the soil moment inside the perimeter, at most 0.719; with the offset between the column and the centroid of an open perimeter added as a moment, at most 0.757.
+- **Asymmetry test of the engine:** 160000 shape questions on 20000 random column positions. It never misses a case that the ruling covers. It also applies the rule to off-centre columns with both opposite edges cut at different distances (safe side).
+- **Asymmetric columns:** RC06 is BLOCKED for an off-centre column, 40/40, so no such case can have a lower U.
+- **Observation (no finding):** the offset moment of open perimeters is not part of the decision. If it were added, 13 of the 640 concentric cases and some narrow footings would exceed 1. This belongs to the wording check of §6.4 (gate step 6 of the PM plan). Basis: EN text only, CES wording NOT CONFIRMED.
+
+### AUD-R1-030: sizing preference (8cca823), with the switch off
+
+- 240 random cases (120 columns, 120 walls; modes and locks included) against an exhaustive search ranked with the auditor's own overhang rule: same optimum 121/121, none in both 119/119.
+- 16 of the 121 optima are outside overhang/h 2.0. In each one the exhaustive search finds nothing feasible inside. All carry the "FEM required" message.
+- The three trial footings now have overhang/h 2.000, 1.917 and 1.909 (2.18 to 2.33 before).
+- The split of the evaluation budget (half for the inside search while it has found nothing) was checked by reading only.
+
+### T2c: switch for thinner footings (abd4716)
+
+- **On:** same optimum as the exhaustive search without the preference, 121/121. 64 optima are outside the limit; none has a final PASS, and no pressure-dependent record lacks the FEM note.
+- **Groups, not exercised before:** 120/120 groups of two agree, 68 of them with different switches. A common footing is outside the limit for a member only with that member's declaration, or when nothing inside is feasible.
+- **Declaration:** refused without a name or a reason (6/6). Only that footing becomes STALE. Turning it off restores the first input hash and the first design.
+- **File:** schema 3 reloads identically. Version 1 and 2 files open with the switch off. A declaration without a reason has no effect.
+- **Report:** printed with engineer and reason in the footing report and the project summary, only for the declared footing.
+- Changed expected value: the schema number in one test. Correct.
+
+### New finding, older than this delta
+
+**AUD-R1-031 (MEDIUM):** the project summary calls a design "current" after its inputs have changed. See the register. It was found with the switch, but it applies to every input and dates from Batch 10 (0c5f0ba).
+
+### Regression and package
+
+- **832 passed, 0 failed, 0 skipped** (Core 568, P0 107, Persistence 31, Presentation 88, Reporting 38). WPF builds with 0 warnings. All 15 file hashes of the trial package match.
+- No AI model name in the six commits or their changes.
+
+### Verdict
+
+**AUD-R1-030, T2b and T2c implement the PM log. The delta adds no new HIGH or MEDIUM defect. AUD-R1-030 is closed.** The trial verdict of DR-09 stays YES WITH CONDITIONS, with one more condition: design again before exporting reports, whenever an input has changed (AUD-R1-031).
+
+Not run: native ETABS tests; the declaration panel in the WPF window (developer's window log read only).
+
+Evidence: `evidence/dr10/`; probes `probe-dr10`, `probe-dr10s`, `probe-dr10u`.
