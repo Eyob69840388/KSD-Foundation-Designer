@@ -108,7 +108,34 @@ A centred column in a small footing, where the 2d perimeter is cut equally on op
 
 Automatic sizing prefers footings with overhang/h ≤ 2.0, with a per-footing switch to allow thinner ones (these then show "FEM required").
 
-Implemented in `8cca823`; evidence in `406032f`; 795 tests. Awaiting audit.
+- **Built:** the preference, in `8cca823` (evidence `406032f`).
+- **Not built:** the per-footing switch. The earlier wording of this entry wrongly said it was done; corrected 15:30.
+
+### 15:30 EAT PM instruction to KSD-FD-DEV: T2c, per-footing switch for thinner footings
+
+Branch `dev/r1-trial-1` from `c3e9cdd`.
+
+1. Add a per-footing declaration on the Foundations page: "Allow thinner footing (outside analytical domain)".
+   - Off by default.
+   - Turning it on requires the engineer's name and a reason, like the other declarations.
+2. **Off:** sizing behaves exactly as at `c3e9cdd`.
+3. **On:** sizing may choose footings with overhang/h > 2.0.
+   - Their pressure-dependent checks show NOT VERIFIED with the note "FEM required", as gate 5 already does.
+   - That status can never become a final PASS while the switch is on.
+4. Store the declaration in the project file (versioned migration if the schema changes). Print it in the report's foundation schedule and in the footing section.
+5. Tests:
+   - off is unchanged (all existing results identical);
+   - on allows a thinner optimum and flags it;
+   - save and reload are identical;
+   - the report shows the declaration.
+6. Update the trial program and the issue #8 report text. Commit and push, then STOP.
+
+### AUDITOR
+
+After T2c, run one delta review of `6e28175..<DEV head>`. It covers:
+- AUD-R1-030 (the sizing preference);
+- T2b (edge-column rule only for asymmetric cuts; DEV reports that all 17 edge-rule FAILs now pass, so verify each one independently);
+- T2c (the switch).
 
 ---
 
