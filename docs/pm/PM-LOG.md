@@ -13,6 +13,66 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-21 15:20 EAT: R1 completion plan (owner delegated scheduling to the PM)
+
+| # | When (target) | Session | Work | Gate to the next step |
+|---|---|---|---|---|
+| 1 | Dec 21–22 | DEV, then AUDITOR | T2b (15:10 entry), then the delta review of AUD-R1-030 and T2b | Auditor: no new HIGH/MEDIUM |
+| 2 | **Dec 22, 10:00 EAT** | **TESTER** (owner present at the PC) | R02 diagnostics, per the TESTER brief below | Evidence pushed; PM decides the extraction policy |
+| 3 | Dec 23 | DEV | CI-4: extraction per the chosen policy. Then G_k from ETABS permanent cases (W12). | Tests ≥ current; auditor delta |
+| 4 | Dec 24–26 | TESTER, then AUDITOR | NA-01 to NA-11 native acceptance on a fresh disposable copy | AUD-R1-003 closed |
+| 5 | Dec 27–28 | Owner | Trial on own ETABS models (stage 2), feedback to the PM | Owner feedback triaged |
+| 6 | When the CES copies arrive | AUDITOR | Confirm the CES 149/158 wording (G7, P01–P05, §6.2.5, §6.4, §6.7, §9.8.2.2) | All clause opinions CONFIRMED or corrected |
+| 7 | ~Jan 2–6 | AUDITOR, then owner | Final R1 acceptance (Batch 11B), then PO approval | R1 released for internal design use |
+
+### Only the owner can do these
+
+1. Paste the one-line prompts that the PM gives.
+2. Be at the PC for steps 2 and 4: close all programs in **both** Windows users first, and confirm no real project is open in ETABS.
+3. Add licensed CES 149 and CES 158 copies to the CES repository (step 6).
+4. Post the pending reports on issue #8 when convenient.
+
+### TESTER brief (step 2): KSD-FD-TESTER, EV-04C-R02 Windows diagnostics
+
+- **Role:** native Windows/ETABS 22.7 testing only. No production code, no test changes, no engineering decisions.
+- **Branch:** `research/ev-04c-r02`, expected head `9e8ecda`; code under test `12f2c68`. Commit evidence only there.
+
+**Read in order:**
+1. AGENTS.md
+2. this log
+3. `docs/dev/HANDOFF-CODEX.md` §2
+4. `docs/dev/EV-04/WINDOWS-DIAGNOSTIC-PROMPT-EV-04C-R02.md` (its "PM amendments" section takes precedence)
+
+**Task:** P1 to P4, then D0a, D0b, D1, D2, D3, D4, D5b and D6. They have never been run. The earlier tester session is archived and must not be reopened.
+
+**Before P1, confirm and record each of these; stop and report if any fails:**
+- the head is `9e8ecda` with no evidence commit (if there is one, it is a duplicate run);
+- there are 0 ETABS.exe processes in **all** Windows user sessions;
+- the owner confirms that no real project is open;
+- `C:\KSD-11A\R02\` does not exist (if it does, the owner renames it to `R02-old-<date>`);
+- the local checkout is clean (if not, list the changes and ask the owner; never push them);
+- free memory is at least 8 GB;
+- the template `C:\KSD-11A\EV04\etabs-disposable\` and the master `C:\KSD-B06\fixture-master\B06-F01.EDB` exist, and their hashes are `AA11735F…DA60` and `67DAA44F…E59D`. Never modify either.
+
+**Hard limits:**
+- disposable copies only; one ETABS instance at a time, and 0 processes between diagnostics;
+- answer No to every save prompt; never press Run; cancel every dialog;
+- never commit `.EDB` or results files, CSI DLLs, secrets or CES text;
+- no code or test edits, no merge, no production activation, no Batch 11B.
+
+**Expected results:**
+- P4 regression: 574 passed, 0 failed, 0 skipped.
+- D6: record the timings (folder size, copy, ETABS open, extraction) and the raw values:
+  - SLS1 −50 / 1500 / −150;
+  - ULS1 −75 / 2100 / −225, which transfers to row 3.3 as Fx 75, Fz −2100, My 270.
+
+**Report:**
+- Keep observations separate from hypotheses, with PASS / FAIL / BLOCKED / NOT RUN per row.
+- Put the sanitized evidence in `evidence/ev-04/r02-diagnostics/`, then commit and push.
+- Put the issue #8 report text in the final message, and in `Issue-8-Report-R02.md` in the owner's Foundation design folder. Then STOP for PM review.
+
+---
+
 ## 2026-12-21 15:10 EAT: scope of the §6.4.3(4)–(5) edge-column rule (PM ruling, the owner's question)
 
 **Ruling: no, the rule is not intended for centred columns in small footings.**
