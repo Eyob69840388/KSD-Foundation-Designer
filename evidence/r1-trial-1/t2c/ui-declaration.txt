@@ -1,0 +1,7 @@
+start: F1: off. Sizing prefers footings with overhang/h <= 2.0.
+dialog: Declaration not stored | 
+after empty entry: F1: off. Sizing prefers footings with overhang/h <= 2.0.
+boxes: 2
+after entry: F1: ALLOWED by Test engineer (2026-12-21)
+after turn off: F1: off. Sizing prefers footings with overhang/h <= 2.0.
+stopped own process

@@ -78,3 +78,12 @@ The three D1 rows (moment at the slab top) now agree with the auditor's oracle: 
 - **`r1-gate4-v2.md`:** run again, identical.
 - **Release build and trial folder:** updated; new values in `release-sha256.txt`. The start test was repeated with no error.
 - `t2/punching-activation.md` and the earlier gate 4 impact file show the state before T2b.
+
+## T2c, 2026-12-21: per-footing switch "Allow thinner footing"
+
+- **Commit tested:** `abd4716`. `src` and `tests` changed after `d602dbd`. Base: `c3e9cdd`.
+- **Tests:** 832 passed, 0 failed, 0 skipped (Core 568, P0 107, Persistence 31, Presentation 88, Reporting 38). Log: `t2c/regression.txt`.
+- **Existing tests:** one changed, for the new project schema number only. No sizing, check or report result changed.
+- **Window test (`t2c/ui-declaration.txt`):** the panel refuses an empty name and reason, stores the declaration, and turns it off again.
+- **Release build and trial folder:** updated; new values in `release-sha256.txt`. The start test was repeated with no error.
+- The check methods did not change, so the delta probe and the gate 4 tools were not run again.
