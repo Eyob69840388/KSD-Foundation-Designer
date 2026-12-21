@@ -13,6 +13,34 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-21 16:00 EAT: T2c and DR-10 accepted; T2d instruction (AUD-R1-031)
+
+**Accepted:**
+- T2b, T2c and AUD-R1-030 at `1c9cad3` (832 tests).
+- DR-10 at `9310a9c`: no new HIGH or MEDIUM from the delta.
+- Trial verdict: YES WITH CONDITIONS.
+
+### PM answers to DEV's T2c questions
+
+1. **Groups:** confirmed. One member's switch does not relax the group. To make a whole group thinner, switch it on for each member.
+2. **Re-import:** confirmed for R1. The switch and G_k are not carried over, and the import list warns.
+   - Backlog R1.1: carry G_k and the switch over automatically when the support name and coordinates are unchanged, and show the carried values for confirmation.
+
+### Instruction to KSD-FD-DEV: T2d, fix AUD-R1-031
+
+Branch `dev/r1-trial-1` from `1c9cad3`.
+
+- Implement the correction and the acceptance test exactly as written in the auditor's register.
+- Every report place that shows design status (project summary, schedule and footing sections) must show STALE when the inputs changed after the stored design, matching the application.
+- Add a regression test for each report format: DOCX, PDF and JSON.
+- Update the trial program and the issue #8 report text. Commit and push, then STOP.
+
+### AUDITOR
+
+Delta-review `1c9cad3..<DEV head>` for AUD-R1-031 and close it if the acceptance test passes.
+
+---
+
 ## 2026-12-21 15:20 EAT: R1 completion plan (owner delegated scheduling to the PM)
 
 | # | When (target) | Session | Work | Gate to the next step |
