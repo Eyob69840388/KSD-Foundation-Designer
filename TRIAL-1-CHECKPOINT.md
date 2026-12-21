@@ -20,7 +20,7 @@
 | T12 Trial package | DONE | `3843bc9` | 790, start test of the UI |
 | T13 Report | DONE | this commit | Issue #8 text on the Desktop; not posted |
 | AUD-R1-030 Sizing preference (PO 2026-12-21) | DONE | `8cca823` | 795 |
-| T2b §6.4.3(4)–(5) for asymmetric cuts only (PM 2026-12-21 15:10) | DONE | "R1-T2b" | 816 |
+| T2b §6.4.3(4)–(5) for asymmetric cuts only (PM 2026-12-21 15:10) | DONE | `d602dbd` | 816 |
 
 ## Changed expected values
 

@@ -67,3 +67,14 @@ The three D1 rows (moment at the slab top) now agree with the auditor's oracle: 
 - The brute-force comparisons of the search (random domains, all modes and objectives) agree with the new ranking.
 - The Release build was repeated and the trial folder updated; `release-sha256.txt` holds the new values. The start test was repeated with no error.
 - The check methods did not change, so `r1-delta-probe` and the gate 4 tools were not run again.
+
+## T2b, 2026-12-21: edge-column punching rule for asymmetric cuts only
+
+- **Commit tested:** `d602dbd`. `src` and `tests` changed after `8cca823`. Base: `406032f`.
+- **Tests:** 816 passed, 0 failed, 0 skipped (Core 561, P0 107, Persistence 31, Presentation 80, Reporting 37). Log: `t2b/regression.txt`.
+- **`t2b/edge-rule-scope.md`:** all 17 edge-rule FAIL results change to PASS. 160 moment cases: 136 PASS, 24 FAIL (before 119 / 41). Concentric cases and rows 3.3 and 8.8 are identical. No U is higher.
+- **`t2b/r1-delta-probe.md`:** identical to the earlier run, except for its date line.
+- **`t2b/r1-gate4-impact.md`:** the supplement now gives the same verdict counts as (c2), 136 PASS and 24 FAIL.
+- **`r1-gate4-v2.md`:** run again, identical.
+- **Release build and trial folder:** updated; new values in `release-sha256.txt`. The start test was repeated with no error.
+- `t2/punching-activation.md` and the earlier gate 4 impact file show the state before T2b.
