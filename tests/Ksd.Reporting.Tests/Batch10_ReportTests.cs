@@ -240,6 +240,23 @@ namespace Ksd.Reporting.Tests
         }
 
         [Fact]
+        public void Thinner_footing_declaration_is_printed_in_the_schedule_and_the_footing_section()      // R1-T2c
+        {
+            (string Footing, string Summary) Text(bool on)
+            {
+                var f = T.F01("F7", 900); if (on) f.ThinnerFooting = new ThinnerFootingDeclaration { Engineer = "engineer A", Reason = "FEM model rev B", DeclaredUtc = new DateTime(2026, 12, 21) };
+                var ws = T.Ws(f, T.F01("F8", 900)); foreach (var r in new[] { "F7", "F8" }) ws.Evaluate(r, 2400, 2400, 450, new BarSpec(16, 150), new BarSpec(16, 150));      // overhang/h = 1.0/0.45 = 2.222
+                using var repo = ProjectRepository.Create(T.TempFile(), ws.Document); repo.Save(ws); var b = new ReportBuilder(repo);
+                string S(ReportDocument d) => string.Join("\n", d.AllBlocks().SelectMany(x => x is KeyValueBlock k ? k.Rows.Select(r => r.Key + " = " + r.Value) : x is TableBlock t ? new[] { t.Title }.Concat(t.Rows.Select(r => string.Join("|", r))) : Array.Empty<string>()));
+                return (S(b.Footing(ws.Document.Get("F7").Design!.RevisionId!)), S(b.ProjectSummary()));
+            }
+            var a = Text(true); const string title = "Allow thinner footing (outside analytical domain)";
+            Assert.Contains(title + " = DECLARED by engineer A (2026-12-21). Reason: FEM model rev B.", a.Footing); Assert.Contains("FEM required", a.Footing);
+            Assert.Contains("Declarations: " + title, a.Summary); Assert.Contains("F7|2.222|engineer A|2026-12-21|FEM model rev B", a.Summary); Assert.DoesNotContain("F8|2.222", a.Summary);
+            var off = Text(false); Assert.DoesNotContain(title, off.Footing); Assert.DoesNotContain(title, off.Summary);
+        }
+
+        [Fact]
         public void Stem_declaration_SLS_type_and_unmapped_combinations_are_printed()      // R1-T10
         {
             string All(bool? stem, bool import)

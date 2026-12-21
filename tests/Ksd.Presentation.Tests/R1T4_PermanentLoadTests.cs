@@ -95,10 +95,10 @@ namespace Ksd.Presentation.Tests
             var v1 = JsonNode.Parse(ProjectJson.Serialize(doc))!; v1["Schema"] = "ksd.project/1";
             foreach (var f in v1["Foundations"]!.AsArray()) { f!.AsObject().Remove("ColumnPermanentKN"); f.AsObject().Remove("ColumnPermanentSource"); }
             var d = ProjectJson.Deserialize(v1.ToJsonString());
-            Assert.Equal("ksd.project/2", d.Schema);
+            Assert.Equal("ksd.project/3", d.Schema);
             Assert.Null(d.Get("F1").ColumnPermanentKN); Assert.Null(d.Get("F1").ColumnPermanentSource);
             Assert.Equal(ProjectJson.Serialize(doc), ProjectJson.Serialize(d));              // nothing else changes
-            v1["Schema"] = "ksd.project/3";
+            v1["Schema"] = "ksd.project/4";
             Assert.Throws<FormatException>(() => ProjectJson.Deserialize(v1.ToJsonString()));
         }
     }

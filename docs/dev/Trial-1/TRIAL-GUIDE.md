@@ -55,11 +55,16 @@ If you start the program with a double click, it works, but the TEST-ONLY profil
     - The table shows G_k, N_var and N_min for each combination. The warning "N_var < 0" means uplift from variable loads, or a G_k that is too large. Check the value.
     - KSD cannot compare G_k with the ETABS model. If you leave it blank, the checks of the joint (RC09, RC10) stay open.
     - After a new import, enter G_k again.
+15. Optional: the panel **Allow thinner footing (outside analytical domain)**. It is off by default, so sizing prefers footings with overhang/h ≤ 2.0.
+    - To turn it on for the selected foundation, enter the engineer's name and a reason. Then click **Allow thinner footing**. Both entries are required.
+    - Sizing may then choose a thinner footing for it. The checks that use the soil pressure stay NOT VERIFIED with the note "FEM required".
+    - The declaration is saved in the project and printed in the reports. A group uses a thinner footing only when every member that needs it has the declaration.
+    - After a new import, declare it again.
 
 **2 Design, 4 Review, 5 Report**
 
-15. Click **Design all**. Open **4 Review** to see each check, its value U and "What to do".
-16. Save the project. Then click **Export calculation reports (DOCX, PDF)…** on the Report page.
+16. Click **Design all**. Open **4 Review** to see each check, its value U and "What to do".
+17. Save the project. Then click **Export calculation reports (DOCX, PDF)…** on the Report page.
 
 ## 4. A snapshot from your own ETABS model (optional)
 
@@ -70,7 +75,7 @@ Do this only with a **disposable copy** of an analysed model. This step was **no
 | Message | Meaning |
 |---|---|
 | NOT VERIFIED | The value was calculated, but something is still open. The text says what |
-| FEM required | The footing is too slender for the simple method (overhang/h > 2.0). Automatic sizing chooses such a footing only when no other one is possible in your limits. Allow a larger thickness |
+| FEM required | The footing is too slender for the simple method (overhang/h > 2.0). Automatic sizing chooses such a footing only when no other one is possible in your limits, or when you allowed a thinner footing (step 15). Allow a larger thickness, or turn step 15 off |
 | BLOCKED | A necessary value or method is missing |
 | FAIL | The calculated value is more than the limit |
 | STALE | You changed an input. Design again |

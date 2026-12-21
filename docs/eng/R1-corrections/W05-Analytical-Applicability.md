@@ -69,3 +69,17 @@ Activation needs all of the following:
 1. PO decisions AC-1 to AC-4.
 2. A gate-5 calibration against an approved reference, plus a holdout set.
 3. Wiring the classifier into the pipeline as a domain gate (BLOCKED or NOT VERIFIED outside the domain), with a regression test on the row 3.3 and row 8.8 fixtures. For the row 8.8 geometry, λ = 2.17 exceeds the candidate λ = 2.0, so that fixture would be flagged.
+
+## Sizing and the limit (AUD-R1-030 and R1-T2c, 2026-12-21)
+
+The sections above describe the state before activation. Gate 5 is active since R1-T8.
+
+- **Preference (AUD-R1-030):** automatic sizing searches footings with overhang/h ≤ 2.0 first. It goes outside only when nothing inside is feasible.
+- **Switch (R1-T2c):** the engineer can allow one footing to be outside the limit. The declaration needs a name and a reason; without both it has no effect.
+  - **Off (default):** the search is the same as at `c3e9cdd`.
+  - **On:** the preference is not applied to that footing. Sizing gives the lightest feasible footing, as before AUD-R1-030.
+  - **Checks:** the switch does not reach the checks. Outside the limit, the pressure-dependent checks stay NOT VERIFIED (FEM required) with the switch on or off. A calculated FAIL stays FAIL.
+  - **Groups:** a common footing in the first search must be inside the limit for every member without the declaration.
+- **Project file:** schema `ksd.project/3`. Version 1 and 2 files open with the switch off, and their designs do not become STALE. Older builds refuse version 3 files, so they cannot drop the declaration.
+- **Import:** a new import of the reactions does not carry the declaration over. The import list says so.
+- **Reports:** the declaration is printed below the foundation schedule and in the geometry section of the footing report, only when it is on.

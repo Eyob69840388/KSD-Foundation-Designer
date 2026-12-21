@@ -129,6 +129,15 @@ namespace Ksd.Presentation.Model
         public DateTime ComputedUtc { get; set; }
     }
 
+    /// <summary>T2c: the engineer allows sizing to leave overhang/h ≤ 2.0 for one footing. It counts only with a name and a reason.</summary>
+    public sealed class ThinnerFootingDeclaration
+    {
+        public string Engineer { get; set; } = "";
+        public string Reason { get; set; } = "";
+        public DateTime DeclaredUtc { get; set; }
+        [JsonIgnore] public bool IsComplete => !string.IsNullOrWhiteSpace(Engineer) && !string.IsNullOrWhiteSpace(Reason);
+    }
+
     /// <summary>One foundation (F01 column footing or F02 wall footing) in the project.</summary>
     public sealed class FoundationRecord
     {
@@ -161,6 +170,10 @@ namespace Ksd.Presentation.Model
         public double? ColumnPermanentKN { get; set; }
         /// <summary>Source of G_k (load take-down, model and load cases). Required: an empty source means G_k is not declared.</summary>
         public string? ColumnPermanentSource { get; set; }
+        /// <summary>"Allow thinner footing (outside analytical domain)"; null = off. Not written when off, so the input hash of such a footing does not change.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public ThinnerFootingDeclaration? ThinnerFooting { get; set; }
+        /// <summary>The declaration is on: it is present, with a name and a reason.</summary>
+        [JsonIgnore] public bool ThinnerFootingAllowed => ThinnerFooting != null && ThinnerFooting.IsComplete;
         public WallLocalizedLoading WallLocalizedLoading { get; set; } = WallLocalizedLoading.NotDeclared;
         public string? WallLocalizedLoadingJustification { get; set; }
         public SeismicActionBasis SeismicActionBasis { get; set; } = SeismicActionBasis.NotDeclared;
@@ -203,8 +216,10 @@ namespace Ksd.Presentation.Model
         /// <summary>
         /// Version 2 (R1-T4, R1-T10) adds G_k with its source, the SLS combination type, the stem weight declaration and the acknowledgement of
         /// unmapped combinations. Version 1 files open with all of them not declared (null, never 0).
+        /// Version 3 (T2c) adds the declaration "Allow thinner footing". Older files open with it off. Older builds refuse version 3 files, so they cannot drop it.
         /// </summary>
-        public const string SchemaId = "ksd.project/2";
+        public const string SchemaId = "ksd.project/3";
+        public const string SchemaV2 = "ksd.project/2";
         public const string SchemaV1 = "ksd.project/1";
         public string Schema { get; set; } = SchemaId;
         public ProjectInfo Info { get; set; } = new ProjectInfo();
@@ -234,6 +249,7 @@ namespace Ksd.Presentation.Model
         {
             var d = JsonSerializer.Deserialize<ProjectDocument>(json, Options) ?? throw new FormatException("Empty project document.");
             if (d.Schema == ProjectDocument.SchemaV1) MigrateFrom1(d);
+            if (d.Schema == ProjectDocument.SchemaV2) MigrateFrom2(d);
             if (d.Schema != ProjectDocument.SchemaId) throw new FormatException($"Unsupported project schema '{d.Schema}'.");
             return d;
         }
@@ -242,6 +258,13 @@ namespace Ksd.Presentation.Model
         private static void MigrateFrom1(ProjectDocument d)
         {
             foreach (var f in d.Foundations) { f.ColumnPermanentKN = null; f.ColumnPermanentSource = null; }
+            d.Schema = ProjectDocument.SchemaV2;
+        }
+
+        /// <summary>2 → 3: the declaration "Allow thinner footing" is off; such a file could not contain a valid one.</summary>
+        private static void MigrateFrom2(ProjectDocument d)
+        {
+            foreach (var f in d.Foundations) f.ThinnerFooting = null;
             d.Schema = ProjectDocument.SchemaId;
         }
 

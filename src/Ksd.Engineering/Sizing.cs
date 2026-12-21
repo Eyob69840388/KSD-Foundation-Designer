@@ -66,6 +66,11 @@ namespace Ksd.Engineering.Optimization
         public double? BalanceKgPerM3 { get; set; }
         /// <summary>Concrete cap (m³), required for MinimumSteel (ALG-C34).</summary>
         public double? ConcreteCapM3 { get; set; }
+        /// <summary>
+        /// T2c (PM instruction of 2026-12-21): the engineer allows this footing to be outside overhang/h ≤ 2.0. The preference for footings inside the limit is then
+        /// not applied to it. The checks do not change: outside the limit they stay NOT VERIFIED (FEM required).
+        /// </summary>
+        public bool AllowOutsideAnalyticalDomain { get; set; }
         /// <summary>Bound on full pipeline evaluations. Expiry is reported as "optimality not established".</summary>
         public int MaxEvaluations { get; set; } = 20000;
 
@@ -195,6 +200,7 @@ namespace Ksd.Engineering.Optimization
     /// best. No monotonicity in L, B or h is assumed; no combination is screened out.
     /// Preference (AUD-R1-030, PO decision of 2026-12-21): triples with overhang/h ≤ 2.0 (<see cref="AnalyticalDomain"/>, for every member) are
     /// searched first. Triples outside, which need a FEM analysis, are searched only when no inside triple is feasible.
+    /// T2c: a member with <see cref="SizingPreferences.AllowOutsideAnalyticalDomain"/> does not restrict the first search.
     /// </summary>
     public static class FootingSizer
     {
@@ -213,7 +219,7 @@ namespace Ksd.Engineering.Optimization
             var errors = pref.Validate().ToList();
             var plans = Plans(template, template.Support(), pref, errors);
             var hs = Thicknesses(template, pref, errors);
-            return Search(new[] { template }, pref, plans, hs, errors, null, ct);
+            return Search(new[] { template }, pref, plans, hs, errors, null, ct, new[] { pref.AllowOutsideAnalyticalDomain });
         }
 
         /// <summary>
@@ -222,7 +228,7 @@ namespace Ksd.Engineering.Optimization
         /// pair ranked below a member's established individual optimum cannot be feasible for that member.
         /// </summary>
         internal static SizingResult Search(IReadOnlyList<FootingModuleModel> members, SizingPreferences pref, List<(double L, double B)> plans,
-            List<double> hs, List<string> errors, (double, double, double)? floorKey, CancellationToken ct = default)
+            List<double> hs, List<string> errors, (double, double, double)? floorKey, CancellationToken ct = default, IReadOnlyList<bool>? allowOutside = null)
         {
             var template = members[0];
             var res = new SizingResult { FootingRef = string.Join("+", members.Select(m => m.FootingRef)) };
@@ -311,7 +317,9 @@ namespace Ksd.Engineering.Optimization
             }
 
             var supports = members.Select(m => m.Support()).ToArray();
-            bool Inside(double L, double B, double h) => supports.All(s => AnalyticalDomain.Classify(L / 1000, B / 1000, h / 1000, s).Verdict == AnalyticalApplicabilityCandidate.Verdict.WithinCandidateDomain);
+            bool Within(ColumnFootprint s, double L, double B, double h) => AnalyticalDomain.Classify(L / 1000, B / 1000, h / 1000, s).Verdict == AnalyticalApplicabilityCandidate.Verdict.WithinCandidateDomain;
+            // T2c: a member whose engineer allows a thinner footing accepts every triple; its individual optimum was found the same way, so the floor stays proven
+            bool Inside(double L, double B, double h) => supports.Select((s, i) => (allowOutside != null && allowOutside[i]) || Within(s, L, B, h)).All(x => x);
             var inside = triples.Where(t => Inside(t.L, t.B, t.h)).ToList(); var outside = triples.Where(t => !Inside(t.L, t.B, t.h)).ToList();
             foreach (var tier in new[] { inside, outside })
             {
@@ -379,6 +387,8 @@ namespace Ksd.Engineering.Optimization
                 msgs.Add((budgetHit ? "No feasible footing with overhang/h ≤ 2.0 was found within the evaluation budget" : "No footing with overhang/h ≤ 2.0 is feasible in the search domain") + ": the result is outside the rigid-footing method (FEM required).");
             else if (best != null && outside.Any(t => Cmp(t.Lb, Quantities.Key(pref, best.ConcreteM3, best.SteelKg)) < 0))
                 msgs.Add("Footings with overhang/h ≤ 2.0 are preferred: lighter footings outside this limit (FEM required) were not considered.");
+            if (best != null && allowOutside != null && members.Where((_, i) => allowOutside[i] && !Within(supports[i], best.LMm, best.BMm, best.ThicknessMm)).Select(m => m.FootingRef).ToArray() is { Length: > 0 } thin)
+                msgs.Add($"Overhang/h > 2.0 is allowed by the engineer for {string.Join(", ", thin)}: the result is outside the rigid-footing method (FEM required) and stays NOT VERIFIED.");
             if (bestVer != null && bestPre != null && Better(pref, bestPre, bestVer))
                 msgs.Add($"A cheaper preliminary candidate {bestPre.Id} exists but is not verified; the verified optimum is reported.");
             res.Best = best;

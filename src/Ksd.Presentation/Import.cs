@@ -304,6 +304,9 @@ namespace Ksd.Presentation
             foreach (var r in recs)
                 if (ws.Document.Foundations.FirstOrDefault(f => f.Ref == r.Ref)?.ColumnPermanentKN is double gk)
                     imported.Add($"{r.Ref}: the declared G_k ({gk:0.##} kN) was not carried over to the new reactions. Enter G_k and its source again.");
+            foreach (var r in recs)
+                if (ws.Document.Foundations.FirstOrDefault(f => f.Ref == r.Ref)?.ThinnerFooting != null)
+                    imported.Add($"{r.Ref}: the declaration \"Allow thinner footing\" was not carried over to the new reactions. Declare it again if it is still needed.");
             ws.Edit(doc =>
             {
                 foreach (var r in recs) { doc.Foundations.RemoveAll(f => f.Ref == r.Ref); doc.Foundations.Add(r); }

@@ -128,6 +128,7 @@ namespace Ksd.Presentation
                 ConcreteCapM3 = z.ConcreteCapM3, MaxEvaluations = z.MaxEvaluations,
                 LockedLMm = rec.LockedLMm, LockedBMm = rec.LockedBMm, LockedThicknessMm = rec.LockedThicknessMm,
                 LockedBarsX = rec.LockedBarsX?.ToLayer(), LockedBarsY = rec.LockedBarsY?.ToLayer(),
+                AllowOutsideAnalyticalDomain = rec.ThinnerFootingAllowed,
             };
         }
 

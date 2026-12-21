@@ -329,7 +329,7 @@ namespace Ksd.App.Wpf
                 .Col("Support (mm)", nameof(FoundationRow.Support)).Col("X (m)", nameof(FoundationRow.X), format: "0.###").Col("Y (m)", nameof(FoundationRow.Y), format: "0.###")
                 .Col("Rot (°)", nameof(FoundationRow.RotationDeg), format: "0.#").Col("Founding Z (m)", nameof(FoundationRow.FoundingLevelZ), format: "0.###")
                 .Col("Combs", nameof(FoundationRow.Combinations)).Col("Max N (kN)", nameof(FoundationRow.MaxCompressionKN), format: "0.0").Col("G_k (kN)", nameof(FoundationRow.PermanentKN), format: "0.0")
-                .Col("Design", nameof(FoundationRow.Design)).Badge("Status", nameof(FoundationRow.Status)).Col("Missing", nameof(FoundationRow.MissingCount))
+                .Col("Thinner", nameof(FoundationRow.ThinnerFooting)).Col("Design", nameof(FoundationRow.Design)).Badge("Status", nameof(FoundationRow.Status)).Col("Missing", nameof(FoundationRow.MissingCount))
                 .Col("Missing inputs", nameof(FoundationRow.MissingText), width: 420);
             grid.MaxHeight = 420;
 
@@ -357,7 +357,25 @@ namespace Ksd.App.Wpf
                     if (why != null) MessageBox.Show(why, "G_k not stored"); else ShowGk(gkRef);
                 }),
                 Ui.Button("Clear G_k", click: () => { if (gkRef != null) { f.ClearPermanentLoad(gkRef); ShowGk(gkRef); } })), splits);
-            grid.SelectionChanged += (_, __) => { if (grid.SelectedItem is FoundationRow r) { combos.ItemsSource = r.Record.Combinations; current.Text = $"{r.Ref}: combinations"; ShowGk(r.Ref); } };
+            // T2c: allow overhang/h > 2.0 for one footing, with name and reason
+            string? thinRef = null; var thinBy = Ui.Input(180); var thinWhy = Ui.Input(420); var thinState = Ui.Text("Select one foundation.", 11, false, Ui.Muted);
+            void ShowThin(string reference)
+            {
+                thinRef = reference; var t = vm.Workspace.Document.Get(reference).ThinnerFooting;
+                thinBy.Text = t?.Engineer ?? ""; thinWhy.Text = t?.Reason ?? "";
+                thinState.Text = t != null && t.IsComplete ? $"{reference}: ALLOWED by {t.Engineer} ({t.DeclaredUtc:yyyy-MM-dd})" : $"{reference}: off. Sizing prefers footings with overhang/h ≤ 2.0.";
+            }
+            var thinPanel = Ui.Stack(thinState,
+                Ui.Text("When on, sizing may choose overhang/h > 2.0. The pressure-dependent checks of such a footing stay NOT VERIFIED (FEM required).", 11, false, Ui.Muted),
+                Ui.Row(Ui.Text("Engineer (required)"), thinBy, Ui.Text("Reason (required)"), thinWhy,
+                    Ui.Button("Allow thinner footing", click: () =>
+                    {
+                        if (thinRef == null) { MessageBox.Show("Select one foundation in the list first."); return; }
+                        string? why = f.AllowThinnerFooting(thinRef, thinBy.Text, thinWhy.Text);
+                        if (why != null) MessageBox.Show(why, "Declaration not stored"); else ShowThin(thinRef);
+                    }),
+                    Ui.Button("Turn off", click: () => { if (thinRef != null) { f.WithdrawThinnerFooting(thinRef); ShowThin(thinRef); } })));
+            grid.SelectionChanged += (_, __) => { if (grid.SelectedItem is FoundationRow r) { combos.ItemsSource = r.Record.Combinations; current.Text = $"{r.Ref}: combinations"; ShowGk(r.Ref); ShowThin(r.Ref); } };
 
             var lockH = Ui.Input(70); var lockL = Ui.Input(70); var lockB = Ui.Input(70); var x = Ui.Input(70); var y = Ui.Input(70); var rot = Ui.Input(60);
             void Bulk(TextBox box, Action<FoundationRecord, double?> set)
@@ -382,7 +400,7 @@ namespace Ksd.App.Wpf
                     Ui.Button("Select all", click: f.SelectAll), Ui.Button("Clear selection", click: f.ClearSelection),
                     Ui.Button("Add F01", click: () => f.AddManual(FoundationType.F01)), Ui.Button("Add F02", click: () => f.AddManual(FoundationType.F02)),
                     Ui.Button("Delete selected", click: () => { if (MessageBox.Show("Delete the selected foundations?", "Foundations", MessageBoxButton.YesNo) == MessageBoxResult.Yes) f.Delete(f.SelectedRefs); })),
-                grid, Ui.Box("Bulk edit (selected foundations; designs become STALE)", bulk), Ui.Box("Permanent part of the support force G_k (used by RC09 and RC10)", gkPanel), current, combos));
+                grid, Ui.Box("Bulk edit (selected foundations; designs become STALE)", bulk), Ui.Box("Permanent part of the support force G_k (used by RC09 and RC10)", gkPanel), Ui.Box("Allow thinner footing (outside analytical domain)", thinPanel), current, combos));
         }
 
         // ---------------------------------------------------------------- D

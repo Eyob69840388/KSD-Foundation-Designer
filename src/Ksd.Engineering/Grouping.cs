@@ -202,7 +202,7 @@ namespace Ksd.Engineering.Optimization
             var floors = ms.Where(m => m.Individual.OptimalityEstablished && m.Individual.Best != null)
                 .Select(m => Quantities.Key(pref, m.Individual.Best!.ConcreteM3, m.Individual.Best!.SteelKg)).ToList();
             (double, double, double)? floor = floors.Count > 0 ? floors.Max() : ((double, double, double)?)null;
-            var res = FootingSizer.Search(ms.Select(m => m.Model).ToArray(), pref, plans, hs, new List<string>(), floor, ct);
+            var res = FootingSizer.Search(ms.Select(m => m.Model).ToArray(), pref, plans, hs, new List<string>(), floor, ct, ms.Select(m => m.Preferences.AllowOutsideAnalyticalDomain).ToArray());
             g.OptimalityEstablished = res.OptimalityEstablished;
             msgs.AddRange(res.Messages);
             if (res.Best == null)

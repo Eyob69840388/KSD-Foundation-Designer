@@ -328,6 +328,9 @@ namespace Ksd.Reporting
                 .Add("Settlement basis", $"{g.SettlementBasis}{(g.DeclaredSettlementMm.HasValue ? $", s = {F(g.DeclaredSettlementMm.Value)} mm" : "")}{(g.AllowableSettlementMm.HasValue ? $", allowable {F(g.AllowableSettlementMm.Value)} mm" : "")}{(g.SettlementProvenance != null ? " (" + g.SettlementProvenance + ")" : "")}"));
         }
 
+        private const string ThinnerTitle = "Allow thinner footing (outside analytical domain)";
+        private const string ThinnerNote = "Sizing may choose overhang/h > 2.0; the pressure-dependent checks are then NOT VERIFIED (FEM required).";
+
         private static void GeometrySection(ReportSection s, RevisionData d)
         {
             var r = d.Record;
@@ -346,6 +349,8 @@ namespace Ksd.Reporting
                 .Add("Bottom bars spanning X", $"{r.BarCountX} T{F(r.BarsX.DiameterMm)} @ {F(r.BarsX.SpacingMm)} mm, length {F(r.BarLengthXMm)} mm")
                 .Add("Bottom bars spanning Y", $"{r.BarCountY} T{F(r.BarsY.DiameterMm)} @ {F(r.BarsY.SpacingMm)} mm, length {F(r.BarLengthYMm)} mm")
                 .Add("Layer order", $"{r.OuterLayer} bars in the outer (lowest) layer").Add("Nominal bottom cover", $"{F(r.CoverMm)} mm"));
+            if (d.Footing?.ThinnerFootingAllowed == true)
+                s.Add(new KeyValueBlock().Add(ThinnerTitle, $"DECLARED by {d.Footing.ThinnerFooting!.Engineer} ({d.Footing.ThinnerFooting.DeclaredUtc:yyyy-MM-dd}). Reason: {d.Footing.ThinnerFooting.Reason}. {ThinnerNote}"));
             s.Add(new FigureBlock("plan", $"Plan of {r.FootingRef}: dimensions, support and the bottom bar arrangement (generated from the stored revision geometry).", Figures.Plan(r)));
             var dx = RcD(d, "X"); var dy = RcD(d, "Y");
             s.Add(new FigureBlock("sections", "Sections: thickness, support, ground level, bottom layers in their order, cover and effective depths (d from the stored RC03 traces).", Figures.Sections(r, dx, dy)));
@@ -609,6 +614,17 @@ namespace Ksd.Reporting
             foreach (var f in pd.Foundations.Where(f => revs.All(r => r.FootingRef != f.Ref)).OrderBy(f => f.Ref, StringComparer.Ordinal))
                 t.Row(Tone.Warning, f.Ref, f.Type.ToString(), "", "", "", "NO STORED REVISION (not designed or not saved)", "", "", "", "");
             s2.Add(t);
+            var thin = pd.Foundations.Where(f => f.ThinnerFootingAllowed).OrderBy(f => f.Ref, StringComparer.Ordinal).ToList();
+            if (thin.Count > 0)
+            {
+                var tt = new TableBlock { Title = "Declarations: " + ThinnerTitle, Note = ThinnerNote }.Columns(("Ref", 0.8), ("overhang/h", 0.9), ("Engineer", 1.4), ("Date", 1), ("Reason", 4));
+                foreach (var f in thin)
+                {
+                    var ratio = revs.FirstOrDefault(r => r.FootingRef == f.Ref)?.Record?.OverhangRatio;
+                    tt.Row(Tone.Caution, f.Ref, ratio.HasValue ? F(ratio.Value) : "", f.ThinnerFooting!.Engineer, f.ThinnerFooting.DeclaredUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), f.ThinnerFooting.Reason);
+                }
+                s2.Add(tt);
+            }
             var s3 = new ReportSection("3", "Foundation layout");
             s3.Add(new FigureBlock("layout", "Foundation layout from the stored revision records (outline, support, reference, group; colour = status).",
                 Figures.Layout(revs.Where(r => r.Record != null).Select(r => r.Record!).ToList(), x => x.FootingRef + (x.GroupId != null ? $"\n[{x.GroupId}]" : "") + $"\n{F(x.LMm)}×{F(x.BMm)}",

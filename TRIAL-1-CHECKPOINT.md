@@ -21,6 +21,7 @@
 | T13 Report | DONE | this commit | Issue #8 text on the Desktop; not posted |
 | AUD-R1-030 Sizing preference (PO 2026-12-21) | DONE | `8cca823` | 795 |
 | T2b §6.4.3(4)–(5) for asymmetric cuts only (PM 2026-12-21 15:10) | DONE | `d602dbd` | 816 |
+| T2c Per-footing switch "Allow thinner footing" (PM 2026-12-21 15:30) | DONE | "R1-T2c" | 832 |
 
 ## Changed expected values
 
@@ -59,6 +60,7 @@
 | `B8.Exhaustive_oracle…`, `B11A` brute-force oracles | rank by quantity | rank by overhang/h ≤ 2.0 first, then by quantity | AUD-R1-030 |
 | `AUD_R1_029_parallel_moment_uses_the_larger_k` (S32) | production U ≥ 0.3473 | U ≥ 0.3473 where the rule is applied; production equals the linear sum | R1-T2b (PM 2026-12-21): S32 has a centred column |
 | `Edge_column_rule_result_is_reproduced_by_hand` | production result | same formula and values, with the rule switched on for the comparison | R1-T2b |
+| `A_version_1_file_opens_with_G_k_not_declared` | schema `ksd.project/2`; version 3 refused | schema `ksd.project/3`; version 4 refused | R1-T2c: new declaration in the project file |
 
 ## Readings to confirm
 

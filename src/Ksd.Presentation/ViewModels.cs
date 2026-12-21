@@ -305,6 +305,7 @@ namespace Ksd.Presentation
         public int Combinations => Record.Combinations.Count;
         public double MaxCompressionKN => Record.Combinations.Count == 0 ? 0 : Record.Combinations.Max(c => -c.Fz);
         public double? PermanentKN => string.IsNullOrWhiteSpace(Record.ColumnPermanentSource) ? null : Record.ColumnPermanentKN;
+        public string ThinnerFooting => Record.ThinnerFootingAllowed ? "allowed" : "";
         public string Design => Record.Design == null || !(Record.Design.LMm > 0) ? "" : $"{Record.Design.LMm:0}×{Record.Design.BMm:0}×{Record.Design.ThicknessMm:0} {Record.Design.BarsX}/{Record.Design.BarsY}";
         public StatusBadge Status => _ws.Badge(Record);
         public IReadOnlyList<string> Missing => _ws.MissingInputs(Record);
@@ -390,6 +391,17 @@ namespace Ksd.Presentation
         }
 
         public void ClearPermanentLoad(string reference) => EditOne(reference, f => { f.ColumnPermanentKN = null; f.ColumnPermanentSource = null; });
+
+        /// <summary>T2c: allows sizing to choose overhang/h > 2.0 for one footing. Returns null when stored, otherwise the reason it was refused (nothing is changed then).</summary>
+        public string? AllowThinnerFooting(string reference, string? engineer, string? reason)
+        {
+            if (string.IsNullOrWhiteSpace(engineer)) return "Enter the name of the engineer who allows the thinner footing.";
+            if (string.IsNullOrWhiteSpace(reason)) return "Enter the reason for the thinner footing (for example the FEM analysis that will verify it).";
+            EditOne(reference, f => f.ThinnerFooting = new ThinnerFootingDeclaration { Engineer = engineer!.Trim(), Reason = reason!.Trim(), DeclaredUtc = DateTime.UtcNow });
+            return null;
+        }
+
+        public void WithdrawThinnerFooting(string reference) => EditOne(reference, f => f.ThinnerFooting = null);
 
         /// <summary>G_k, N_var and N_min per combination, from the engine (AUD-R1-025).</summary>
         public IReadOnlyList<PermanentSplitRow> PermanentSplits(string reference)
