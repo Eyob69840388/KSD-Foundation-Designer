@@ -220,7 +220,7 @@ namespace Ksd.Engineering.Pipeline
             bool topRequired = det.TopBarsRequired ?? strength.Any(i => Detailing.HasHogging(loads[i], col));
             Run(records, Detailing.CoverCheckId, LayoutCase, () => Detailing.Cover(input.Layout, det, LayoutCase, p).Details);
             Run(records, Detailing.LimitsCheckId, LayoutCase, () => Detailing.ReinforcementLimits(input.Layout, g0.L, g0.B, fck, p, LayoutCase, topRequired).Details);
-            Run(records, Detailing.SpacingCheckId, LayoutCase, () => Detailing.Spacing(input.Layout, g0.L, g0.B, det, LayoutCase, p).Details);
+            Run(records, Detailing.SpacingCheckId, LayoutCase, () => Detailing.Spacing(input.Layout, g0.L, g0.B, det, LayoutCase, p, input.Type == FoundationType.F01 ? col : null).Details);   // R1-T3a: column zone for F01
             Run(records, Detailing.AnchorageCheckId, LayoutCase, () => Detailing.Anchorage(input.Layout, col, g0.L, g0.B, fck, det, p, LayoutCase, topRequired, input.Type).Details);
 
             string slsCase = sls.Length > 0 ? loads[sls[0]].LoadCaseId : "(none)";

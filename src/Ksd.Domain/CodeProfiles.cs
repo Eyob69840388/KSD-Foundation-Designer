@@ -442,8 +442,8 @@ namespace Ksd.Domain.CodeProfiles
             new CheckDefinition("RC12-ANCHORAGE", "CES 149 §8.4, §8.7, §9.8.2.2 (FD-05 RC12; ALG-C26; B6)", new[] { "P02", "P03", "P04", "P05", "P33", "P34" }, B12,
                 Meta("bar layers, f_ctk,0.05 (tabulated or engineer override with provenance), starter data, lap data", "bottom bars (both sides), required top bars, starters, laps",
                     "§9.8.2.2 F_s = R z_e/z_i at x = h/2; full-yield screen retained; l_bd, l_b,min, l_0", "l_req ≤ l_avail", "E06 682.0 mm; C04 852.5 mm; B7 §9.8.2.2 hand calculation")),
-            new CheckDefinition("RC12-SPACING", "CES 149 §8.2, §9.3.1.1(3), §9.8.2.1 (FD-05 RC12; ALG-C30; B9)", new[] { "P23", "P24", "P25", "P26", "P27" }, B12,
-                Meta("bar diameter, aggregate size, actual arrangement", "every layer", "s_clear ≥ max(k1φ, d_g + k2, 20); s ≤ s_max; φ ≥ φ_min", "all limits met", "C04 130 vs 25 mm")),
+            new CheckDefinition("RC12-SPACING", "CES 149 §8.2, §9.3.1.1(3), §9.8.2.1 (FD-05 RC12; ALG-C30; B9; AUD-R1-018)", new[] { "P23", "P24", "P25", "P26", "P27", "P43", "P44" }, B12,
+                Meta("bar diameter, aggregate size, actual arrangement", "every layer", "s_clear ≥ max(k1φ, d_g + k2, 20); s ≤ s_max; F01 bottom bars crossing the column zone: s ≤ min(P43·h, P44); φ ≥ φ_min", "all limits met", "C04 130 vs 25 mm")),
             new CheckDefinition("RC13-REINF-LIMITS", "CES 149 §9.2.1.1, §9.3.1.1, §9.8.2.1 (FD-05 RC13; B4/B5)", new[] { "P05", "P19", "P39", "P40" }, B12,
                 Meta("actual A_s, d, section width per layer", "each direction and layer; §9.2/9.3/9.8 applicability to be verified",
                     "A_s,min = max(P39 f_ctm/f_yk, P40) b d; A_s,max = P19 A_c", "A_s,min ≤ A_s ≤ A_s,max", "C04 798.3 mm²/m")),
@@ -551,7 +551,7 @@ namespace Ksd.Domain.CodeProfiles
         private const string Ces149 = "CES 149:2015 (EN 1992-1-1:2004 adaptation)";
         private const string Obs = "Observed in uncontrolled CES copy supplied by PO (SHA-256 recorded in issue #3); controlled verification C02-01 BLOCKED.";
 
-        public static CodeProfile Seed(string version = "0.2.1-draft") => new CodeProfile(ProfileId, version, "Ethiopia (first-generation Ethiopian Eurocode framework)", new[]
+        public static CodeProfile Seed(string version = "0.2.2-draft") => new CodeProfile(ProfileId, version, "Ethiopia (first-generation Ethiopian Eurocode framework)", new[]
         {
             new ParameterRecord("P01", "alpha_cc", 0.85, "-", Ces149, "§3.1.6(1) Note", SourceType.PublicObserved, Obs),
             new ParameterRecord("P02", "alpha_ct", 0.85, "-", Ces149, "§3.1.6(2) Note", SourceType.PublicObserved, Obs),
@@ -604,6 +604,11 @@ namespace Ksd.Domain.CodeProfiles
             new ParameterRecord("P41", "nu coefficient (nu = P41·(1 − f_ck/P42))", null, "-", Ces149, "§6.2.2(6) Note (Eq. 6.6N)", SourceType.PendingVerification, PV, candidateValues: new[] { 0.6 },
                 applicability: "Strength reduction factor ν for RC07 (v_Rd,max = P10·ν·f_cd, DR-01) and the RC09 limit 0.5·ν·f_cd (Batch 07 PM finding)."),
             new ParameterRecord("P42", "nu f_ck divisor", null, "MPa", Ces149, "§6.2.2(6) Note (Eq. 6.6N)", SourceType.PendingVerification, PV, candidateValues: new[] { 250.0 }),
+            // R1-T3a (AUD-R1-018, PM conservative default, PO to confirm): bottom bars crossing the column zone (column face + d each side)
+            new ParameterRecord("P43", "s_max factor x h (main bars, concentrated load)", null, "-", Ces149, "§9.3.1.1(3)", SourceType.PendingVerification, PV, candidateValues: new[] { 2.0 },
+                applicability: "RC12-SPACING: F01 bottom bars crossing the column zone (column face + d on each side); AUD-R1-018."),
+            new ParameterRecord("P44", "s_max cap (main bars, concentrated load)", null, "mm", Ces149, "§9.3.1.1(3)", SourceType.PendingVerification, PV, candidateValues: new[] { 250.0 },
+                applicability: "RC12-SPACING: F01 bottom bars crossing the column zone (column face + d on each side); AUD-R1-018."),
         }, SeedTables());
 
         /// <summary>

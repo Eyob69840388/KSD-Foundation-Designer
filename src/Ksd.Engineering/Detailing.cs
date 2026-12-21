@@ -315,11 +315,17 @@ namespace Ksd.Engineering.Concrete
         /// <summary>
         /// B9: clear spacing s − φ ≥ max(P26·φ, d_g + P27, 20 mm); s ≤ s_max = min(P23·h, P24); φ ≥ φ_min = P25; vertical fit of the mats.
         /// The bar catalogue and spacing range (FD-05 §8) are preferences only and are traced, never a FAIL or open item.
+        /// R1-T3a (AUD-R1-018, PM conservative default, PO to confirm): with an F01 <paramref name="column"/>, one more record per bottom layer,
+        /// "column zone": the bars crossing the column zone (column face + d on each side) need s ≤ s_max,col = min(P43·h, P44), CES 149
+        /// §9.3.1.1(3) (concentrated load). A layer is uniform, so the bars crossing the zone have the layer spacing s. The records above are
+        /// computed exactly as before; top bars and F02 (no column) get no zone record.
         /// </summary>
-        public static CalculationSet Spacing(ReinforcementLayout lay, Length L, Length B, DetailingInput input, string lc, CodeProfile? profile = null)
+        public static CalculationSet Spacing(ReinforcementLayout lay, Length L, Length B, DetailingInput input, string lc, CodeProfile? profile = null, ColumnFootprint? column = null)
         {
             var list = new List<CalculationRecord>();
             if (profile == null) return new CalculationSet(new[] { Blocked(SpacingCheckId, lc, Na, "Code profile required (B9).") });
+            if (column != null && !Params.TryGet(profile, new[] { "P43", "P44" }, out _, out var zoneBlocked))
+                return new CalculationSet(new[] { Blocked(SpacingCheckId, lc, Na, zoneBlocked!) });
             if (!Params.TryGet(profile, new[] { "P23", "P24", "P25", "P26", "P27" }, out var p, out var blocked))
                 return new CalculationSet(new[] { Blocked(SpacingCheckId, lc, Na, blocked!) });
             double h = lay.Thickness.Millimetre, vClear = VerticalClearMm(lay);
@@ -367,7 +373,40 @@ namespace Ksd.Engineering.Concrete
                 if (gov.U > 1 + 1e-12) list.Add(new CalculationRecord(CheckResult.Evaluate(SpacingCheckId, gov.D, gov.R), lc, loc, t));
                 else list.Add(Rec(SpacingCheckId, lc, loc, t, gov.D, gov.R, missing));
             }
+            if (column != null) list.AddRange(ColumnZoneSpacing(lay, L, B, column, lc, profile));
             return new CalculationSet(list);
+        }
+
+        /// <summary>R1-T3a (AUD-R1-018): s ≤ min(P43·h, P44) for the bottom bars crossing the column zone, one record per bottom layer.</summary>
+        private static IEnumerable<CalculationRecord> ColumnZoneSpacing(ReinforcementLayout lay, Length L, Length B, ColumnFootprint column, string lc, CodeProfile profile)
+        {
+            double h = lay.Thickness.Millimetre, k = profile.ValueOf("P43")!.Value, cap = profile.ValueOf("P44")!.Value, smaxCol = Math.Min(k * h, cap);
+            foreach (var dir in new[] { LayerDirection.X, LayerDirection.Y })
+            {
+                var face = lay.Bottom; var layer = dir == LayerDirection.X ? face.BarsX : face.BarsY;
+                string loc = $"bottom bars spanning {dir}, column zone (CES 149 §9.3.1.1(3): s ≤ min({k:0.##}h, {cap:0.#} mm) under concentrated load)";
+                var arr = Arrange(face, dir, L, B);
+                if (arr == null) { yield return Blocked(SpacingCheckId, lc, loc, "Fewer than two bars fit inside the side covers."); continue; }
+                double s = layer.SpacingMm, d = face.EffectiveDepthMm(dir, h);
+                // bars spanning X lie across B (y): zone Cy + 2d about Y0; bars spanning Y lie across L (x): zone Cx + 2d about X0
+                double half = (dir == LayerDirection.X ? column.Cy.Millimetre : column.Cx.Millimetre) / 2 + d;
+                double c0 = dir == LayerDirection.X ? column.Y0.Millimetre : column.X0.Millimetre;
+                double w = arr.WidthMm, lo = Math.Max(-w / 2, c0 - half), hi = Math.Min(w / 2, c0 + half);
+                int inZone = Enumerable.Range(0, arr.Count).Select(i => -w / 2 + arr.EdgeDistanceMm + i * s).Count(x => x >= lo - 1e-9 && x <= hi + 1e-9);
+                var t = new List<TraceEntry>
+                {
+                    new TraceEntry("phi", layer.DiameterMm, "mm", "bar diameter", "input"),
+                    new TraceEntry("s", s, "mm", "centre spacing (uniform layer: also the spacing of the bars crossing the column zone)", "input"),
+                    new TraceEntry("d", d, "mm", $"effective depth of the bottom bars spanning {dir}", "E06 §3"),
+                    new TraceEntry("w_col,zone", Math.Max(0, hi - lo), "mm", "column zone across the bars: column face + d on each side, inside the footing", "AUD-R1-018; R1-T3a"),
+                    new TraceEntry("n_col,zone", inZone, "-", "bars crossing the column zone", "AUD-R1-018; R1-T3a"),
+                    P(profile, "P43", "k_smax,col", "-", "s_max factor × h, concentrated load"),
+                    P(profile, "P44", "s_max,col,cap", "mm", "s_max cap, concentrated load"),
+                    new TraceEntry("s_max,col", smaxCol, "mm", "min(k_smax,col·h, s_max,col,cap)", "CES 149 §9.3.1.1(3) (EN 1992-1-1 §9.3.1.1(3)): areas with concentrated loads; AUD-R1-018 (PM conservative default, PO to confirm)"),
+                    new TraceEntry("U", s / smaxCol, "-", "s/s_max,col", "CES 149 §9.3.1.1(3)"),
+                };
+                yield return new CalculationRecord(CheckResult.Evaluate(SpacingCheckId, s, smaxCol), lc, loc, t);
+            }
         }
 
         // ---------------------------------------------------------------- RC12 anchorage (B6, B7)
