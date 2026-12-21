@@ -132,10 +132,54 @@ namespace Ksd.Presentation
     public sealed class ImportOutcome
     {
         public IReadOnlyList<string> Imported { get; internal set; } = Array.Empty<string>();
+        /// <summary>R1-T3b: footings with declarations carried over ("carried; confirm"); each line is also in <see cref="Imported"/>.</summary>
+        public IReadOnlyList<string> Carried { get; internal set; } = Array.Empty<string>();
         public IReadOnlyList<string> Excluded { get; internal set; } = Array.Empty<string>();
         public IReadOnlyList<string> Blocked { get; internal set; } = Array.Empty<string>();
         public IReadOnlyList<string> Footings { get; internal set; } = Array.Empty<string>();
         public bool ShowRsaNotice { get; internal set; }
+    }
+
+    /// <summary>
+    /// R1-T3b (backlog R1.1, PM log 2026-12-21 16:00): the rule for carrying engineer declarations over to the reactions of a new import.
+    /// </summary>
+    public static class CarryOver
+    {
+        public const string Label = "carried; confirm";
+        /// <summary>Largest change of a support coordinate (m) for which the support counts as unchanged.</summary>
+        public const double ToleranceM = 0.001;
+
+        /// <summary>The confirmed declarations of a footing, or its still-unconfirmed carried ones; null when there is nothing to carry.</summary>
+        public static CarriedDeclarations? Declarations(FoundationRecord old)
+        {
+            bool gk = old.ColumnPermanentKN.HasValue && !string.IsNullOrWhiteSpace(old.ColumnPermanentSource);
+            var c = new CarriedDeclarations
+            {
+                ColumnPermanentKN = gk ? old.ColumnPermanentKN : old.Carried?.HasPermanentLoad == true ? old.Carried.ColumnPermanentKN : null,
+                ColumnPermanentSource = gk ? old.ColumnPermanentSource : old.Carried?.HasPermanentLoad == true ? old.Carried.ColumnPermanentSource : null,
+                ThinnerFooting = old.ThinnerFootingAllowed ? Copy(old.ThinnerFooting!) : old.Carried?.HasThinnerFooting == true ? Copy(old.Carried.ThinnerFooting!) : null,
+            };
+            return c.IsEmpty ? null : c;
+        }
+
+        private static ThinnerFootingDeclaration Copy(ThinnerFootingDeclaration t) => new ThinnerFootingDeclaration { Engineer = t.Engineer, Reason = t.Reason, DeclaredUtc = t.DeclaredUtc };
+
+        /// <summary>
+        /// Null when the new footing has the same single support name and its coordinates (plan X, Y and the founding level Z) are within
+        /// 1 mm; otherwise the reason nothing is carried. Wall footings (F02) are never carried: KSD does not store their supports' positions.
+        /// The founding level is the support level less the declared distance to the founding plane, so a changed distance also stops it.
+        /// </summary>
+        public static string? Mismatch(FoundationRecord old, FoundationRecord now)
+        {
+            if (old.Type != FoundationType.F01 || now.Type != FoundationType.F01)
+                return "wall footing (F02): the positions of its supports are not stored, so an unchanged support cannot be confirmed";
+            if (old.SupportNames.Count != 1 || now.SupportNames.Count != 1 || !string.Equals(old.SupportNames[0], now.SupportNames[0], StringComparison.Ordinal))
+                return $"the support name changed ({string.Join(", ", old.SupportNames)} → {string.Join(", ", now.SupportNames)})";
+            double dx = now.X - old.X, dy = now.Y - old.Y, dz = now.FoundingLevelZ - old.FoundingLevelZ;
+            if (Math.Abs(dx) > ToleranceM + 1e-9 || Math.Abs(dy) > ToleranceM + 1e-9 || Math.Abs(dz) > ToleranceM + 1e-9)
+                return string.Format(CultureInfo.InvariantCulture, "support {0} moved by ΔX {1:0.#} mm, ΔY {2:0.#} mm, ΔZ {3:0.#} mm (more than 1 mm)", now.SupportNames[0], dx * 1000, dy * 1000, dz * 1000);
+            return null;
+        }
     }
 
     /// <summary>
@@ -300,13 +344,30 @@ namespace Ksd.Presentation
                 recs.Add(rec); made.Add(d.Ref);
             }
             var id = snap.Identity;
-            // a declared G_k belongs to the reactions it was entered for: it is neither carried over nor dropped silently
+            // R1-T3b (backlog R1.1): G_k and "Allow thinner footing" are carried over only to a column footing whose support name and
+            // coordinates (within 1 mm) are unchanged, as "carried; confirm" (not used until the engineer confirms). Otherwise they are
+            // not carried, and the import list says why. Nothing is dropped silently.
+            var carried = new List<string>();
             foreach (var r in recs)
-                if (ws.Document.Foundations.FirstOrDefault(f => f.Ref == r.Ref)?.ColumnPermanentKN is double gk)
-                    imported.Add($"{r.Ref}: the declared G_k ({gk:0.##} kN) was not carried over to the new reactions. Enter G_k and its source again.");
-            foreach (var r in recs)
-                if (ws.Document.Foundations.FirstOrDefault(f => f.Ref == r.Ref)?.ThinnerFooting != null)
-                    imported.Add($"{r.Ref}: the declaration \"Allow thinner footing\" was not carried over to the new reactions. Declare it again if it is still needed.");
+            {
+                var old = ws.Document.Foundations.FirstOrDefault(f => f.Ref == r.Ref);
+                var prior = old == null ? null : CarryOver.Declarations(old);
+                if (prior == null) continue;
+                string? why = CarryOver.Mismatch(old!, r);
+                if (why == null)
+                {
+                    prior.SnapshotSha256 = SnapshotSha256; prior.CarriedUtc = DateTime.UtcNow; r.Carried = prior;
+                    string line = $"{r.Ref}: {CarryOver.Label}: {prior.Describe()}. Not used until the engineer confirms it on the Foundations page.";
+                    imported.Add(line); carried.Add(line);
+                }
+                else
+                {
+                    if (prior.HasPermanentLoad)
+                        imported.Add($"{r.Ref}: the declared G_k ({prior.ColumnPermanentKN!.Value.ToString("0.##", CultureInfo.InvariantCulture)} kN) was not carried over: {why}. Enter G_k and its source again.");
+                    if (prior.HasThinnerFooting)
+                        imported.Add($"{r.Ref}: the declaration \"Allow thinner footing\" was not carried over: {why}. Declare it again if it is still needed.");
+                }
+            }
             ws.Edit(doc =>
             {
                 foreach (var r in recs) { doc.Foundations.RemoveAll(f => f.Ref == r.Ref); doc.Foundations.Add(r); }
@@ -318,7 +379,7 @@ namespace Ksd.Presentation
                     CapturedUtc = snap.CapturedUtc, ImportedUtc = DateTime.UtcNow, Findings = blocked.Concat(excluded).ToList(),
                 });
             });
-            return new ImportOutcome { Imported = imported, Excluded = excluded, Blocked = blocked, Footings = made, ShowRsaNotice = HasNonConcurrent || blocked.Any(b => b.IndexOf("concurrent", StringComparison.OrdinalIgnoreCase) >= 0) };
+            return new ImportOutcome { Imported = imported, Carried = carried, Excluded = excluded, Blocked = blocked, Footings = made, ShowRsaNotice = HasNonConcurrent || blocked.Any(b => b.IndexOf("concurrent", StringComparison.OrdinalIgnoreCase) >= 0) };
         }
     }
 }

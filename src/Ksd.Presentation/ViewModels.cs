@@ -306,6 +306,8 @@ namespace Ksd.Presentation
         public double MaxCompressionKN => Record.Combinations.Count == 0 ? 0 : Record.Combinations.Max(c => -c.Fz);
         public double? PermanentKN => string.IsNullOrWhiteSpace(Record.ColumnPermanentSource) ? null : Record.ColumnPermanentKN;
         public string ThinnerFooting => Record.ThinnerFootingAllowed ? "allowed" : "";
+        /// <summary>R1-T3b: declarations carried over by a re-import and awaiting confirmation.</summary>
+        public string Carried => Record.Carried == null || Record.Carried.IsEmpty ? "" : $"{CarryOver.Label}: {Record.Carried.Describe()}";
         public string Design => Record.Design == null || !(Record.Design.LMm > 0) ? "" : $"{Record.Design.LMm:0}×{Record.Design.BMm:0}×{Record.Design.ThicknessMm:0} {Record.Design.BarsX}/{Record.Design.BarsY}";
         public StatusBadge Status => _ws.Badge(Record);
         public IReadOnlyList<string> Missing => _ws.MissingInputs(Record);
@@ -386,22 +388,58 @@ namespace Ksd.Presentation
         {
             if (double.IsNaN(gkKN) || double.IsInfinity(gkKN)) return "G_k must be a number (kN, compression positive).";
             if (string.IsNullOrWhiteSpace(source)) return "Enter the source of G_k (for example the load take-down, or the model and its permanent load cases).";
-            EditOne(reference, f => { f.ColumnPermanentKN = gkKN; f.ColumnPermanentSource = source!.Trim(); });
+            EditOne(reference, f => { f.ColumnPermanentKN = gkKN; f.ColumnPermanentSource = source!.Trim(); DropCarried(f, gk: true); });
             return null;
         }
 
-        public void ClearPermanentLoad(string reference) => EditOne(reference, f => { f.ColumnPermanentKN = null; f.ColumnPermanentSource = null; });
+        public void ClearPermanentLoad(string reference) => EditOne(reference, f => { f.ColumnPermanentKN = null; f.ColumnPermanentSource = null; DropCarried(f, gk: true); });
 
         /// <summary>T2c: allows sizing to choose overhang/h > 2.0 for one footing. Returns null when stored, otherwise the reason it was refused (nothing is changed then).</summary>
         public string? AllowThinnerFooting(string reference, string? engineer, string? reason)
         {
             if (string.IsNullOrWhiteSpace(engineer)) return "Enter the name of the engineer who allows the thinner footing.";
             if (string.IsNullOrWhiteSpace(reason)) return "Enter the reason for the thinner footing (for example the FEM analysis that will verify it).";
-            EditOne(reference, f => f.ThinnerFooting = new ThinnerFootingDeclaration { Engineer = engineer!.Trim(), Reason = reason!.Trim(), DeclaredUtc = DateTime.UtcNow });
+            EditOne(reference, f => { f.ThinnerFooting = new ThinnerFootingDeclaration { Engineer = engineer!.Trim(), Reason = reason!.Trim(), DeclaredUtc = DateTime.UtcNow }; DropCarried(f, thinner: true); });
             return null;
         }
 
-        public void WithdrawThinnerFooting(string reference) => EditOne(reference, f => f.ThinnerFooting = null);
+        public void WithdrawThinnerFooting(string reference) => EditOne(reference, f => { f.ThinnerFooting = null; DropCarried(f, thinner: true); });
+
+        /// <summary>
+        /// R1-T3b: the engineer confirms the declarations carried over by a re-import ("carried; confirm"). They then become the footing's
+        /// declarations and are used. Returns null when stored, otherwise the reason it was refused (nothing is changed then).
+        /// </summary>
+        public string? ConfirmCarried(string reference, string? engineer)
+        {
+            var c = _ws.Document.Get(reference).Carried;
+            if (c == null || c.IsEmpty) return $"{reference} has no carried declarations to confirm.";
+            if (string.IsNullOrWhiteSpace(engineer)) return "Enter the name of the engineer who confirms the carried declarations.";
+            string by = engineer!.Trim(), on = DateTime.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            EditOne(reference, f =>
+            {
+                var k = f.Carried!;
+                if (k.HasPermanentLoad) { f.ColumnPermanentKN = k.ColumnPermanentKN; f.ColumnPermanentSource = $"{k.ColumnPermanentSource} (carried over by the import of {k.CarriedUtc:yyyy-MM-dd}; confirmed by {by} on {on})"; }
+                if (k.HasThinnerFooting)
+                    f.ThinnerFooting = new ThinnerFootingDeclaration
+                    {
+                        Engineer = by, DeclaredUtc = DateTime.UtcNow,
+                        Reason = $"{k.ThinnerFooting!.Reason} (declared by {k.ThinnerFooting.Engineer} on {k.ThinnerFooting.DeclaredUtc:yyyy-MM-dd}; carried over by the import of {k.CarriedUtc:yyyy-MM-dd}; confirmed by {by} on {on})",
+                    };
+                f.Carried = null;
+            });
+            return null;
+        }
+
+        /// <summary>R1-T3b: the engineer rejects the carried declarations; the footing keeps none of them.</summary>
+        public void DiscardCarried(string reference) => EditOne(reference, f => f.Carried = null);
+
+        private static void DropCarried(FoundationRecord f, bool gk = false, bool thinner = false)
+        {
+            if (f.Carried == null) return;
+            if (gk) { f.Carried.ColumnPermanentKN = null; f.Carried.ColumnPermanentSource = null; }
+            if (thinner) f.Carried.ThinnerFooting = null;
+            if (f.Carried.IsEmpty) f.Carried = null;
+        }
 
         /// <summary>G_k, N_var and N_min per combination, from the engine (AUD-R1-025).</summary>
         public IReadOnlyList<PermanentSplitRow> PermanentSplits(string reference)

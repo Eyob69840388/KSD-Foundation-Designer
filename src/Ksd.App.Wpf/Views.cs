@@ -329,7 +329,7 @@ namespace Ksd.App.Wpf
                 .Col("Support (mm)", nameof(FoundationRow.Support)).Col("X (m)", nameof(FoundationRow.X), format: "0.###").Col("Y (m)", nameof(FoundationRow.Y), format: "0.###")
                 .Col("Rot (°)", nameof(FoundationRow.RotationDeg), format: "0.#").Col("Founding Z (m)", nameof(FoundationRow.FoundingLevelZ), format: "0.###")
                 .Col("Combs", nameof(FoundationRow.Combinations)).Col("Max N (kN)", nameof(FoundationRow.MaxCompressionKN), format: "0.0").Col("G_k (kN)", nameof(FoundationRow.PermanentKN), format: "0.0")
-                .Col("Thinner", nameof(FoundationRow.ThinnerFooting)).Col("Design", nameof(FoundationRow.Design)).Badge("Status", nameof(FoundationRow.Status)).Col("Missing", nameof(FoundationRow.MissingCount))
+                .Col("Thinner", nameof(FoundationRow.ThinnerFooting)).Col("Carried", nameof(FoundationRow.Carried), width: 220).Col("Design", nameof(FoundationRow.Design)).Badge("Status", nameof(FoundationRow.Status)).Col("Missing", nameof(FoundationRow.MissingCount))
                 .Col("Missing inputs", nameof(FoundationRow.MissingText), width: 420);
             grid.MaxHeight = 420;
 
@@ -375,7 +375,23 @@ namespace Ksd.App.Wpf
                         if (why != null) MessageBox.Show(why, "Declaration not stored"); else ShowThin(thinRef);
                     }),
                     Ui.Button("Turn off", click: () => { if (thinRef != null) { f.WithdrawThinnerFooting(thinRef); ShowThin(thinRef); } })));
-            grid.SelectionChanged += (_, __) => { if (grid.SelectedItem is FoundationRow r) { combos.ItemsSource = r.Record.Combinations; current.Text = $"{r.Ref}: combinations"; ShowGk(r.Ref); ShowThin(r.Ref); } };
+            // R1-T3b: declarations carried over by a re-import ("carried; confirm"); not used until confirmed
+            string? carRef = null; var carBy = Ui.Input(180); var carState = Ui.Text("Select one foundation.", 11, false, Ui.Muted);
+            void ShowCarried(string reference)
+            {
+                carRef = reference; var c = vm.Workspace.Document.Get(reference).Carried;
+                carState.Text = c == null || c.IsEmpty ? $"{reference}: nothing carried over." : $"{reference}: {Ksd.Presentation.CarryOver.Label}: {c.Describe()}. Not used until confirmed.";
+            }
+            var carPanel = Ui.Stack(carState,
+                Ui.Row(Ui.Text("Engineer (required)"), carBy,
+                    Ui.Button("Confirm carried", click: () =>
+                    {
+                        if (carRef == null) { MessageBox.Show("Select one foundation in the list first."); return; }
+                        string? why = f.ConfirmCarried(carRef, carBy.Text);
+                        if (why != null) MessageBox.Show(why, "Not confirmed"); else { ShowCarried(carRef); ShowGk(carRef); ShowThin(carRef); }
+                    }),
+                    Ui.Button("Discard carried", click: () => { if (carRef != null) { f.DiscardCarried(carRef); ShowCarried(carRef); } })));
+            grid.SelectionChanged += (_, __) => { if (grid.SelectedItem is FoundationRow r) { combos.ItemsSource = r.Record.Combinations; current.Text = $"{r.Ref}: combinations"; ShowGk(r.Ref); ShowThin(r.Ref); ShowCarried(r.Ref); } };
 
             var lockH = Ui.Input(70); var lockL = Ui.Input(70); var lockB = Ui.Input(70); var x = Ui.Input(70); var y = Ui.Input(70); var rot = Ui.Input(60);
             void Bulk(TextBox box, Action<FoundationRecord, double?> set)
@@ -400,7 +416,7 @@ namespace Ksd.App.Wpf
                     Ui.Button("Select all", click: f.SelectAll), Ui.Button("Clear selection", click: f.ClearSelection),
                     Ui.Button("Add F01", click: () => f.AddManual(FoundationType.F01)), Ui.Button("Add F02", click: () => f.AddManual(FoundationType.F02)),
                     Ui.Button("Delete selected", click: () => { if (MessageBox.Show("Delete the selected foundations?", "Foundations", MessageBoxButton.YesNo) == MessageBoxResult.Yes) f.Delete(f.SelectedRefs); })),
-                grid, Ui.Box("Bulk edit (selected foundations; designs become STALE)", bulk), Ui.Box("Permanent part of the support force G_k (used by RC09 and RC10)", gkPanel), Ui.Box("Allow thinner footing (outside analytical domain)", thinPanel), current, combos));
+                grid, Ui.Box("Bulk edit (selected foundations; designs become STALE)", bulk), Ui.Box("Permanent part of the support force G_k (used by RC09 and RC10)", gkPanel), Ui.Box("Allow thinner footing (outside analytical domain)", thinPanel), Ui.Box("Carried over by the last import (carried; confirm)", carPanel), current, combos));
         }
 
         // ---------------------------------------------------------------- D

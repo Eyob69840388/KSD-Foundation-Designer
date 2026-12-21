@@ -138,6 +138,31 @@ namespace Ksd.Presentation.Model
         [JsonIgnore] public bool IsComplete => !string.IsNullOrWhiteSpace(Engineer) && !string.IsNullOrWhiteSpace(Reason);
     }
 
+    /// <summary>
+    /// R1-T3b (backlog R1.1): declarations carried over by a new ETABS import to a column footing whose support name and coordinates
+    /// (within 1 mm) are unchanged. They are shown as "carried; confirm" and are not used by any calculation until the engineer confirms
+    /// them; until then they are an open item. Not written when absent, so the input hash of other footings does not change.
+    /// </summary>
+    public sealed class CarriedDeclarations
+    {
+        public double? ColumnPermanentKN { get; set; }
+        public string? ColumnPermanentSource { get; set; }
+        public ThinnerFootingDeclaration? ThinnerFooting { get; set; }
+        /// <summary>SHA-256 of the snapshot of the import that carried them.</summary>
+        public string SnapshotSha256 { get; set; } = "";
+        public DateTime CarriedUtc { get; set; }
+        [JsonIgnore] public bool HasPermanentLoad => ColumnPermanentKN.HasValue && !string.IsNullOrWhiteSpace(ColumnPermanentSource);
+        [JsonIgnore] public bool HasThinnerFooting => ThinnerFooting != null && ThinnerFooting.IsComplete;
+        [JsonIgnore] public bool IsEmpty => !HasPermanentLoad && !HasThinnerFooting;
+
+        /// <summary>What is carried, for the import list and the foundation list.</summary>
+        public string Describe() => string.Join("; ", new[]
+        {
+            HasPermanentLoad ? $"G_k = {ColumnPermanentKN!.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} kN (source: {ColumnPermanentSource})" : null,
+            HasThinnerFooting ? $"\"Allow thinner footing\" (declared by {ThinnerFooting!.Engineer}: {ThinnerFooting.Reason})" : null,
+        }.Where(x => x != null));
+    }
+
     /// <summary>One foundation (F01 column footing or F02 wall footing) in the project.</summary>
     public sealed class FoundationRecord
     {
@@ -174,6 +199,8 @@ namespace Ksd.Presentation.Model
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public ThinnerFootingDeclaration? ThinnerFooting { get; set; }
         /// <summary>The declaration is on: it is present, with a name and a reason.</summary>
         [JsonIgnore] public bool ThinnerFootingAllowed => ThinnerFooting != null && ThinnerFooting.IsComplete;
+        /// <summary>R1-T3b: declarations carried over by a re-import and not yet confirmed (never used until confirmed); null = none.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CarriedDeclarations? Carried { get; set; }
         public WallLocalizedLoading WallLocalizedLoading { get; set; } = WallLocalizedLoading.NotDeclared;
         public string? WallLocalizedLoadingJustification { get; set; }
         public SeismicActionBasis SeismicActionBasis { get; set; } = SeismicActionBasis.NotDeclared;

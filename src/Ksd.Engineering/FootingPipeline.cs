@@ -56,6 +56,11 @@ namespace Ksd.Engineering.Pipeline
         /// </summary>
         public bool ImportComplete { get; set; } = true;
         public IReadOnlyList<string> ImportFindings { get; set; } = Array.Empty<string>();
+        /// <summary>
+        /// R1-T3b: a G_k carried over by a re-import awaits the engineer's confirmation. It is not used (the G_k inputs of the combinations
+        /// stay as declared); the checks that read G_k (RC09, RC10) get this open item, so they cannot reach a final PASS until it is confirmed.
+        /// </summary>
+        public string? CarriedPermanentLoadItem { get; set; }
     }
 
     public sealed class FootingDesignResult
@@ -90,6 +95,9 @@ namespace Ksd.Engineering.Pipeline
         public const string LayoutCase = "(layout)";
         public const string StemWeightItem = "stem weight declaration: do the support reactions include the concrete between the slab top and ground level? (CI-10)";
         /// <summary>Checks whose vertical force depends on the stem weight. RC09 ignores it on purpose (conservative).</summary>
+        /// <summary>R1-T3b: checks that read G_k (N_min): RC09 interface shear and RC10 local bearing.</summary>
+        internal static readonly HashSet<string> CarriedPermanentLoadChecks = new HashSet<string>(new[] { RestrictedDomain.InterfaceShearCheckId, Detailing.LocalBearingCheckId }, StringComparer.Ordinal);
+
         internal static readonly HashSet<string> StemWeightChecks = new HashSet<string>(AnalyticalDomain.PressureChecks, StringComparer.Ordinal)
         {
             GeotechnicalChecks.Sliding, GeotechnicalChecks.Overturning, GeotechnicalChecks.Uplift, ConcentricPunching.FaceCheckId, Detailing.LocalBearingCheckId,
@@ -254,6 +262,7 @@ namespace Ksd.Engineering.Pipeline
             sets = sets.Select(s => new CalculationSet(s.Details.Select(r =>
             {
                 r = AnalyticalDomain.Apply(domain, r, p);
+                if (input.CarriedPermanentLoadItem != null && CarriedPermanentLoadChecks.Contains(r.Result.CheckId)) r = OpenItem.Add(r, input.CarriedPermanentLoadItem, p);
                 return stemOpen && StemWeightChecks.Contains(r.Result.CheckId) ? OpenItem.Add(r, StemWeightItem, p) : r;
             }))).ToList();
 

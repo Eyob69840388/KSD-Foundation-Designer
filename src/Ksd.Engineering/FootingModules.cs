@@ -35,6 +35,8 @@ namespace Ksd.Engineering.Pipeline
         public IReadOnlyList<FootingCombination> Combinations { get; set; } = Array.Empty<FootingCombination>();
         public bool ImportComplete { get; set; } = true;
         public IReadOnlyList<string> ImportFindings { get; set; } = Array.Empty<string>();
+        /// <summary>R1-T3b: open-item text when a G_k carried over by a re-import awaits the engineer's confirmation (it is not used); null otherwise.</summary>
+        public string? CarriedPermanentLoadItem { get; set; }
 
         public abstract FoundationType Type { get; }
         /// <summary>Support footprint (column or wall) in footing axes.</summary>
@@ -82,6 +84,7 @@ namespace Ksd.Engineering.Pipeline
                 Geotechnical = Geotechnical, Detailing = Detailing, Interface = Interface, SeismicActionBasis = SeismicActionBasis,
                 SeismicActionProvenance = SeismicActionProvenance,
                 WallLocalizedLoading = WallLocalizedLoading, WallLocalizedLoadingJustification = WallLocalizedLoadingJustification, ImportComplete = ImportComplete, ImportFindings = ImportFindings,
+                CarriedPermanentLoadItem = CarriedPermanentLoadItem,
             };
         }
 

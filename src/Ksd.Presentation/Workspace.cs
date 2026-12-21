@@ -96,8 +96,14 @@ namespace Ksd.Presentation
             m.WallLocalizedLoading = rec.WallLocalizedLoading; m.WallLocalizedLoadingJustification = rec.WallLocalizedLoadingJustification;
             m.Combinations = rec.Combinations.Select(c => new FootingCombination(Load(c), c.Situation, c.SlsType)).ToArray();
             m.ImportComplete = rec.ImportComplete; m.ImportFindings = rec.ImportFindings.ToArray();
+            // R1-T3b: a carried G_k is never used before confirmation; the checks that read G_k get an open item
+            if (rec.Carried?.HasPermanentLoad == true) m.CarriedPermanentLoadItem = CarriedPermanentLoadItem(rec.Carried);
             return m;
         }
+
+        /// <summary>R1-T3b: open item of a G_k carried over by a re-import and not yet confirmed.</summary>
+        public static string CarriedPermanentLoadItem(CarriedDeclarations c) =>
+            $"G_k {CarryOver.Label}: {c.ColumnPermanentKN!.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} kN was carried over from the previous import and is not used until the engineer confirms it (R1.1)";
 
         /// <summary>Sizing template: any valid starting geometry (the sizer replaces it); bars from the locks or T16@150.</summary>
         public static FootingModuleModel Template(ProjectDocument doc, FoundationRecord rec, CodeProfile profile) =>
@@ -250,6 +256,10 @@ namespace Ksd.Presentation
             if (!rec.Combinations.Any(c => c.Situation == DesignSituation.ULS)) list.Add("No ULS combination.");
             if (rec.Combinations.Any(c => string.IsNullOrWhiteSpace(c.ConfirmedBy))) list.Add("Combination classification not confirmed by the engineer.");
             if (!rec.ImportComplete) list.Add("Import incomplete: blocked or unmapped combinations.");
+            if (rec.Carried?.HasPermanentLoad == true)
+                list.Add($"G_k {CarryOver.Label}: {rec.Carried.ColumnPermanentKN!.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} kN carried over by the new import; not used until confirmed (R1.1).");
+            if (rec.Carried?.HasThinnerFooting == true)
+                list.Add($"\"Allow thinner footing\" {CarryOver.Label}: carried over by the new import; sizing keeps overhang/h ≤ 2.0 until it is confirmed (R1.1).");
             if (rec.Combinations.Any(c => c.Situation == DesignSituation.Seismic) && (rec.SeismicActionBasis == SeismicActionBasis.NotDeclared || string.IsNullOrWhiteSpace(rec.SeismicActionProvenance)))
                 list.Add("Seismic action basis not declared (PD-4).");
             if (rec.Type == FoundationType.F02 && rec.WallLocalizedLoading == WallLocalizedLoading.NotDeclared) list.Add("F02 localized-loading declaration missing (B11).");
