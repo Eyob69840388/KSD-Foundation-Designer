@@ -666,3 +666,14 @@ Follows addendum 14, with six restrictions of 40 cases each: none, square, equal
 | AUD-R1-029 | **CLOSED** (unchanged); the rule now applies to asymmetric cuts only, by PM ruling | d602dbd | Punching 1401/1401; the 17 former FAILs verified one by one |
 | AUD-R1-031 | **OPEN** | — | New |
 | AUD-R1-003 (HIGH), -005 (EQU, UPL), -008, -009, -013, -018, -019 | **OPEN** | — | Unchanged |
+
+## Addendum 18: DR-11 (1c9cad3..ce7ecbb)
+
+No new finding.
+
+### Status after DR-11
+
+| ID | Status | Commit | Basis |
+|---|---|---|---|
+| AUD-R1-031 | **CLOSED** | feeee8f | Acceptance test passed: own probe, 11 situations saved, reopened and exported to DOCX, PDF and JSON; profile change; older revision unchanged. Mutation fails the probe. 840/0/0 |
+| AUD-R1-003 (HIGH), -005, -008, -009, -013, -018, -019 | **OPEN** | — | Unchanged |

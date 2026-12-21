@@ -605,3 +605,45 @@ Basis: `docs/pm/PM-LOG.md` on `pm/log` at 97db06a (entries of 2026-12-21, 15:10 
 Not run: native ETABS tests; the declaration panel in the WPF window (developer's window log read only).
 
 Evidence: `evidence/dr10/`; probes `probe-dr10`, `probe-dr10s`, `probe-dr10u`.
+
+## DR-11: `dev/r1-trial-1` 1c9cad3..ce7ecbb (T2d, AUD-R1-031)
+
+Basis: `docs/pm/PM-LOG.md` on `pm/log` at ebbd3b1 (entry of 2026-12-21 16:00). Code commit: feeee8f. ce7ecbb changes documents and evidence only.
+
+### What changed
+
+- `ReportBuilder.Show` gives each stored design its report status with the same rule as the application (`ProjectWorkspace.IsStale`): the stored input hash against the hash of the saved inputs. The hash function is now one static method shared by the application and the reports.
+- Project summary, quantity schedule, footing report (latest revision only) and group report show STALE, a warning banner naming the footings, and the PRELIMINARY watermark. A stored calculated failure stays visible in the label.
+- An older revision of a footing is a historical record and is not changed.
+- A grouping result now stores its members, input hash and profile hash. Older records fall back to member staleness and the material limit.
+- The export button passes the application's profile hash. The preview warns before an export of a stale design.
+
+### Auditor's acceptance test (own oracle)
+
+- **Method:** `evidence/dr11/AuditorStaleProbe.cs`, run in a local copy of the test project. Four footings. In each situation the expected stale set is written by hand and cross-checked against the application. Every situation is saved, closed, reopened in a new workspace and exported. The files are read with readers independent of the developer's test: DOCX table cells, PDF by `pdftotext -layout`, JSON parsed rows.
+- **Result:** 11/11 situations pass in all three formats: load change, pressure 250→100, pressure back (only the load change stays stale), redesign, move/rotate/note only (not stale), sizing preference, detailing cover, column size, footing removed (its report says it is no longer in the project). Another profile hash makes every row stale. The older revision report is unchanged after a redesign.
+- **The test finds the defect:** with the stale detection switched off, all 7 stale situations and the profile case fail (15 to 42 checks each). The 4 non-stale situations still pass.
+- This is the register's acceptance test: change one input, save, export; SUPERSEDED for the footings concerned and "current" for the others; "current" again after a new design.
+
+### Regression and commits
+
+- **840 passed, 0 failed, 0 skipped** (Core 568, P0 107, Persistence 31, Presentation 88, Reporting 46). The developer's 8 new tests read the exported files back. No existing expected value changed.
+- Two commits, author KSD-FD-DEV. No AI model name in the commits or their changes.
+- **Not run:** the WPF window and its export button (Linux clone); native ETABS tests.
+
+### Observation (no finding)
+
+- The content hash of the latest footing report now changes when the inputs change, because its status changes. The class comment says so. A report of an older revision still regenerates identically.
+
+### Verdict
+
+**T2d implements the PM log. AUD-R1-031 is CLOSED. The delta adds no new finding.** The trial verdict stays YES WITH CONDITIONS. The condition "design again before exporting" is no longer needed: the reports now mark stale designs themselves.
+
+Evidence: `evidence/dr11/`.
+
+### Status after DR-11
+
+| ID | Status | Commit | Basis |
+|---|---|---|---|
+| AUD-R1-031 | **CLOSED** | feeee8f | Own probe 11/11 situations × DOCX/PDF/JSON, reopen included; mutation detected |
+| AUD-R1-003 (HIGH), -005 (EQU, UPL), -008, -009, -013, -018, -019 | **OPEN** | — | Unchanged |
