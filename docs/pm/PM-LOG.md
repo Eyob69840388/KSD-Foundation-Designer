@@ -13,6 +13,18 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-21 17:10 EAT: R02 ETABS session brought forward to NOW (owner's request)
+
+- **KSD-FD-TESTER:** runs the "TESTER brief (step 2)" of the 15:20 entry now, instead of 2026-12-22 10:00.
+- **KSD-FD-DEV:** may continue T3a and T3b in the cloud only. **T3c (any use of the owner's PC) waits** until KSD-FD-TESTER has pushed its R02 evidence and released the PC. Check for its evidence commit on `research/ev-04c-r02` before touching the PC.
+- **KSD-FD-AUDITOR:** no PC use until TESTER has finished. Then review the R02 evidence against your frozen criteria (`0ff8f22`) as DR-13.
+- **Owner, before TESTER starts:**
+  - close all four ETABS processes (save "two-bands-initial" first if it is real work);
+  - close other programs in both Windows users;
+  - confirm to TESTER that no real project is open.
+
+---
+
 ## 2026-12-21 17:05 EAT: correction. Cloud sessions can reach the owner's PC; roles still decide who does what
 
 The owner reports that the cloud sessions can reach the Windows PC (folders, programs, ETABS) through the device link. This **replaces the capability table of the 17:00 entry.** The report-delivery and honesty rules of that entry stay.
