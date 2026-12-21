@@ -1,0 +1,51 @@
+AuditorT3aSpacingProbeAfter at 6fe307a: 19 frozen cases x 2 bottom layers
+h;phi;s;record;engine_smax_col;engine_U;engine_status;ref_smax;ref_U;ref_verdict;agreement
+100;10;200;bottom bars spanning X;200;1.000;Pass;200;1.000;PASS;AGREE
+100;10;200;bottom bars spanning Y;200;1.000;Pass;200;1.000;PASS;AGREE
+100;10;210;bottom bars spanning X;200;1.050;Fail;200;1.050;FAIL;AGREE
+100;10;210;bottom bars spanning Y;200;1.050;Fail;200;1.050;FAIL;AGREE
+120;10;240;bottom bars spanning X;240;1.000;Pass;240;1.000;PASS;AGREE
+120;10;240;bottom bars spanning Y;240;1.000;Pass;240;1.000;PASS;AGREE
+120;10;245;bottom bars spanning X;240;1.021;Fail;240;1.021;FAIL;AGREE
+120;10;245;bottom bars spanning Y;240;1.021;Fail;240;1.021;FAIL;AGREE
+125;10;250;bottom bars spanning X;250;1.000;Pass;250;1.000;PASS;AGREE
+125;10;250;bottom bars spanning Y;250;1.000;Pass;250;1.000;PASS;AGREE
+125;10;255;bottom bars spanning X;250;1.020;Fail;250;1.020;FAIL;AGREE
+125;10;255;bottom bars spanning Y;250;1.020;Fail;250;1.020;FAIL;AGREE
+130;10;250;bottom bars spanning X;250;1.000;Pass;250;1.000;PASS;AGREE
+130;10;250;bottom bars spanning Y;250;1.000;Pass;250;1.000;PASS;AGREE
+130;10;260;bottom bars spanning X;250;1.040;Fail;250;1.040;FAIL;AGREE
+130;10;260;bottom bars spanning Y;250;1.040;Fail;250;1.040;FAIL;AGREE
+300;16;250;bottom bars spanning X;250;1.000;Pass;250;1.000;PASS;AGREE
+300;16;250;bottom bars spanning Y;250;1.000;Pass;250;1.000;PASS;AGREE
+300;16;251;bottom bars spanning X;250;1.004;Fail;250;1.004;FAIL;AGREE
+300;16;251;bottom bars spanning Y;250;1.004;Fail;250;1.004;FAIL;AGREE
+300;16;300;bottom bars spanning X;250;1.200;Fail;250;1.200;FAIL;AGREE
+300;16;300;bottom bars spanning Y;250;1.200;Fail;250;1.200;FAIL;AGREE
+300;16;400;bottom bars spanning X;250;1.600;Fail;250;1.600;FAIL;AGREE
+300;16;400;bottom bars spanning Y;250;1.600;Fail;250;1.600;FAIL;AGREE
+300;16;401;bottom bars spanning X;250;1.604;Fail;250;1.604;FAIL;AGREE
+300;16;401;bottom bars spanning Y;250;1.604;Fail;250;1.604;FAIL;AGREE
+500;16;200;bottom bars spanning X;250;0.800;Pass;250;0.800;PASS;AGREE
+500;16;200;bottom bars spanning Y;250;0.800;Pass;250;0.800;PASS;AGREE
+500;16;250;bottom bars spanning X;250;1.000;Pass;250;1.000;PASS;AGREE
+500;16;250;bottom bars spanning Y;250;1.000;Pass;250;1.000;PASS;AGREE
+500;16;260;bottom bars spanning X;250;1.040;Fail;250;1.040;FAIL;AGREE
+500;16;260;bottom bars spanning Y;250;1.040;Fail;250;1.040;FAIL;AGREE
+500;16;350;bottom bars spanning X;250;1.400;Fail;250;1.400;FAIL;AGREE
+500;16;350;bottom bars spanning Y;250;1.400;Fail;250;1.400;FAIL;AGREE
+1500;20;250;bottom bars spanning X;250;1.000;Pass;250;1.000;PASS;AGREE
+1500;20;250;bottom bars spanning Y;250;1.000;Pass;250;1.000;PASS;AGREE
+1500;20;275;bottom bars spanning X;250;1.100;Fail;250;1.100;FAIL;AGREE
+1500;20;275;bottom bars spanning Y;250;1.100;Fail;250;1.100;FAIL;AGREE
+disagreements: 0
+Passed: 1
+
+Mutation: zone records removed (Detailing.Spacing), DEV's R1T3a tests:
+Failed Ksd.Core.Tests.R1T3a_ColumnZoneSpacingTests.Bottom_bars_above_the_zone_limit_fail(h: 600, s: 400, smaxCol: 250) [7 ms]
+Failed Ksd.Core.Tests.R1T3a_ColumnZoneSpacingTests.Bottom_bars_above_the_zone_limit_fail(h: 100, s: 220, smaxCol: 200) [< 1 ms]
+Failed Ksd.Core.Tests.R1T3a_ColumnZoneSpacingTests.Bottom_bars_above_the_zone_limit_fail(h: 600, s: 300, smaxCol: 250) [< 1 ms]
+Failed Ksd.Core.Tests.R1T3a_ColumnZoneSpacingTests.Top_bars_and_F02_keep_the_general_limit [1 ms]
+Failed Ksd.Core.Tests.R1T3a_ColumnZoneSpacingTests.Pipeline_declared_layout_above_the_limit_fails_RC12_and_at_the_limit_is_unchanged [7 ms]
+Failed Ksd.Core.Tests.R1T3a_ColumnZoneSpacingTests.Zone_geometry_counts_the_bars_under_the_column_and_its_d [1 ms]
+Failed!  - Failed:     6, Passed:     8, Skipped:     0, Total:    14, Duration: 19 s - Ksd.Core.Tests.dll (net8.0)

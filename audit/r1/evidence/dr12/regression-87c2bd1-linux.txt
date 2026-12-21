@@ -1,0 +1,18 @@
+Auditor's cloud (Linux) clone, SDK 8.0.134, stub API build.
+At 6fe307a (T3a only):
+Passed!  - Failed:     0, Passed:   582, Skipped:     0, Total:   582, Duration: 6 m 51 s - Ksd.Core.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:   107, Skipped:     0, Total:   107, Duration: 346 ms - Ksd.P0.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    31, Skipped:     0, Total:    31, Duration: 900 ms - Ksd.Persistence.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    88, Skipped:     0, Total:    88, Duration: 2 m 11 s - Ksd.Presentation.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    46, Skipped:     0, Total:    46, Duration: 1 m 13 s - Ksd.Reporting.Tests.dll (net8.0)
+= 854 passed, 0 failed, 0 skipped
+
+At 87c2bd1 (T3a + T3b; src/tests as d11b376):
+Passed!  - Failed:     0, Passed:   582, Skipped:     0, Total:   582, Duration: 6 m 31 s - Ksd.Core.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:   107, Skipped:     0, Total:   107, Duration: 385 ms - Ksd.P0.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    31, Skipped:     0, Total:    31, Duration: 812 ms - Ksd.Persistence.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:   100, Skipped:     0, Total:   100, Duration: 2 m 8 s - Ksd.Presentation.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    46, Skipped:     0, Total:    46, Duration: 1 m 8 s - Ksd.Reporting.Tests.dll (net8.0)
+= 866 passed, 0 failed, 0 skipped
+
+WPF window: not built, not started. Owner's PC: NOT RUN (PM log 2026-12-21 17:10: no auditor PC use until TESTER has finished).

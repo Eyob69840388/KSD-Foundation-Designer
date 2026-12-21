@@ -647,3 +647,61 @@ Evidence: `evidence/dr11/`.
 |---|---|---|---|
 | AUD-R1-031 | **CLOSED** | feeee8f | Own probe 11/11 situations × DOCX/PDF/JSON, reopen included; mutation detected |
 | AUD-R1-003 (HIGH), -005 (EQU, UPL), -008, -009, -013, -018, -019 | **OPEN** | — | Unchanged |
+
+## DR-12: `dev/r1-trial-1` ce7ecbb..87c2bd1 (T3a, T3b; T3c not delivered)
+
+Basis: `pm/log` at d9b2139 (entries of 2026-12-21 16:00, 17:00, 17:05, 17:10); the auditor's frozen references `12-DR12-Frozen-References.md` (`0ff8f22`, committed before DEV's push). Code commits: 6fe307a (T3a), d11b376 (T3b). 87c2bd1 adds DEV's report text only.
+
+### Where each test ran
+
+| Run | Where | Result |
+|---|---|---|
+| Five test projects at 6fe307a | Cloud Linux (auditor) | 854 / 0 / 0 (Core 582, P0 107, Persistence 31, Presentation 88, Reporting 46) |
+| Five test projects at 87c2bd1 | Cloud Linux (auditor) | **866 / 0 / 0** (Core 582, P0 107, Persistence 31, Presentation 100, Reporting 46); equals DEV's count |
+| WPF window, Release build, trial package (hashes, start) | Owner's PC | **NOT RUN.** T3c is not delivered, and the PM log of 17:10 bars auditor PC use until KSD-FD-TESTER has finished |
+| Native ETABS | — | NOT RUN (not in scope) |
+
+### Changed expected values
+
+One: `Seed_tables_exist_versioned…` seed version 0.2.1-draft → 0.2.2-draft, because P43/P44 were added. Correct. No tolerance changed and no test weakened.
+
+### T3a (6fe307a): AUD-R1-018
+
+- **Rule implemented:** one extra RC12-SPACING record per F01 bottom layer, "column zone" (column face + d each side), s ≤ min(P43·h, P44). P43 = 2.0 and P44 = 250 mm are PendingVerification candidates, so the seed profile BLOCKS as before. Top bars and F02 keep min(3h, 400), documented as a PO question.
+- **Frozen oracle:** 19/19 cases × 2 layers = 38/38 records agree with the frozen reference in s_max,col, U (within 1e-9) and verdict. The 11 cases that passed at ce7ecbb and fail under the reference now fail. The general records keep min(3h, 400) in every case.
+- **Prediction 1 (sizing unchanged) holds:** sizing goes through the same pipeline, generated spacings are ≤ 250 mm, no sizing expected value changed, and DEV's test checks three sized footings.
+- **Mutation:** with the zone records removed, 6 of DEV's 14 T3a tests fail.
+- **Frozen criterion 4** asked for a FAIL test at s = 251 or 260 mm with h ≥ 300. DEV's tests FAIL at 300 and 400 mm (h = 600) and at 220 mm (h = 100, 2h governs). The tight boundary (250 PASS, 251 FAIL) is verified by the auditor's oracle. See the addendum to `12-DR12-Frozen-References.md`.
+- **Side effect, correct and documented by DEV:** the seed version changes the profile hash, so every design saved before this build opens as STALE and must be designed again. The trial guide must say so (T3c).
+
+### T3b (d11b376): re-import carry-over
+
+- **Rule implemented:** carried only to an F01 with the same reference and single support name, plan X, Y and founding level each within 1 mm. Carried values sit in a separate `Carried` field shown as "carried; confirm" and are **not used until the engineer confirms**. RC09 and RC10 get an open item until then. F02 never carries.
+- **Frozen cases:** B1, B2, B2b, B3, B4a (1 mm carries), B4b (10 mm does not), B5, B6, B7b and B9 as the reference. The B9 message now names no undeclared G_k (O-2 resolved).
+- **B7a (wall unchanged):** not carried, with the reason given (the wall supports' positions are not stored). The safe direction, accepted as a documented deviation.
+- **B8 (footing moved on the plan by the user, support unchanged):** not carried, and the import says "support 1 moved by ΔX −300 mm". The support did not move. See **AUD-R1-032 (LOW)**.
+- **Not used before confirmation (C1):** before confirmation, F-1 has no G_k and no switch. RC09 and RC10 are NOT VERIFIED with the "G_k carried; confirm" open item, and there is no final PASS. Save and reopen keep the carried values exactly. Confirm without a name is refused. After confirmation the values are exact (the source is annotated with the carry and confirmation), and RC09/RC10 equal a footing with the same G_k declared by hand.
+- **Mutation:** with every support treated as unchanged, 5 of DEV's 12 T3b tests fail.
+- **Still open from the freeze (observations):** O-1 (after a rename, the old footing stays with its declarations and the import does not mention it); O-3 (a re-import resets the footing record, including the user's plan position, locks and notes).
+
+### New finding
+
+**AUD-R1-032 (LOW):** carry-over compares the footing's plan position, not the support's. See the register.
+
+### Commits
+
+Three commits, author KSD-FD-DEV. No AI model name in the messages or the changes.
+
+### Verdict
+
+**T3a and T3b implement the instruction. AUD-R1-018 is CLOSED** (values TEST-ONLY, PO to confirm 2h/250 and the F02 scope). The delta adds one LOW finding (AUD-R1-032) and no HIGH or MEDIUM. **T3c and the read-only trial-package check are NOT RUN**: T3c is not delivered, and the PC is reserved for KSD-FD-TESTER (PM log, 17:10). They will be reviewed as an addendum to DR-12 after TESTER releases the PC. The trial verdict stays YES WITH CONDITIONS.
+
+Evidence: `evidence/dr12/`.
+
+### Status after DR-12
+
+| ID | Status | Commit | Basis |
+|---|---|---|---|
+| AUD-R1-018 | **CLOSED** | 6fe307a | Frozen oracle 38/38; sizing unchanged; mutation detected; PO to confirm the values and F02 scope |
+| AUD-R1-032 | **OPEN** (LOW) | — | New |
+| AUD-R1-003 (HIGH), -005, -008, -009, -013, -019 | **OPEN** | — | Unchanged |

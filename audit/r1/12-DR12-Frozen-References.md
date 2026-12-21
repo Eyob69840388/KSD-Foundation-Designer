@@ -212,3 +212,11 @@ AUD-R1-003 (HIGH) closes only when NA-01 to NA-11 are all PASS or DONE as define
 4. AUD-R1-018 closed or not, per the section 1 criterion.
 5. Trial package: SHA-256 of each file against DEV/TESTER `release-sha256.txt`; the program starts. Read-only; nothing changed on the PC; no ETABS.
 6. Commit messages: no AI model names (AUD-R1-023).
+
+---
+
+## Addendum A, DR-12 (written after DEV's push; the frozen sections above are unchanged)
+
+- **§1, closure criterion 4:** DEV's tests FAIL above the limit at s = 300 and 400 mm (h = 600) and at 220 mm (h = 100), not at 251 or 260 mm. The purpose of the criterion is a test on both sides of the limit that detects removal of the rule. That holds: the mutation fails 6 tests. The tight boundary (250 PASS, 251 FAIL, U within 1e-9) is verified by the auditor's oracle. Reason for accepting: the criterion's purpose is met, and its literal wording was stricter than needed. This is recorded here rather than by editing the frozen text.
+- **§2, B7a:** wall footings are never carried (their support positions are not stored). This was listed in the freeze as "should carry". Accepted as a documented safe-direction deviation, not a defect.
+- **§2, B8:** became AUD-R1-032 (LOW).

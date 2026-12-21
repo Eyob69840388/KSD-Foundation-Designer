@@ -677,3 +677,24 @@ No new finding.
 |---|---|---|---|
 | AUD-R1-031 | **CLOSED** | feeee8f | Acceptance test passed: own probe, 11 situations saved, reopened and exported to DOCX, PDF and JSON; profile change; older revision unchanged. Mutation fails the probe. 840/0/0 |
 | AUD-R1-003 (HIGH), -005, -008, -009, -013, -018, -019 | **OPEN** | — | Unchanged |
+
+## Addendum 19: DR-12 (ce7ecbb..87c2bd1)
+
+| ID | Sev. | Kind | Title | R1 blocking |
+|---|---|---|---|---|
+| AUD-R1-032 | LOW | V | Re-import carry-over compares the footing's plan position, not the support's, and then reports a support move that did not happen | No |
+
+### AUD-R1-032: carry-over keyed to the plan position (LOW, verified)
+
+- **Evidence (87c2bd1, probe case B8):** F-1 was imported at support 1 (10, 20) and declared (G_k and switch). The user then moved F-1 on the plan by +0.3 m. A re-import with support 1 unchanged carries nothing. The import says "support 1 moved by ΔX −300 mm, ΔY 0 mm, ΔZ 0 mm (more than 1 mm)".
+- **Cause:** `CarryOver.Mismatch` compares `FoundationRecord.X/Y` (the footing's plan position, editable) with the new import's support position. The support position is not stored separately (DEV's report, reading 3).
+- **Effect:** the safe direction, since nothing is used without confirmation anyway. But the engineer loses the carry for no reason, and the message states a fact that is false.
+- **Recommended correction:** store the imported support coordinates with the record and compare those. Until then, word the message as "the footing position differs from the support position by …", not "support moved".
+
+### Status after DR-12
+
+| ID | Status | Commit | Basis |
+|---|---|---|---|
+| AUD-R1-018 | **CLOSED** | 6fe307a | Frozen oracle 38/38 records; generated layouts unchanged; mutation fails 6 of DEV's tests. Values TEST-ONLY; PO to confirm 2h/250 and that F02 keeps 3h/400 |
+| AUD-R1-032 | **OPEN** | — | New (LOW) |
+| AUD-R1-003 (HIGH), -005, -008, -009, -013, -019 | **OPEN** | — | Unchanged |

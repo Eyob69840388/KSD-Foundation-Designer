@@ -31,3 +31,4 @@
 - 2026-12-21 12:45Z: DR-10 closed at 1c9cad3 (AUD-R1-030, T2b, T2c). 832/832. New AUD-R1-031 (MEDIUM, older than the delta). STOPPED.
 - 2026-12-21 13:23Z: DR-11 closed at ce7ecbb (T2d). 840/840. AUD-R1-031 CLOSED. No new finding. STOPPED.
 - 2026-12-21 14:04Z: DR-12 references frozen at ce7ecbb (T3a 19 cases, T3b 12 cases, R02/NA criteria). Waiting for DEV T3a–T3c.
+- 2026-12-21 14:42Z: DR-12 closed at 87c2bd1 (T3a, T3b). 866/866 Linux. AUD-R1-018 CLOSED; AUD-R1-032 (LOW) new. T3c and the PC trial-package check NOT RUN (PM 17:10). STOPPED.

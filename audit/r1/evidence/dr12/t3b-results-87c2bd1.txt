@@ -1,0 +1,72 @@
+AuditorT3bCarryProbeAfter at 87c2bd1 (T3b code d11b376)
+B1 same name, same position, same reactions;F-1;X=10;Y=20;Gk=-;src=-;switch=off;carried=G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial)
+B1 same name, same position, same reactions;F-2;X=16;Y=20;Gk=-;src=-;switch=off;carried=G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial)
+B1 same name, same position, same reactions;msg;F-1: carried; confirm: G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial). Not used until the engineer confirms it on the Foundations page.
+B1 same name, same position, same reactions;msg;F-2: carried; confirm: G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial). Not used until the engineer confirms it on the Foundations page.
+B2 same name, same position, SLS/ULS +10%;F-1;X=10;Y=20;Gk=-;src=-;switch=off;carried=G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial)
+B2 same name, same position, SLS/ULS +10%;F-2;X=16;Y=20;Gk=-;src=-;switch=off;carried=G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial)
+B2 same name, same position, SLS/ULS +10%;msg;F-1: carried; confirm: G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial). Not used until the engineer confirms it on the Foundations page.
+B2 same name, same position, SLS/ULS +10%;msg;F-2: carried; confirm: G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial). Not used until the engineer confirms it on the Foundations page.
+B2b same name, same position, reactions below G_k;F-1;X=10;Y=20;Gk=-;src=-;switch=off;carried=G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial)
+B2b same name, same position, reactions below G_k;F-2;X=16;Y=20;Gk=-;src=-;switch=off;carried=G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial)
+B2b same name, same position, reactions below G_k;msg;F-1: carried; confirm: G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial). Not used until the engineer confirms it on the Foundations page.
+B2b same name, same position, reactions below G_k;msg;F-2: carried; confirm: G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial). Not used until the engineer confirms it on the Foundations page.
+B3 support 1 moved 0.5 m in x;F-1;X=10.5;Y=20;Gk=-;src=-;switch=off;carried=-
+B3 support 1 moved 0.5 m in x;F-2;X=16;Y=20;Gk=-;src=-;switch=off;carried=G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial)
+B3 support 1 moved 0.5 m in x;msg;F-1: the declared G_k (1000 kN) was not carried over: support 1 moved by ΔX 500 mm, ΔY 0 mm, ΔZ 0 mm (more than 1 mm). Enter G_k and its source again.
+B3 support 1 moved 0.5 m in x;msg;F-1: the declaration "Allow thinner footing" was not carried over: support 1 moved by ΔX 500 mm, ΔY 0 mm, ΔZ 0 mm (more than 1 mm). Declare it again if it is still needed.
+B3 support 1 moved 0.5 m in x;msg;F-2: carried; confirm: G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial). Not used until the engineer confirms it on the Foundations page.
+B4a support 1 moved 0.001 m;F-1;X=10.001;Y=20;Gk=-;src=-;switch=off;carried=G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial)
+B4a support 1 moved 0.001 m;F-2;X=16;Y=20;Gk=-;src=-;switch=off;carried=G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial)
+B4a support 1 moved 0.001 m;msg;F-1: carried; confirm: G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial). Not used until the engineer confirms it on the Foundations page.
+B4a support 1 moved 0.001 m;msg;F-2: carried; confirm: G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial). Not used until the engineer confirms it on the Foundations page.
+B4b support 1 moved 0.010 m;F-1;X=10.01;Y=20;Gk=-;src=-;switch=off;carried=-
+B4b support 1 moved 0.010 m;F-2;X=16;Y=20;Gk=-;src=-;switch=off;carried=G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial)
+B4b support 1 moved 0.010 m;msg;F-1: the declared G_k (1000 kN) was not carried over: support 1 moved by ΔX 10 mm, ΔY 0 mm, ΔZ 0 mm (more than 1 mm). Enter G_k and its source again.
+B4b support 1 moved 0.010 m;msg;F-1: the declaration "Allow thinner footing" was not carried over: support 1 moved by ΔX 10 mm, ΔY 0 mm, ΔZ 0 mm (more than 1 mm). Declare it again if it is still needed.
+B4b support 1 moved 0.010 m;msg;F-2: carried; confirm: G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial). Not used until the engineer confirms it on the Foundations page.
+B5 support 1 renamed 1A, same position;F-1;X=10;Y=20;Gk=1000;src=take-down rev A;switch=E. D./trial;carried=-
+B5 support 1 renamed 1A, same position;F-1A;X=10;Y=20;Gk=-;src=-;switch=off;carried=-
+B5 support 1 renamed 1A, same position;F-2;X=16;Y=20;Gk=-;src=-;switch=off;carried=G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial)
+B5 support 1 renamed 1A, same position;msg;F-2: carried; confirm: G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial). Not used until the engineer confirms it on the Foundations page.
+B6 supports 1 and 2 swap positions;F-1;X=16;Y=20;Gk=-;src=-;switch=off;carried=-
+B6 supports 1 and 2 swap positions;F-2;X=10;Y=20;Gk=-;src=-;switch=off;carried=-
+B6 supports 1 and 2 swap positions;msg;F-1: the declared G_k (1000 kN) was not carried over: support 1 moved by ΔX 6000 mm, ΔY 0 mm, ΔZ 0 mm (more than 1 mm). Enter G_k and its source again.
+B6 supports 1 and 2 swap positions;msg;F-1: the declaration "Allow thinner footing" was not carried over: support 1 moved by ΔX 6000 mm, ΔY 0 mm, ΔZ 0 mm (more than 1 mm). Declare it again if it is still needed.
+B6 supports 1 and 2 swap positions;msg;F-2: the declared G_k (1000 kN) was not carried over: support 2 moved by ΔX -6000 mm, ΔY 0 mm, ΔZ 0 mm (more than 1 mm). Enter G_k and its source again.
+B6 supports 1 and 2 swap positions;msg;F-2: the declaration "Allow thinner footing" was not carried over: support 2 moved by ΔX -6000 mm, ΔY 0 mm, ΔZ 0 mm (more than 1 mm). Declare it again if it is still needed.
+B8 footing F-1 moved on plan by the user, support unchanged;F-1;X=10;Y=20;Gk=-;src=-;switch=off;carried=-
+B8 footing F-1 moved on plan by the user, support unchanged;F-2;X=16;Y=20;Gk=-;src=-;switch=off;carried=G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial)
+B8 footing F-1 moved on plan by the user, support unchanged;msg;F-1: the declared G_k (1000 kN) was not carried over: support 1 moved by ΔX -300 mm, ΔY 0 mm, ΔZ 0 mm (more than 1 mm). Enter G_k and its source again.
+B8 footing F-1 moved on plan by the user, support unchanged;msg;F-1: the declaration "Allow thinner footing" was not carried over: support 1 moved by ΔX -300 mm, ΔY 0 mm, ΔZ 0 mm (more than 1 mm). Declare it again if it is still needed.
+B8 footing F-1 moved on plan by the user, support unchanged;msg;F-2: carried; confirm: G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial). Not used until the engineer confirms it on the Foundations page.
+B9 G_k without source on F-1;F-1;X=10;Y=20;Gk=-;src=-;switch=off;carried="Allow thinner footing" (declared by E. D.: trial)
+B9 G_k without source on F-1;F-2;X=16;Y=20;Gk=-;src=-;switch=off;carried=G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial)
+B9 G_k without source on F-1;msg;F-1: carried; confirm: "Allow thinner footing" (declared by E. D.: trial). Not used until the engineer confirms it on the Foundations page.
+B9 G_k without source on F-1;msg;F-2: carried; confirm: G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial). Not used until the engineer confirms it on the Foundations page.
+B7a wall W-11 same supports and positions;W-11;X=1;Y=0;Gk=-;src=-;switch=off;carried=-
+B7a wall W-11 same supports and positions;msg;W-11: the declared G_k (1000 kN) was not carried over: wall footing (F02): the positions of its supports are not stored, so an unchanged support cannot be confirmed. Enter G_k and its source again.
+B7a wall W-11 same supports and positions;msg;W-11: the declaration "Allow thinner footing" was not carried over: wall footing (F02): the positions of its supports are not stored, so an unchanged support cannot be confirmed. Declare it again if it is still needed.
+B7b wall W-11 one support moved 0.5 m along the wall;W-11;X=1.1666666666666667;Y=0;Gk=-;src=-;switch=off;carried=-
+B7b wall W-11 one support moved 0.5 m along the wall;msg;W-11: the declared G_k (1000 kN) was not carried over: wall footing (F02): the positions of its supports are not stored, so an unchanged support cannot be confirmed. Enter G_k and its source again.
+B7b wall W-11 one support moved 0.5 m along the wall;msg;W-11: the declaration "Allow thinner footing" was not carried over: wall footing (F02): the positions of its supports are not stored, so an unchanged support cannot be confirmed. Declare it again if it is still needed.
+C1 B1 then checks;F-1;X=10;Y=20;Gk=-;src=-;switch=off;carried=G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial)
+C1 B1 then checks;F-2;X=16;Y=20;Gk=-;src=-;switch=off;carried=G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial)
+C1 B1 then checks;msg;F-1: carried; confirm: G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial). Not used until the engineer confirms it on the Foundations page.
+C1 B1 then checks;msg;F-2: carried; confirm: G_k = 1000 kN (source: take-down rev A); "Allow thinner footing" (declared by E. D.: trial). Not used until the engineer confirms it on the Foundations page.
+C1 before confirm: RC09-INTERFACE-SHEAR NotVerified U=0 reason: Screening only: U = 0 ≤ 1.0 is not a final PASS; open: permanent part G_k of the column force with its source (minimum normal force not known, cohesion alone counted; AUD-R1-024), G_k carried; confirm: 1000 kN was carried over from the previous import and is not used until the engineer confirms it (R1.1).
+C1 before confirm: RC10-LOCAL-BEARING NotVerified U=0.30882352941176466 reason: Screening only: U = 0.30882352941176466 ≤ 1.0 is not a final PASS; open: RC10 controlled definition and verification of P01/P03 (provisional), RC10 reinforcement for the transverse tension of the dispersed load (§6.7(4)): not verified in R1, G_k carried; confirm: 1000 kN was carried over from the previous import and is not used until the engineer confirms it (R1.1), stem weight declaration: do the support reactions include the concrete between the slab top and ground level? (CI-10).
+C1 save/reopen: carried values identical -> PASS
+C1 confirmed: G_k 1000; source 'take-down rev A (carried over by the import of 2026-12-21; confirmed by Eng B on 2026-12-21)'; switch Eng B: trial (declared by E. D. on 2026-12-21; carried over by the import of 2026-12-21; confirmed by Eng B on 2026-12-21)
+C1 after confirm: RC09-INTERFACE-SHEAR:NotVerified:0
+C1 after confirm: RC10-LOCAL-BEARING:NotVerified:0.30882352941176466
+C1 after confirm: RC09/RC10 identical to hand-declared G_k -> PASS
+Passed: 2
+
+Mutation: CarryOver.Mismatch always null, DEV's R1T3b tests:
+Failed Ksd.Presentation.Tests.R1T3b_CarryOverTests.A_moved_support_carries_nothing(dx: 0, dy: 0, distance: 1.6000000000000001) [100 ms]
+Failed Ksd.Presentation.Tests.R1T3b_CarryOverTests.A_moved_support_carries_nothing(dx: 0.0011000000000000001, dy: 0, distance: 1.5) [1 ms]
+Failed Ksd.Presentation.Tests.R1T3b_CarryOverTests.A_moved_support_carries_nothing(dx: 0, dy: -0.5, distance: 1.5) [1 ms]
+Failed Ksd.Presentation.Tests.R1T3b_CarryOverTests.A_renamed_support_carries_nothing [1 ms]
+Failed Ksd.Presentation.Tests.R1T3b_CarryOverTests.Wall_footings_are_never_carried [1 ms]
+Failed!  - Failed:     5, Passed:     7, Skipped:     0, Total:    12, Duration: 548 ms - Ksd.Presentation.Tests.dll (net8.0)
