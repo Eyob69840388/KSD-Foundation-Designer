@@ -1,0 +1,160 @@
+{
+  "Schema": "ksd.report/1",
+  "Kind": "QuantitySchedule",
+  "Title": "Foundation and reinforcement quantity schedule",
+  "Subject": "KSD sample project",
+  "ProjectName": "KSD sample project",
+  "ProjectNumber": "",
+  "ReportRevision": "set-77f95718e2ed",
+  "Watermark": "PRELIMINARY — NOT FOR CONSTRUCTION",
+  "Banners": [
+    {
+      "Text": "TEST-ONLY CODE PROFILE used for F1, F2, F3: candidate parameter values for numerical verification only. Not a production calculation.",
+      "Tone": "Failure"
+    },
+    {
+      "Text": "PRELIMINARY — NOT FOR CONSTRUCTION: quantities of unverified designs are for estimating only.",
+      "Tone": "Failure"
+    },
+    {
+      "Text": "STALE DESIGN: F2. The inputs changed after the stored design, so the stored results do not apply to the current inputs. Design again, save and export.",
+      "Tone": "Warning"
+    }
+  ],
+  "Identification": [
+    {
+      "Key": "Project",
+      "Value": "KSD sample project"
+    },
+    {
+      "Key": "Client / engineer",
+      "Value": "(not entered) / (not entered)"
+    },
+    {
+      "Key": "Current input snapshot",
+      "Value": "67a2a40bb6bd4a32a70c997aac2086d7, SHA-256 ef3570d4ee98ae16103f1438fd1123f31a265975381911f36457af5175ec4939"
+    },
+    {
+      "Key": "Code profile hash(es)",
+      "Value": "1725b3f8bf0336b5f58b7ff0a6fe5f6fddd5d6d37113d3fe19fab560273a3fd4"
+    },
+    {
+      "Key": "Engine version(s)",
+      "Value": "ksd-engineering/0.0.1.0"
+    },
+    {
+      "Key": "Report revision (revision set)",
+      "Value": "set-77f95718e2ed"
+    },
+    {
+      "Key": "Calculation revisions",
+      "Value": "F1: 27df834045dc4a2facb6a8a5da3a25b8, F2: 3078f17234744e12ad95839b2a0cf57c, F3: 95e326ef12f64898a72eba706a02f93b"
+    }
+  ],
+  "Sections": [
+    {
+      "Number": "1",
+      "Title": "Quantity schedule",
+      "PageBreakBefore": false,
+      "Blocks": [
+        {
+          "block": "table",
+          "Title": "Schedule by footing mark (identical type, dimensions and bars)",
+          "Headers": [
+            "Mark",
+            "Footings",
+            "No.",
+            "L × B × h (mm)",
+            "V_c each m³",
+            "V_c total m³",
+            "Bars X (each)",
+            "Bars Y (each)",
+            "Steel each kg",
+            "Steel total kg",
+            "Status"
+          ],
+          "Widths": [
+            0.6,
+            1.6,
+            0.4,
+            1.4,
+            0.9,
+            0.9,
+            1.5,
+            1.5,
+            0.9,
+            0.9,
+            1.4
+          ],
+          "Rows": [
+            [
+              "M1",
+              "F1, F2, F3",
+              "3",
+              "2400 × 2400 × 500",
+              "2.880",
+              "8.640",
+              "16 T16 @ 150 × 2280",
+              "16 T16 @ 150 × 2280",
+              "115.2",
+              "345.7",
+              "F1, F3: PRELIMINARY - not verified, not for construction | F2: STALE - inputs changed"
+            ],
+            [
+              "Total",
+              "",
+              "3",
+              "",
+              "",
+              "8.640",
+              "",
+              "",
+              "",
+              "345.7",
+              ""
+            ]
+          ],
+          "RowTones": [
+            "Warning",
+            "Note"
+          ],
+          "TotalsRow": true,
+          "Note": "Straight bottom bars only (length = span − 2c, 0.00617·φ² kg/m, ALG-C36); laps, bends, starters, top bars and blinding are not included. Quantities are from the stored revision records."
+        },
+        {
+          "block": "table",
+          "Title": "Reinforcement by bar diameter",
+          "Headers": [
+            "Diameter",
+            "Total length m",
+            "Mass kg"
+          ],
+          "Widths": [
+            1,
+            1.2,
+            1.2
+          ],
+          "Rows": [
+            [
+              "T16",
+              "218.9",
+              "345.7"
+            ],
+            [
+              "Total",
+              "218.9",
+              "345.7"
+            ]
+          ],
+          "RowTones": [
+            "Normal",
+            "Note"
+          ],
+          "TotalsRow": true,
+          "Note": ""
+        }
+      ]
+    }
+  ],
+  "GeneratedUtc": "2026-12-21T13:06:59.0397742Z"
+}

@@ -22,6 +22,7 @@
 | AUD-R1-030 Sizing preference (PO 2026-12-21) | DONE | `8cca823` | 795 |
 | T2b §6.4.3(4)–(5) for asymmetric cuts only (PM 2026-12-21 15:10) | DONE | `d602dbd` | 816 |
 | T2c Per-footing switch "Allow thinner footing" (PM 2026-12-21 15:30) | DONE | `abd4716` | 832 |
+| T2d AUD-R1-031: stale designs in every report (PM 2026-12-21 16:00) | DONE | `feeee8f` | 840 |
 
 ## Changed expected values
 
@@ -61,6 +62,8 @@
 | `AUD_R1_029_parallel_moment_uses_the_larger_k` (S32) | production U ≥ 0.3473 | U ≥ 0.3473 where the rule is applied; production equals the linear sum | R1-T2b (PM 2026-12-21): S32 has a centred column |
 | `Edge_column_rule_result_is_reproduced_by_hand` | production result | same formula and values, with the rule switched on for the comparison | R1-T2b |
 | `A_version_1_file_opens_with_G_k_not_declared` | schema `ksd.project/2`; version 3 refused | schema `ksd.project/3`; version 4 refused | R1-T2c: new declaration in the project file |
+
+R1-T2d changed no existing expected value.
 
 ## Readings to confirm
 

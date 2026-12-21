@@ -1,0 +1,414 @@
+{
+  "Schema": "ksd.report/1",
+  "Kind": "ProjectSummary",
+  "Title": "Foundation design summary",
+  "Subject": "KSD sample project",
+  "ProjectName": "KSD sample project",
+  "ProjectNumber": "",
+  "ReportRevision": "set-77f95718e2ed",
+  "Watermark": "PRELIMINARY — NOT FOR CONSTRUCTION",
+  "Banners": [
+    {
+      "Text": "TEST-ONLY CODE PROFILE used for F1, F2, F3: candidate parameter values for numerical verification only. Not a production calculation.",
+      "Tone": "Failure"
+    },
+    {
+      "Text": "3 foundation(s); 3 with a stored revision; 0 verified; 0 with calculated failures.",
+      "Tone": "Warning"
+    },
+    {
+      "Text": "PRELIMINARY — NOT FOR CONSTRUCTION: the project contains foundations that are not verified, not approved or not designed.",
+      "Tone": "Failure"
+    },
+    {
+      "Text": "STALE DESIGN: F2. The inputs changed after the stored design, so the stored results do not apply to the current inputs. Design again, save and export.",
+      "Tone": "Warning"
+    }
+  ],
+  "Identification": [
+    {
+      "Key": "Project",
+      "Value": "KSD sample project"
+    },
+    {
+      "Key": "Client / engineer",
+      "Value": "(not entered) / (not entered)"
+    },
+    {
+      "Key": "Current input snapshot",
+      "Value": "67a2a40bb6bd4a32a70c997aac2086d7, SHA-256 ef3570d4ee98ae16103f1438fd1123f31a265975381911f36457af5175ec4939"
+    },
+    {
+      "Key": "Code profile hash(es)",
+      "Value": "1725b3f8bf0336b5f58b7ff0a6fe5f6fddd5d6d37113d3fe19fab560273a3fd4"
+    },
+    {
+      "Key": "Engine version(s)",
+      "Value": "ksd-engineering/0.0.1.0"
+    },
+    {
+      "Key": "Report revision (revision set)",
+      "Value": "set-77f95718e2ed"
+    },
+    {
+      "Key": "Calculation revisions",
+      "Value": "F1: 27df834045dc4a2facb6a8a5da3a25b8, F2: 3078f17234744e12ad95839b2a0cf57c, F3: 95e326ef12f64898a72eba706a02f93b"
+    }
+  ],
+  "Sections": [
+    {
+      "Number": "1",
+      "Title": "Design basis",
+      "PageBreakBefore": false,
+      "Blocks": [
+        {
+          "block": "keyValues",
+          "Rows": [
+            {
+              "Key": "Scope",
+              "Value": "R1: F01 isolated column footings and F02 isolated wall footings"
+            },
+            {
+              "Key": "Code profile",
+              "Value": "ETH-EC-2015 vtest-b09-candidates"
+            },
+            {
+              "Key": "Reports",
+              "Value": "Each foundation has a detailed calculation report generated from the revision listed below"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Number": "2",
+      "Title": "Foundation schedule and status",
+      "PageBreakBefore": false,
+      "Blocks": [
+        {
+          "block": "table",
+          "Title": "Foundations (latest stored revision of each)",
+          "Headers": [
+            "Ref",
+            "Type",
+            "L × B × h (mm)",
+            "Bottom bars X / Y",
+            "Group",
+            "Status",
+            "Max U (unrounded)",
+            "Governing check",
+            "Revision",
+            "Currency"
+          ],
+          "Widths": [
+            0.8,
+            0.5,
+            1.5,
+            1.5,
+            0.7,
+            1.9,
+            1.9,
+            1.5,
+            1.2,
+            1.4
+          ],
+          "Rows": [
+            [
+              "F1",
+              "F01",
+              "2400 × 2400 × 500",
+              "T16@150 / T16@150",
+              "",
+              "PRELIMINARY - not verified, not for construction",
+              "0.8112085313180527",
+              "RC11-CRACK-WIDTH",
+              "27df834045dc (Draft)",
+              "current"
+            ],
+            [
+              "F2",
+              "F01",
+              "2400 × 2400 × 500",
+              "T16@150 / T16@150",
+              "",
+              "STALE - inputs changed",
+              "0.8112085313180527",
+              "RC11-CRACK-WIDTH",
+              "3078f1723474 (Draft)",
+              "SUPERSEDED (STALE): inputs changed after this revision"
+            ],
+            [
+              "F3",
+              "F01",
+              "2400 × 2400 × 500",
+              "T16@150 / T16@150",
+              "",
+              "PRELIMINARY - not verified, not for construction",
+              "0.8112085313180527",
+              "RC11-CRACK-WIDTH",
+              "95e326ef12f6 (Draft)",
+              "current"
+            ]
+          ],
+          "RowTones": [
+            "Caution",
+            "Warning",
+            "Caution"
+          ],
+          "TotalsRow": false,
+          "Note": ""
+        }
+      ]
+    },
+    {
+      "Number": "3",
+      "Title": "Foundation layout",
+      "PageBreakBefore": false,
+      "Blocks": [
+        {
+          "block": "figure",
+          "Id": "layout",
+          "Caption": "Foundation layout from the stored revision records (outline, support, reference, group; colour = status).",
+          "Scene": {
+            "Width": 170,
+            "Height": 120,
+            "Shapes": [
+              {
+                "shape": "poly",
+                "Points": [
+                  11.12987012987013,
+                  66.66883116883118,
+                  35.753246753246756,
+                  66.66883116883118,
+                  35.753246753246756,
+                  42.04545454545455,
+                  11.12987012987013,
+                  42.04545454545455
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.35,
+                "Dashed": false,
+                "Fill": "#FFF1C2",
+                "Tag": "layout-footing:F1"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  21.38961038961039,
+                  56.409090909090914,
+                  25.493506493506494,
+                  56.409090909090914,
+                  25.493506493506494,
+                  52.30519480519481,
+                  21.38961038961039,
+                  52.30519480519481
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.2,
+                "Dashed": false,
+                "Fill": "#6B7280",
+                "Tag": "layout-support:F1"
+              },
+              {
+                "shape": "text",
+                "X": 23.441558441558442,
+                "Y": 69.66883116883118,
+                "Text": "F1",
+                "Size": 2.3,
+                "Anchor": "Middle",
+                "Bold": true,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "text",
+                "X": 23.441558441558442,
+                "Y": 72.46883116883117,
+                "Text": "2400×2400",
+                "Size": 1.9,
+                "Anchor": "Middle",
+                "Bold": false,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  72.6883116883117,
+                  66.66883116883118,
+                  97.31168831168831,
+                  66.66883116883118,
+                  97.31168831168831,
+                  42.04545454545455,
+                  72.6883116883117,
+                  42.04545454545455
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.35,
+                "Dashed": false,
+                "Fill": "#FDDCB5",
+                "Tag": "layout-footing:F2"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  82.94805194805195,
+                  56.409090909090914,
+                  87.05194805194806,
+                  56.409090909090914,
+                  87.05194805194806,
+                  52.30519480519481,
+                  82.94805194805195,
+                  52.30519480519481
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.2,
+                "Dashed": false,
+                "Fill": "#6B7280",
+                "Tag": "layout-support:F2"
+              },
+              {
+                "shape": "text",
+                "X": 85,
+                "Y": 69.66883116883118,
+                "Text": "F2",
+                "Size": 2.3,
+                "Anchor": "Middle",
+                "Bold": true,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "text",
+                "X": 85,
+                "Y": 72.46883116883117,
+                "Text": "2400×2400",
+                "Size": 1.9,
+                "Anchor": "Middle",
+                "Bold": false,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  134.24675324675326,
+                  66.66883116883118,
+                  158.87012987012986,
+                  66.66883116883118,
+                  158.87012987012986,
+                  42.04545454545455,
+                  134.24675324675326,
+                  42.04545454545455
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.35,
+                "Dashed": false,
+                "Fill": "#FFF1C2",
+                "Tag": "layout-footing:F3"
+              },
+              {
+                "shape": "poly",
+                "Points": [
+                  144.50649350649354,
+                  56.409090909090914,
+                  148.6103896103896,
+                  56.409090909090914,
+                  148.6103896103896,
+                  52.30519480519481,
+                  144.50649350649354,
+                  52.30519480519481
+                ],
+                "Closed": true,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.2,
+                "Dashed": false,
+                "Fill": "#6B7280",
+                "Tag": "layout-support:F3"
+              },
+              {
+                "shape": "text",
+                "X": 146.55844155844156,
+                "Y": 69.66883116883118,
+                "Text": "F3",
+                "Size": 2.3,
+                "Anchor": "Middle",
+                "Bold": true,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "text",
+                "X": 146.55844155844156,
+                "Y": 72.46883116883117,
+                "Text": "2400×2400",
+                "Size": 1.9,
+                "Anchor": "Middle",
+                "Bold": false,
+                "Rotation": 0,
+                "Stroke": "#1F2937",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": "layout-label"
+              },
+              {
+                "shape": "text",
+                "X": 6,
+                "Y": 118,
+                "Text": "Scale 1:97 at 170 mm figure width; coordinates in the ETABS global system (m).",
+                "Size": 1.9,
+                "Anchor": "Start",
+                "Bold": false,
+                "Rotation": 0,
+                "Stroke": "#6B7280",
+                "StrokeWidth": 0.3,
+                "Dashed": false,
+                "Fill": null,
+                "Tag": ""
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "Number": "4",
+      "Title": "Groups",
+      "PageBreakBefore": false,
+      "Blocks": [
+        {
+          "block": "paragraph",
+          "Text": "No grouping result stored.",
+          "Tone": "Note"
+        }
+      ]
+    }
+  ],
+  "GeneratedUtc": "2026-12-21T13:06:58.8868749Z"
+}

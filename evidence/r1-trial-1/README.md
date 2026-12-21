@@ -87,3 +87,14 @@ The three D1 rows (moment at the slab top) now agree with the auditor's oracle: 
 - **Window test (`t2c/ui-declaration.txt`):** the panel refuses an empty name and reason, stores the declaration, and turns it off again.
 - **Release build and trial folder:** updated; new values in `release-sha256.txt`. The start test was repeated with no error.
 - The check methods did not change, so the delta probe and the gate 4 tools were not run again.
+
+## T2d, 2026-12-21: stale designs in every report (AUD-R1-031)
+
+- **Commit tested:** `feeee8f`. `src` and `tests` changed after `abd4716`. Base: `1c9cad3`.
+- **Tests:** 840 passed, 0 failed, 0 skipped (Core 568, P0 107, Persistence 31, Presentation 88, Reporting 46). Log: `t2d/regression.txt`. No existing expected value changed.
+- **New tests (8):** the exported DOCX, PDF and JSON files are read back in five states: designed, one input changed, designed again, allowable pressure changed from 250 to 100 kPa, designed again. In each state the reports agree with the application.
+- **The tests find the defect:** with the hash comparison switched off, all 8 fail.
+- **Samples:** `t2d/project-summary-F2-stale.json` and `t2d/quantity-schedule-F2-stale.json`. Footing F2 has a changed load and no new design. TEST-ONLY values. The PDF files of the same export were checked by eye.
+- **Release build and trial folder:** updated; new values in `release-sha256.txt`. The start test was repeated with no error.
+- The check methods did not change, so the delta probe and the gate 4 tools were not run again.
+- **Not run:** the export button in the window, and the auditor's probe `probe-dr10u`.

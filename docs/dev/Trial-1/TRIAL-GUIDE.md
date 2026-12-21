@@ -79,6 +79,7 @@ Do this only with a **disposable copy** of an analysed model. This step was **no
 | BLOCKED | A necessary value or method is missing |
 | FAIL | The calculated value is more than the limit |
 | STALE | You changed an input. Design again |
+| STALE or SUPERSEDED in a report | The inputs changed after the stored design. The values in the report belong to the old inputs. Design again, save, and export again |
 
 Old project files open, but their designs show STALE, and the new entries are empty.
 
