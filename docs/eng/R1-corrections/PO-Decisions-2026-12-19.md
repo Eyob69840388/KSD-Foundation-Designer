@@ -62,6 +62,10 @@ Question to the Product Owner: "Should sizing prefer footings with overhang/h �
 
 > Yes, prefer them
 
+## Added on 2026-12-21: scope of §6.4.3(4)–(5) (PM ruling, limits P1)
+
+The rule applies only where the footing edges cut the 2d perimeter asymmetrically (edge and corner columns). A centred column in a small footing keeps the Table 6.1 linear sum. Source: `docs/pm/PM-LOG.md` on branch `pm/log`, entry 2026-12-21 15:10. Method and effect: W14, "R1-T2b".
+
 ## Not authorized
 
 > Do NOT: touch ETABS or .EDB files, merge, start Batch 11B, edit audit/** or research/ev-04c-r02, weaken tests or tolerances, or rewrite history.

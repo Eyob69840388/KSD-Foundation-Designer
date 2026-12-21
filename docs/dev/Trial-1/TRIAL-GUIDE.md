@@ -91,7 +91,3 @@ Old project files open, but their designs show STALE, and the new entries are em
 | 8 | Are the footing sizes near what you expect? If not, send the example | | |
 | 9 | Is the report easy to read? What is missing? | | |
 | 10 | Did you see an error window? Send its text or a picture | | |
-
-One question that needs your decision:
-
-- Is the rule of §6.4.3(4)–(5) intended for centred columns in small footings? It causes 17 of the 41 FAIL results in the 160 study cases with a moment.

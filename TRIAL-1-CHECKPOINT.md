@@ -20,6 +20,7 @@
 | T12 Trial package | DONE | `3843bc9` | 790, start test of the UI |
 | T13 Report | DONE | this commit | Issue #8 text on the Desktop; not posted |
 | AUD-R1-030 Sizing preference (PO 2026-12-21) | DONE | `8cca823` | 795 |
+| T2b §6.4.3(4)–(5) for asymmetric cuts only (PM 2026-12-21 15:10) | DONE | "R1-T2b" | 816 |
 
 ## Changed expected values
 
@@ -56,10 +57,12 @@
 | `B8.Thickness_governed_by_one_way_shear` | h 550 / 500 mm (Method A / B) | 600 mm (overhang 1200 / 2.0); 550 / 500 still shown as the lightest passing | AUD-R1-030 |
 | `B8.Budget_expiry…` | 2800 × 2800 × 500 (Method A 550), 500 evaluations not enough | 2600 × 2900 × 600; 500 evaluations are enough now, so the test uses one less than the full search | AUD-R1-030 |
 | `B8.Exhaustive_oracle…`, `B11A` brute-force oracles | rank by quantity | rank by overhang/h ≤ 2.0 first, then by quantity | AUD-R1-030 |
+| `AUD_R1_029_parallel_moment_uses_the_larger_k` (S32) | production U ≥ 0.3473 | U ≥ 0.3473 where the rule is applied; production equals the linear sum | R1-T2b (PM 2026-12-21): S32 has a centred column |
+| `Edge_column_rule_result_is_reproduced_by_hand` | production result | same formula and values, with the rule switched on for the comparison | R1-T2b |
 
 ## Readings to confirm
 
-1. T2: §6.4.3(4)–(5) is applied only to edges nearer than 2d, with u1* as drawn in Fig. 6.20. It alone causes 17 of 41 FAIL results in the 160 moment cases. Is it intended for centred columns in small footings? See W14.
+1. T2: §6.4.3(4)–(5) is applied only to edges nearer than 2d, with u1* as drawn in Fig. 6.20. It alone causes 17 of 41 FAIL results in the 160 moment cases. Is it intended for centred columns in small footings? See W14. **Decided 2026-12-21 (PM): no, only for asymmetric cuts.** Done in T2b: all 17 change to PASS.
 2. T2: cut and straight lines that meet two opposite edges keep the linear sum, because the clause gives no u1* for them.
 3. T3: without G_k and without a moment, a computed U > 1 from cohesion alone stays FAIL. Only the former PASS becomes NOT VERIFIED.
 4. T4: KSD cannot check G_k or γ_G against the model, so that finding is always shown. A new import of a footing does not carry the declared G_k over. Designs saved before this build show STALE, because the input hash now includes G_k.

@@ -26,7 +26,7 @@ namespace Ksd.Core.Tests
             return i;
         }
 
-        private static V2.Result Run(FoundationLoadInput i, double cx, double cy, double phi, double s, double fck, bool deduct = true, bool straight = true)
+        private static V2.Result Run(FoundationLoadInput i, double cx, double cy, double phi, double s, double fck, bool deduct = true, bool straight = true, bool symmetricCuts = false)
         {
             var m = R1AuditFixture.Model(i.StructuralAction); double h = i.Thickness.Metre;
             m.L = i.L; m.B = i.B; m.Thickness = i.Thickness; m.ColumnCx = Length.Metres(cx); m.ColumnCy = Length.Metres(cy); m.Fck = Stress.Megapascals(fck);
@@ -34,7 +34,7 @@ namespace Ksd.Core.Tests
             m.Combinations = new[] { new FootingCombination(i, DesignSituation.ULS) };
             var r = m.Design();
             return V2.Evaluate(r.Loads.Single(), new ColumnFootprint(Length.Metres(cx), Length.Metres(cy), Length.Metres(0), Length.Metres(0)),
-                r.ActualLayout!.ToSlabReinforcement(), Stress.Megapascals(fck), R1AuditFixture.TestProfile, new V2.Options { DeductSoilPressureMoment = deduct, StraightPerimeters = straight });
+                r.ActualLayout!.ToSlabReinforcement(), Stress.Megapascals(fck), R1AuditFixture.TestProfile, new V2.Options { DeductSoilPressureMoment = deduct, StraightPerimeters = straight, EdgeColumnRuleOnSymmetricCuts = symmetricCuts });
         }
 
         [Theory]
@@ -247,12 +247,15 @@ namespace Ksd.Core.Tests
         [Fact]   // auditor, sweep case S32 with M_x 11.5, M_y −38.2: 0.3473 with the larger k for the moment parallel to the edge (0.3420 before)
         public void AUD_R1_029_parallel_moment_uses_the_larger_k()
         {
+            // the k rule is tested where §6.4.3(4)–(5) is applied; production no longer applies it to this centred column (R1-T2b)
+            var i = Load(2.2, 1.83, 0.5, 1.4, 626, 1, my: -38.18600000000001, mx: 11.455800000000002);
+            var applied = Run(i, 0.3, 0.6, 25, 125, Case32().Fck.Megapascal, symmetricCuts: true);
+            Assert.True(applied.Overall.EdgeColumnRuleGoverns); Assert.True(applied.Overall.U >= 0.3473, applied.Overall.U.ToString());
             var r = R1AuditFixture.Uls(Case32().Design(), ConcentricPunching.CheckId);
-            Assert.True(r.Result.Utilization!.Value.Value >= 0.3473, r.Result.Utilization.Value.ToString());
+            Assert.Equal(applied.UWithoutEdgeColumnRule, r.Result.Utilization!.Value.Value, 9);
 
             FootingModuleModel Case32()
             {
-                var i = Load(2.2, 1.83, 0.5, 1.4, 626, 1, my: -38.18600000000001, mx: 11.455800000000002);
                 var m = R1AuditFixture.Model(i.StructuralAction);
                 m.L = i.L; m.B = i.B; m.Thickness = i.Thickness; m.ColumnCx = Length.Metres(0.3); m.ColumnCy = Length.Metres(0.6);
                 m.Layout = new ReinforcementLayout(i.Thickness, new FaceReinforcement(Length.Millimetres(60), new BarLayer(25, 125), new BarLayer(25, 125), LayerDirection.X));
@@ -264,7 +267,7 @@ namespace Ksd.Core.Tests
         [Fact]
         public void Edge_column_rule_result_is_reproduced_by_hand()
         {
-            var i = Load(2.2, 2.2, 0.6, 1.5, 1200, 1.35, 0, 90); var r = Run(i, 0.4, 0.4, 16, 150, 30);
+            var i = Load(2.2, 2.2, 0.6, 1.5, 1200, 1.35, 0, 90); var r = Run(i, 0.4, 0.4, 16, 150, 30, symmetricCuts: true);   // the formula of the rule; not production for a centred column (R1-T2b)
             Assert.True(r.Overall.EdgeColumnRuleGoverns); Assert.Equal(V2.PerimeterType.OneCorner, r.Overall.Type);
             // corner facing −x: lx = ly = cx + ex = 1.3 m, d = 0.524 m; net pressure N_net/F (backfill outside the stem) with the linear part 12·M·x/(L³B)
             double a = r.Overall.A, l = 1.3, w = 1.35 * 18 * 0.9, q0 = (1200 - w * 0.16) / 4.84, c = 12 * 90 / Math.Pow(2.2, 4);
@@ -275,9 +278,48 @@ namespace Ksd.Core.Tests
             Assert.True(r.UWithoutEdgeColumnRule < r.Overall.U);
             foreach (var (mx, my) in new[] { (0.0, -90.0), (90.0, 0.0), (-90.0, 0.0) })                           // square footing: direction and sign do not matter
             {
-                var s = Run(Load(2.2, 2.2, 0.6, 1.5, 1200, 1.35, 0, my, mx), 0.4, 0.4, 16, 150, 30);
+                var s = Run(Load(2.2, 2.2, 0.6, 1.5, 1200, 1.35, 0, my, mx), 0.4, 0.4, 16, 150, 30, symmetricCuts: true);
                 Assert.Equal(r.Overall.U, s.Overall.U, 8);
             }
+        }
+
+        [Theory]   // R1-T2b: clear distances at −x, +x, −y, +y; 2d = 1.0 m
+        [InlineData(-1, 0, 0.3, 3.0, 3.0, 3.0, true)]      // edge column: cut on one side
+        [InlineData(1, 0, 0.3, 3.0, 3.0, 3.0, false)]      // the opposite side is not cut
+        [InlineData(0, 1, 3.0, 3.0, 3.0, 0.4, true)]
+        [InlineData(-1, 1, 0.3, 3.0, 3.0, 0.4, true)]      // corner column: cut on two adjacent sides
+        [InlineData(-1, 0, 0.3, 3.0, 3.0, 0.4, true)]
+        [InlineData(-1, -1, 0.3, 3.0, 3.0, 0.4, false)]    // that corner is not cut
+        [InlineData(-1, 0, 0.6, 0.6, 3.0, 3.0, false)]     // cut equally on two opposite sides
+        [InlineData(0, 1, 0.6, 0.6, 3.0, 3.0, false)]
+        [InlineData(-1, 0, 0.6, 0.6, 0.8, 0.8, false)]     // cut on all four sides, centred
+        [InlineData(1, 1, 0.6, 0.6, 0.8, 0.8, false)]
+        [InlineData(0, 1, 0.6, 0.6, 3.0, 0.4, true)]       // three sides: the larger of the two rules, for the single side ...
+        [InlineData(1, 1, 0.6, 0.6, 3.0, 0.4, true)]       // ... and for the corners next to it
+        [InlineData(1, 0, 0.6, 0.6, 3.0, 0.4, false)]      // ... but not for the opposite pair
+        [InlineData(-1, 0, 0.2, 0.9, 3.0, 3.0, true)]      // both sides cut, but off-centre: still an edge column (never a lower U)
+        [InlineData(1, 0, 0.2, 0.9, 3.0, 3.0, false)]
+        [InlineData(-1, 0, 1.0, 3.0, 3.0, 3.0, false)]     // 2d just reaches the edge: not cut
+        public void T2b_edge_column_rule_needs_an_asymmetric_cut(int sx, int sy, double exN, double exP, double eyN, double eyP, bool expected) =>
+            Assert.Equal(expected, V2.AsymmetricCut(sx, sy, exN, exP, eyN, eyP, 1.0));
+
+        [Theory]
+        [InlineData(2.2, 2.2, 0, 90)]        // cut on all four sides
+        [InlineData(2.2, 2.2, 60, 60)]
+        [InlineData(4.0, 2.0, 0, 90)]        // cut on two opposite sides
+        [InlineData(4.0, 2.0, 80, 0)]
+        [InlineData(2.0, 4.0, 30, -90)]
+        public void T2b_centred_column_keeps_the_linear_sum(double L, double B, double mx, double my)
+        {
+            var i = Load(L, B, 0.6, 1.5, 1200, 1.35, 0, my, mx);
+            var now = Run(i, 0.4, 0.4, 16, 150, 30); var before = Run(i, 0.4, 0.4, 16, 150, 30, symmetricCuts: true);
+            Assert.NotNull(now.CutOnly);                                            // the 2d perimeter does reach an edge
+            Assert.False(now.Overall.EdgeColumnRuleGoverns);
+            Assert.Equal(before.UWithoutEdgeColumnRule, now.Overall.U, 12);
+            Assert.True(now.Overall.U <= before.Overall.U);
+            // concentric: nothing changes
+            var c = Load(L, B, 0.6, 1.5, 1200, 1.35);
+            Assert.Equal(Run(c, 0.4, 0.4, 16, 150, 30, symmetricCuts: true).Overall.U, Run(c, 0.4, 0.4, 16, 150, 30).Overall.U);
         }
 
         [Fact]

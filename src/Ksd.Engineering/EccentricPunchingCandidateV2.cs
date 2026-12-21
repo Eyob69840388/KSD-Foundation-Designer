@@ -18,7 +18,9 @@ namespace Ksd.Engineering.Concrete
     /// The edge-reinforcement condition of §6.4.2(5) is flagged where a column face is nearer than d to an edge.</item>
     /// <item>D2: M_Ed per axis = max(|M_int|, |M_int + H·t/2|), signs from the same combination.</item>
     /// <item>D3: switch. The moment of the linear soil pressure inside the perimeter is deducted (default) or not.</item>
-    /// <item>R1-T2: one-edge and corner perimeters with a moment take the larger of the Table 6.1 linear sum and §6.4.3(4)–(5) (u1*), see <see cref="EdgeColumnRule"/>.</item>
+    /// <item>R1-T2: one-edge and corner perimeters with a moment take the larger of the Table 6.1 linear sum and §6.4.3(4)–(5) (u1*), see <see cref="Options.EdgeColumnRule"/>.</item>
+    /// <item>R1-T2b (PM ruling of 2026-12-21): §6.4.3(4)–(5) only where the footing edges cut the 2d perimeter asymmetrically (<see cref="AsymmetricCut"/>).
+    /// A centred column is cut equally on opposite sides, so it keeps the linear sum. Off-centre columns stay out of scope (EP-5).</item>
     /// </list>
     /// Otherwise as candidate v1: Eq. 6.51 with k from Table 6.1 (EP-2), W = ∫|e|dl (EP-3), linear biaxial sum (EP-4), full contact and centred column (EP-5).
     /// </summary>
@@ -36,6 +38,8 @@ namespace Ksd.Engineering.Concrete
             public bool OneEdgeAndCornerShapes { get; set; } = true;
             /// <summary>R1-T2 (P1): apply §6.4.3(4)–(5) to one-edge and corner perimeters with a moment. False is for comparison only.</summary>
             public bool EdgeColumnRule { get; set; } = true;
+            /// <summary>R1-T2b: true applies §6.4.3(4)–(5) to symmetric cuts as well, as before the PM ruling of 2026-12-21. For comparison only.</summary>
+            public bool EdgeColumnRuleOnSymmetricCuts { get; set; }
             public int GridPoints { get; set; } = 4000;
         }
 
@@ -209,6 +213,18 @@ namespace Ksd.Engineering.Concrete
             return inward && !outward;
         }
 
+        /// <summary>
+        /// R1-T2b: is a perimeter that faces (sx, sy) one of an edge or corner column? Every edge faced must cut the 2d perimeter, and at least one of them must be
+        /// nearer than the opposite edge (TOL-T01). Clear distances from the column faces to the edges at −x, +x, −y, +y in metres.
+        /// </summary>
+        internal static bool AsymmetricCut(int sx, int sy, double exMinus, double exPlus, double eyMinus, double eyPlus, double twoD)
+        {
+            double fx = sx > 0 ? exPlus : exMinus, ox = sx > 0 ? exMinus : exPlus, fy = sy > 0 ? eyPlus : eyMinus, oy = sy > 0 ? eyMinus : eyPlus;
+            if ((sx != 0 && !(fx < twoD)) || (sy != 0 && !(fy < twoD))) return false;
+            bool Nearer(double f, double o) => f < o && ToleranceRegistry.Compare("TOL-T01", Length.Metres(f), Length.Metres(o)).Outcome != ComparisonOutcome.Within;
+            return (sx != 0 && Nearer(fx, ox)) || (sy != 0 && Nearer(fy, oy));
+        }
+
         /// <summary>D2: the signed moment with the larger magnitude of M_int and M_int + H·t/2.</summary>
         internal static double Larger(double atTop, double atMidDepth) => Math.Abs(atMidDepth) > Math.Abs(atTop) ? atMidDepth : atTop;
 
@@ -300,7 +316,7 @@ namespace Ksd.Engineering.Concrete
                 vred = N - (up * q.Area + bx * sx * o.Sx + by * sy * o.Sy - wOut * (q.Area - stemA));
                 double mX = kx * Remaining(my, baseY, q.Ixx / ifx, opt.DeductSoilPressureMoment) / q.Wx, mY = ky * Remaining(mx, baseX, q.Iyy / ify, opt.DeductSoilPressureMoment) / q.Wy;
                 double v = Math.Max(0, vred), s = v / q.U + mX + mY; byRule = false;
-                if (rule && ApplyEdgeColumnRule(sx, sy, eccX, eccY, ex < 2 * d, ey < 2 * d))
+                if (rule && (opt.EdgeColumnRuleOnSymmetricCuts || AsymmetricCut(sx, sy, ex, ex, ey, ey, 2 * d)) && ApplyEdgeColumnRule(sx, sy, eccX, eccY, ex < 2 * d, ey < 2 * d))
                 {
                     // §6.4.3(4): moment parallel to the edge added, with k for c1/(2c2) (c1 perpendicular to the edge) where that is larger than the ordinary k (AUD-R1-029); (5): uniform on u1*
                     double par = sx != 0 && sy != 0 ? 0 : sx != 0 ? mY * Math.Max(1, EccentricPunchingCandidate.K(hx, 2 * hy) / ky) : mX * Math.Max(1, EccentricPunchingCandidate.K(hy, 2 * hx) / kx);

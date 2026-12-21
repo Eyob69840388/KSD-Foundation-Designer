@@ -1,0 +1,6 @@
+    0 Warning(s)
+Passed!  - Failed:     0, Passed:   561, Skipped:     0, Total:   561, Duration: 4 m 36 s - Ksd.Core.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:   107, Skipped:     0, Total:   107, Duration: 694 ms - Ksd.P0.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    31, Skipped:     0, Total:    31, Duration: 5 s - Ksd.Persistence.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    80, Skipped:     0, Total:    80, Duration: 1 m 32 s - Ksd.Presentation.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    37, Skipped:     0, Total:    37, Duration: 21 s - Ksd.Reporting.Tests.dll (net8.0)

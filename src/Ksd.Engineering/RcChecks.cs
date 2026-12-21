@@ -499,7 +499,8 @@ namespace Ksd.Engineering.Concrete
                 _ => "perimeter open to the " + gov.Facing + " corner (Fig. 6.15)",
             };
             int shapeCode = gov.Type == EccentricPunchingCandidateV2.PerimeterType.EdgeCut && gov.Straight ? 5 : (int)gov.Type;
-            string betaRule = gov.EdgeColumnRuleGoverns ? "§6.4.3(4)–(5), u1* of Fig. 6.20, governs over the Table 6.1 linear sum" : "1 + Σ k·M_Ed·u/(V_Ed,red·W), Table 6.1, linear sum of the axes";
+            string betaRule = gov.EdgeColumnRuleGoverns ? "§6.4.3(4)–(5), u1* of Fig. 6.20, governs over the Table 6.1 linear sum" : "1 + Σ k·M_Ed·u/(V_Ed,red·W), Table 6.1, linear sum of the axes"
+                + (gov.Type == EccentricPunchingCandidateV2.PerimeterType.Inside ? "" : " (§6.4.3(4)–(5) does not apply: centred column, opposite edges cut equally)");
 
             res.Samples = new[] { d / 4, d / 2, d, 1.5 * d, 2 * d, aStar }.Select(a => (a, U: a == aStar ? gov.U : e.InsideAt(a))).Where(x => !double.IsNaN(x.U)).ToArray();
             var trace = new List<TraceEntry>
@@ -533,7 +534,7 @@ namespace Ksd.Engineering.Concrete
                 new TraceEntry("v_Rd(a*)", vRd, "MPa", "max(v_Rd,c,base, v_min)·2d/a", "CES 149 Eq. 6.50"),
             };
             if (betaFace > 1 || gov.Type != EccentricPunchingCandidateV2.PerimeterType.Inside)
-                trace.Add(new TraceEntry("U_table61", gov.Unbounded ? vEd / vRd : e.UWithoutEdgeColumnRule, "-", "for information: highest U with the Table 6.1 linear sum on every perimeter, without §6.4.3(4)–(5)", "PO decision P1"));
+                trace.Add(new TraceEntry("U_table61", gov.Unbounded ? vEd / vRd : e.UWithoutEdgeColumnRule, "-", "for information: highest U with the Table 6.1 linear sum on every perimeter, without §6.4.3(4)–(5)", "PO decision P1; PM ruling 2026-12-21 (T2b)"));
             trace.Add(new TraceEntry("edge_reinforcement", e.EdgeReinforcementRequired ? 1 : 0, "-", "1 when a column face is nearer than d to an edge", "CES 149 §6.4.2(5), §9.3.1.4"));
             var cr = e.EdgeReinforcementRequired
                 ? CheckResult.ScreeningWithOpenItems(CheckId, Math.Max(0, vEd), vRd, new[] { "edge reinforcement to §9.3.1.4: a column face is nearer than d to a footing edge" })
