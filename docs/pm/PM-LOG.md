@@ -13,6 +13,45 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-21 15:10 EAT: scope of the §6.4.3(4)–(5) edge-column rule (PM ruling, the owner's question)
+
+**Ruling: no, the rule is not intended for centred columns in small footings.**
+
+§6.4.3(4)–(5) (Fig. 6.20, reduced perimeter u1*) is for **edge and corner columns**. There the column sits next to a free edge, the control perimeter is open on one side (or on two adjacent sides), and the shear distribution is lopsided.
+
+A centred column in a small footing, where the 2d perimeter is cut equally on opposite sides, is not an edge column. Its free body stays symmetric.
+
+### Rule for KSD-FD-DEV (implement as T2b on `dev/r1-trial-1`, head `406032f`)
+
+1. **Apply §6.4.3(4)–(5) only where the cut is asymmetric:**
+   - the governing perimeter is cut by a free edge on one side only (edge case); or
+   - it is cut on two adjacent sides only (corner case).
+2. **Cuts on two opposite sides, or on all four sides** (a centred column in a small footing): use the β of Table 6.1 / eq. 6.51 with W1 for the actual cut perimeter. This keeps the 2026-12-19 answer that lines meeting two opposite edges keep the linear sum.
+3. **Mixed cases** (for example cut on three sides): take the larger U of the two rules.
+4. **Keep everything else:**
+   - AUD-R1-029 (the larger k for the parallel moment);
+   - the edge-reinforcement open item;
+   - RC07 uses the same rule.
+
+### Acceptance
+
+- Report how many of the 17 edge-rule FAILs in the 160 moment cases change, and why.
+- Rows 3.3 and 8.8 and the concentric cases are unchanged.
+- No case that is really an edge or corner case (asymmetric) gets a lower U than at `406032f`.
+- Update W14.
+
+**Auditor:** verify against your brute force, with the asymmetry test applied independently.
+
+---
+
+## 2026-12-21: Product Owner decision on sizing and the analytical domain (AUD-R1-030)
+
+Automatic sizing prefers footings with overhang/h ≤ 2.0, with a per-footing switch to allow thinner ones (these then show "FEM required").
+
+Implemented in `8cca823`; evidence in `406032f`; 795 tests. Awaiting audit.
+
+---
+
 ## 2026-12-19 22:00 EAT: instructions to KSD-FD-DEV (trial build 1, `dev/r1-trial-1`)
 
 **Status when written:** T1 to T3 done (`fdbf186`, 744 tests). The auditor has reviewed T2 and T3 (DR-09) and raised AUD-R1-029.
