@@ -557,7 +557,7 @@ namespace Ksd.App.Wpf
             var dir = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(dlg.FileName) ?? ".", "KSD-reports-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture));
             try
             {
-                var files = Ksd.Reporting.Documents.ProjectReportSet.ExportAll(vm.Repository, dir);
+                var files = Ksd.Reporting.Documents.ProjectReportSet.ExportAll(vm.Repository, dir, vm.Workspace.Profile.Hash);
                 MessageBox.Show($"{files.Count} files written to {dir}.", "Reports");
             }
             catch (Exception ex) { MessageBox.Show("Report export failed: " + ex.Message, "Reports"); }

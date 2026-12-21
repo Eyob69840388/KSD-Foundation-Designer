@@ -18,6 +18,7 @@ namespace Ksd.Reporting
     /// Builds report content from STORED data only: design revisions, their gated calculation records and traces (check_result tables),
     /// the immutable input snapshot the revision was calculated from, the stored code profile and the revision record. Nothing is
     /// recalculated, so a report regenerated from a revision is identical whatever the current engine or inputs (historical integrity).
+    /// The exception is the status (AUD-R1-031): the latest revision of a footing is shown as STALE when the saved inputs changed after it. Its stored values stay as they are.
     /// Missing data is reported as missing; no value, clause or calculation is invented.
     /// </summary>
     public sealed class ReportBuilder
@@ -26,6 +27,8 @@ namespace Ksd.Reporting
         public ReportBuilder(ProjectRepository repo) { _repo = repo ?? throw new ArgumentNullException(nameof(repo)); }
         private KsdStore Store => _repo.Store;
         public Func<DateTime> Clock { get; set; } = () => DateTime.UtcNow;
+        /// <summary>Hash of the code profile in use, as in the application. Null: the profile each design was calculated with.</summary>
+        public string? CurrentProfileHash { get; set; }
         /// <summary>Test hook: replaces the stored revision-record lookup (e.g. to simulate a revision saved before Batch 10).</summary>
         internal Func<string, RevisionRecord?>? RecordSource { get; set; }
 
@@ -185,15 +188,69 @@ namespace Ksd.Reporting
             return StatusPresenter.ForVerdict(d.Record.Verdict, d.Record.FinalPass, d.Record.AnyUnderlyingFailure);
         }
 
+        // ------------------------------------------------------------------ status against the current inputs (AUD-R1-031)
+        /// <summary>Status of a stored design as the reports show it. A design that is not current is never verified.</summary>
+        internal sealed class Shown
+        {
+            public RevisionData D = null!;
+            public StatusBadge Badge = null!;
+            public bool Verified, Stale;
+            /// <summary>"current", or what happened to the design after it was stored.</summary>
+            public string Currency = "current";
+            public bool Outdated => Currency != "current";
+        }
+
+        /// <summary>Same rule as <see cref="ProjectWorkspace.IsStale"/>: the hash of the saved inputs against the hash stored with the design.</summary>
+        internal Shown Show(ProjectDocument current, RevisionData d)
+        {
+            var stored = Overall(d, out var verified); var s = new Shown { D = d, Badge = stored, Verified = verified };
+            var f = current.Foundations.FirstOrDefault(x => x.Ref == d.FootingRef);
+            bool same = f?.Design != null && f.Design.RevisionId == d.Rev.Id;
+            var hash = d.Record != null && d.Record.InputHash.Length > 0 ? d.Record.InputHash : same ? f!.Design!.InputHash : null;
+            s.Stale = f != null && hash != null && hash != ProjectWorkspace.InputHash(current, f, CurrentProfileHash ?? d.Rev.ProfileHash);
+            if (s.Stale) s.Currency = "SUPERSEDED (STALE): inputs changed after this revision";
+            else if (f == null) s.Currency = "SUPERSEDED: the foundation is no longer in the project";
+            else if (f.Design == null) s.Currency = "SUPERSEDED: no current design";
+            else if (!same) s.Currency = "SUPERSEDED: design changed after this revision";
+            if (!s.Outdated) return s;
+            bool failed = stored.Severity == Severity.Failure;                      // a calculated failure stays visible
+            var label = s.Stale ? StatusPresenter.Stale.Label : "SUPERSEDED - not the current design";
+            s.Badge = new StatusBadge(DisplayStatus.Stale, label + (failed ? $" (stored result: {stored.Label})" : ""), failed ? Severity.Failure : Severity.Warning,
+                s.Stale ? StatusPresenter.Stale.Explanation : s.Currency + ". The stored result is kept for reference only.", stored.UnderlyingFailure);
+            s.Verified = false;
+            return s;
+        }
+
+        private static void OutdatedBanner(ReportDocument doc, IEnumerable<Shown> shown)
+        {
+            var all = shown.ToList();
+            var stale = all.Where(x => x.Stale).Select(x => x.D.FootingRef).ToList(); var other = all.Where(x => x.Outdated && !x.Stale).Select(x => x.D.FootingRef).ToList();
+            if (stale.Count > 0) doc.Banners.Add(new Banner($"STALE DESIGN: {string.Join(", ", stale)}. The inputs changed after the stored design, so the stored results do not apply to the current inputs. Design again, save and export.", Tone.Warning));
+            if (other.Count > 0) doc.Banners.Add(new Banner($"SUPERSEDED DESIGN: {string.Join(", ", other)}. The stored revision is not the current design. Save a new design and export.", Tone.Warning));
+        }
+
+        /// <summary>As <see cref="ProjectWorkspace.GroupingStale"/>. Records saved before R1-T2d hold no hash: they are stale when a member design is stale or the limit changed.</summary>
+        private bool GroupingStale(ProjectDocument current, GroupingRecord g)
+        {
+            if (g.InputHash != null && g.MemberRefs != null) return g.InputHash != ProjectWorkspace.GroupingHash(current, g.MemberRefs, CurrentProfileHash ?? g.ProfileHash ?? "");
+            var latest = _repo.LatestRevisions(); var refs = g.Groups.SelectMany(x => x.Members).ToList();
+            return g.MaxMaterialIncrease != current.Grouping.MaxMaterialIncrease || refs.Any(r => latest.TryGetValue(r, out var id) && Show(current, Load(id)).Stale);
+        }
+
+        private const string GroupingStaleSuffix = " - STALE: inputs changed after the grouping";
+
         // ------------------------------------------------------------------ footing report
         public ReportDocument Footing(string revisionId)
         {
             var d = Load(revisionId);
             var rec = d.Record;
-            var badge = Overall(d, out var verified);
+            var badge = Overall(d, out var verified); Shown? shown = null;
+            // an older revision is a historical record and stays as it was; the latest one stands for the current design
+            if (_repo.LatestRevisions().TryGetValue(d.FootingRef, out var latest) && latest == revisionId) { shown = Show(CurrentInputs().Doc, d); badge = shown.Badge; verified = shown.Verified; }
             bool approved = d.Rev.Status == "Approved";
             var doc = NewDocument(ReportKind.Footing, $"Detailed calculation report — footing {d.FootingRef}", d.FootingRef, d.Doc, revisionId);
             doc.Watermark = verified && approved ? null : verified ? NotApproved : Preliminary;
+            if (shown != null) OutdatedBanner(doc, new[] { shown });
             Safeguards(doc, d, badge, verified, approved);
             Identification(doc, d);
 
@@ -580,25 +637,20 @@ namespace Ksd.Reporting
             doc.Identification.Add(new KeyValue("Calculation revisions", string.Join(", ", revs.Select(r => $"{r.FootingRef}: {r.Rev.Id}"))));
         }
 
-        private static string Current(ProjectDocument current, RevisionData d)
-        {
-            var f = current.Foundations.FirstOrDefault(x => x.Ref == d.FootingRef);
-            if (f?.Design == null) return "no current design";
-            return f.Design.RevisionId == d.Rev.Id ? "current" : "SUPERSEDED: inputs or design changed after this revision";
-        }
-
         public ReportDocument ProjectSummary()
         {
             var (pd, sha, sid) = CurrentInputs();
             var revs = Latest(pd);
             var doc = NewDocument(ReportKind.ProjectSummary, "Foundation design summary", pd.Info.Name, pd, SetId(revs.Select(r => r.Rev.Id)));
             ProjectIdentification(doc, pd, sha, sid, revs);
-            var badges = revs.Select(r => (r, b: Overall(r, out var v), v, approved: r.Rev.Status == "Approved")).ToList();
+            var shown = revs.Select(r => Show(pd, r)).ToList();
+            var badges = shown.Select(s => (r: s.D, b: s.Badge, v: s.Verified, approved: s.D.Rev.Status == "Approved")).ToList();
             bool allVerified = badges.Count > 0 && badges.All(x => x.v && x.approved) && pd.Foundations.All(f => revs.Any(r => r.FootingRef == f.Ref));
             doc.Watermark = allVerified ? null : Preliminary;
             int nVer = badges.Count(x => x.v);
             doc.Banners.Add(new Banner($"{pd.Foundations.Count} foundation(s); {revs.Count} with a stored revision; {nVer} verified; {badges.Count(x => x.b.Severity == Severity.Failure)} with calculated failures.", nVer == pd.Foundations.Count && nVer > 0 ? Tone.Ok : Tone.Warning));
             if (!allVerified) doc.Banners.Add(new Banner(Preliminary + ": the project contains foundations that are not verified, not approved or not designed.", Tone.Failure));
+            OutdatedBanner(doc, shown);
             var s1 = new ReportSection("1", "Design basis");
             s1.Add(new KeyValueBlock().Add("Scope", "R1: F01 isolated column footings and F02 isolated wall footings").Add("Code profile", string.Join(", ", revs.Select(r => $"{r.ProfileId} v{r.ProfileVersion}").Distinct()))
                 .Add("Reports", "Each foundation has a detailed calculation report generated from the revision listed below"));
@@ -609,7 +661,7 @@ namespace Ksd.Reporting
                 var rec = r.Record; var maxRow = r.Results.Where(x => x.Utilization.HasValue).OrderByDescending(x => x.Utilization).FirstOrDefault();
                 t.Row(ToneOf(b.Severity), r.FootingRef, r.Type.ToString(), rec == null ? "" : $"{F(rec.LMm)} × {F(rec.BMm)} × {F(rec.ThicknessMm)}",
                     rec == null ? "" : $"T{F(rec.BarsX.DiameterMm)}@{F(rec.BarsX.SpacingMm)} / T{F(rec.BarsY.DiameterMm)}@{F(rec.BarsY.SpacingMm)}", rec?.GroupId ?? "", b.Label, R(maxRow?.Utilization), maxRow?.CheckId ?? "",
-                    $"{ShortId(r.Rev.Id)} ({r.Rev.Status})", Current(pd, r));
+                    $"{ShortId(r.Rev.Id)} ({r.Rev.Status})", shown.First(s => s.D == r).Currency);
             }
             foreach (var f in pd.Foundations.Where(f => revs.All(r => r.FootingRef != f.Ref)).OrderBy(f => f.Ref, StringComparer.Ordinal))
                 t.Row(Tone.Warning, f.Ref, f.Type.ToString(), "", "", "", "NO STORED REVISION (not designed or not saved)", "", "", "", "");
@@ -628,14 +680,15 @@ namespace Ksd.Reporting
             var s3 = new ReportSection("3", "Foundation layout");
             s3.Add(new FigureBlock("layout", "Foundation layout from the stored revision records (outline, support, reference, group; colour = status).",
                 Figures.Layout(revs.Where(r => r.Record != null).Select(r => r.Record!).ToList(), x => x.FootingRef + (x.GroupId != null ? $"\n[{x.GroupId}]" : "") + $"\n{F(x.LMm)}×{F(x.BMm)}",
-                    x => ToneOf(Overall(revs.First(r => r.FootingRef == x.FootingRef), out _).Severity))));
+                    x => ToneOf(shown.First(s => s.D.FootingRef == x.FootingRef).Badge.Severity))));
             var g = _repo.GetGroupingRecord();
             var s4 = new ReportSection("4", "Groups");
             if (g == null) s4.Add(new Paragraph("No grouping result stored.", Tone.Note));
             else
             {
                 var gt = new TableBlock { Title = "Stored grouping result" }.Columns(("Group", 0.7), ("Members", 2.2), ("Status", 1.6), ("Common design", 2.2), ("Δ concrete", 0.9), ("Δ steel", 0.9), ("Δ objective", 0.9));
-                foreach (var x in g.Groups) gt.Row(x.Status == "Accepted" ? Tone.Normal : Tone.Caution, x.Id, string.Join(", ", x.Members), x.Status, x.Common ?? "", x.ConcreteIncrease.ToString("P2", CultureInfo.InvariantCulture), x.SteelIncrease.ToString("P2", CultureInfo.InvariantCulture), x.ObjectiveIncrease.ToString("P2", CultureInfo.InvariantCulture));
+                bool groupStale = GroupingStale(pd, g);
+                foreach (var x in g.Groups) gt.Row(groupStale ? Tone.Warning : x.Status == "Accepted" ? Tone.Normal : Tone.Caution, x.Id, string.Join(", ", x.Members), x.Status + (groupStale ? GroupingStaleSuffix : ""), x.Common ?? "", x.ConcreteIncrease.ToString("P2", CultureInfo.InvariantCulture), x.SteelIncrease.ToString("P2", CultureInfo.InvariantCulture), x.ObjectiveIncrease.ToString("P2", CultureInfo.InvariantCulture));
                 s4.Add(gt);
             }
             doc.Sections.AddRange(new[] { s1, s2, s3, s4 });
@@ -648,9 +701,11 @@ namespace Ksd.Reporting
             var revs = Latest(pd).Where(r => r.Record != null).ToList();
             var doc = NewDocument(ReportKind.QuantitySchedule, "Foundation and reinforcement quantity schedule", pd.Info.Name, pd, SetId(revs.Select(r => r.Rev.Id)));
             ProjectIdentification(doc, pd, sha, sid, revs);
-            bool allVerified = revs.Count > 0 && revs.All(r => r.Record!.FinalPass && r.Rev.Status == "Approved");
+            var shown = revs.ToDictionary(r => r.FootingRef, r => Show(pd, r), StringComparer.Ordinal);
+            bool allVerified = revs.Count > 0 && revs.All(r => shown[r.FootingRef].Verified && r.Rev.Status == "Approved");
             doc.Watermark = allVerified ? null : Preliminary;
             if (!allVerified) doc.Banners.Add(new Banner(Preliminary + ": quantities of unverified designs are for estimating only.", Tone.Failure));
+            OutdatedBanner(doc, shown.Values);
             var marks = revs.GroupBy(r => (r.Type, r.Record!.LMm, r.Record.BMm, r.Record.ThicknessMm, BX: r.Record.BarsX.ToString(), BY: r.Record.BarsY.ToString())).OrderBy(g => g.Min(x => x.FootingRef), StringComparer.Ordinal).ToList();
             var t = new TableBlock { Title = "Schedule by footing mark (identical type, dimensions and bars)", TotalsRow = true }
                 .Columns(("Mark", 0.6), ("Footings", 1.6), ("No.", 0.4), ("L × B × h (mm)", 1.4), ("V_c each m³", 0.9), ("V_c total m³", 0.9), ("Bars X (each)", 1.5), ("Bars Y (each)", 1.5), ("Steel each kg", 0.9), ("Steel total kg", 0.9), ("Status", 1.4));
@@ -659,11 +714,15 @@ namespace Ksd.Reporting
             {
                 var r = m.First().Record!; int n = m.Count(); i++;
                 vt += r.ConcreteM3 * n; st += r.SteelKg * n;
-                var worst = m.Select(x => Overall(x, out _)).OrderByDescending(b => b.Severity).First();
-                t.Row(ToneOf(worst.Severity), "M" + i.ToString(CultureInfo.InvariantCulture), string.Join(", ", m.Select(x => x.FootingRef)), n.ToString(CultureInfo.InvariantCulture),
+                var worst = m.Select(x => shown[x.FootingRef]).OrderByDescending(x => x.Badge.Severity).First();
+                // identical footings share one mark: name the members that are not current unless all of them are
+                var old = m.Where(x => shown[x.FootingRef].Outdated).Select(x => x.FootingRef).ToList();
+                var status = old.Count == 0 || (old.Count == n && m.All(x => shown[x.FootingRef].Badge.Label == worst.Badge.Label)) ? worst.Badge.Label
+                    : string.Join(" | ", m.GroupBy(x => shown[x.FootingRef].Badge.Label).Select(x => string.Join(", ", x.Select(y => y.FootingRef)) + ": " + x.Key));
+                t.Row(ToneOf(worst.Badge.Severity), "M" + i.ToString(CultureInfo.InvariantCulture), string.Join(", ", m.Select(x => x.FootingRef)), n.ToString(CultureInfo.InvariantCulture),
                     $"{F(r.LMm)} × {F(r.BMm)} × {F(r.ThicknessMm)}", F(r.ConcreteM3, "0.000"), F(r.ConcreteM3 * n, "0.000"),
                     $"{r.BarCountX} T{F(r.BarsX.DiameterMm)} @ {F(r.BarsX.SpacingMm)} × {F(r.BarLengthXMm)}", $"{r.BarCountY} T{F(r.BarsY.DiameterMm)} @ {F(r.BarsY.SpacingMm)} × {F(r.BarLengthYMm)}",
-                    F(r.SteelKg, "0.0"), F(r.SteelKg * n, "0.0"), worst.Label);
+                    F(r.SteelKg, "0.0"), F(r.SteelKg * n, "0.0"), status);
             }
             t.Row(Tone.Note, "Total", "", revs.Count.ToString(CultureInfo.InvariantCulture), "", "", F(vt, "0.000"), "", "", "", F(st, "0.0"), "");
             t.Note = "Straight bottom bars only (length = span − 2c, 0.00617·φ² kg/m, ALG-C36); laps, bends, starters, top bars and blinding are not included. Quantities are from the stored revision records.";
@@ -690,10 +749,13 @@ namespace Ksd.Reporting
             var doc = NewDocument(ReportKind.Group, $"Group footing calculation report — group {g.Id}", g.Id, pd, SetId(members.Select(m => m.Rev.Id)));
             ProjectIdentification(doc, pd, sha, sid, members);
             doc.Identification.Add(new KeyValue("Grouping result", $"saved {gr.SavedUtc:u}; material-increase limit {gr.MaxMaterialIncrease:P0}"));
-            var statuses = members.Select(m => (m, b: Overall(m, out var v), v)).ToList();
-            bool allVer = statuses.Count == g.Members.Count && statuses.All(x => x.v && x.m.Rev.Status == "Approved");
+            var shown = members.Select(m => Show(pd, m)).ToList(); bool groupStale = GroupingStale(pd, gr);
+            var statuses = shown.Select(s => (m: s.D, b: s.Badge, v: s.Verified)).ToList();
+            bool allVer = !groupStale && statuses.Count == g.Members.Count && statuses.All(x => x.v && x.m.Rev.Status == "Approved");
             doc.Watermark = allVer ? null : Preliminary;
-            doc.Banners.Add(new Banner($"Group status: {g.Status}. Common design {g.Common ?? "(none)"}.", g.Status == "Accepted" ? Tone.Caution : Tone.Warning));
+            doc.Banners.Add(new Banner($"Group status: {g.Status}{(groupStale ? GroupingStaleSuffix : "")}. Common design {g.Common ?? "(none)"}.", g.Status == "Accepted" && !groupStale ? Tone.Caution : Tone.Warning));
+            if (groupStale) doc.Banners.Add(new Banner("STALE GROUPING: member inputs or grouping preferences changed after this result. Run the grouping again and save.", Tone.Warning));
+            OutdatedBanner(doc, shown);
             if (!allVer) doc.Banners.Add(new Banner(Preliminary + ": one or more member designs are not verified or not approved.", Tone.Failure));
             if (!g.OptimalityEstablished && g.Common != null) doc.Banners.Add(new Banner("OPTIMALITY NOT ESTABLISHED for the common candidate.", Tone.Caution));
             foreach (var m in g.Members.Where(x => !latest.ContainsKey(x))) doc.Banners.Add(new Banner($"{m}: no stored revision; member calculations are missing.", Tone.Failure));
@@ -701,7 +763,7 @@ namespace Ksd.Reporting
             foreach (var (m, b, v) in statuses.Where(x => x.b.Severity == Severity.Failure)) doc.Banners.Add(new Banner($"{m.FootingRef}: {b.Label}", Tone.Failure));
 
             var s1 = new ReportSection("1", "Group definition");
-            s1.Add(new KeyValueBlock().Add("Members", string.Join(", ", g.Members)).Add("Status", g.Status)
+            s1.Add(new KeyValueBlock().Add("Members", string.Join(", ", g.Members)).Add("Status", g.Status + (groupStale ? GroupingStaleSuffix : ""))
                 .Add("Common design", g.Common == null ? "(none)" : $"{F(g.CommonLMm ?? 0)} × {F(g.CommonBMm ?? 0)} × {F(g.CommonThicknessMm ?? 0)} mm, X {g.CommonBarsX}, Y {g.CommonBarsY}")
                 .Add("Material increase", $"concrete {g.ConcreteIncrease:P2}, steel {g.SteelIncrease:P2}, objective {g.ObjectiveIncrease:P2} (limit {gr.MaxMaterialIncrease:P0})")
                 .Add("Method", "Common candidate searched over the intersection of member domains; every member re-verified under all of its own combinations (ALG-C35)."));
@@ -728,7 +790,7 @@ namespace Ksd.Reporting
                 mt.Row(ToneOf(b.Severity), m.FootingRef, $"{ShortId(m.Rev.Id)} ({m.Rev.Status})", m.Record == null ? "" : $"{F(m.Record.LMm)}×{F(m.Record.BMm)}×{F(m.Record.ThicknessMm)} {m.Record.BarsX}/{m.Record.BarsY}", b.Label, R(mx?.Utilization), mx?.CheckId ?? "");
             }
             s4.Add(mt);
-            s4.Add(new FigureBlock("group-layout", $"Layout of group {g.Id} members (stored placements).", Figures.Layout(members.Where(m => m.Record != null).Select(m => m.Record!).ToList(), x => x.FootingRef, x => ToneOf(Overall(members.First(m => m.FootingRef == x.FootingRef), out _).Severity))));
+            s4.Add(new FigureBlock("group-layout", $"Layout of group {g.Id} members (stored placements).", Figures.Layout(members.Where(m => m.Record != null).Select(m => m.Record!).ToList(), x => x.FootingRef, x => ToneOf(shown.First(s => s.D.FootingRef == x.FootingRef).Badge.Severity))));
             var s5 = new ReportSection("A", "Appendix: member calculation summaries") { PageBreakBefore = true };
             foreach (var (m, b, v) in statuses)
             {

@@ -201,6 +201,10 @@ namespace Ksd.Presentation.Model
         public string SchemaId { get; set; } = Schema;
         public DateTime SavedUtc { get; set; }
         public double MaxMaterialIncrease { get; set; }
+        /// <summary>AUD-R1-031: the inputs this result was computed from (members offered, input hash, profile hash). Null in records saved before R1-T2d.</summary>
+        public List<string>? MemberRefs { get; set; }
+        public string? InputHash { get; set; }
+        public string? ProfileHash { get; set; }
         public List<GroupRecord> Groups { get; set; } = new List<GroupRecord>();
         public List<string> Excluded { get; set; } = new List<string>();
     }

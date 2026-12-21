@@ -908,6 +908,7 @@ namespace Ksd.Presentation
             if (latest == null) return $"EXPORT: {rec.Ref} has no saved revision and will not appear in the exported reports. Save first.";
             if (_ws.HasUnsavedChanges || rec.Design?.RevisionId != latest)
                 return $"WARNING: this preview shows the CURRENT design; the export uses saved revision {latest}, which may differ. Save to export what is shown.";
+            if (_ws.IsStale(rec)) return $"WARNING: the inputs changed after saved revision {latest}. The exported reports show this design as STALE. Design again and save.";
             return $"Export source: saved revision {latest} (matches this preview).";
         }
     }

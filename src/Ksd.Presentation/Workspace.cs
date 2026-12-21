@@ -216,11 +216,14 @@ namespace Ksd.Presentation
         }
 
         /// <summary>Hash of every input that affects the engine result of this foundation (plan position and notes excluded).</summary>
-        public string InputHash(FoundationRecord rec)
+        public string InputHash(FoundationRecord rec) => InputHash(Document, rec, Profile.Hash);
+
+        /// <summary>The same hash for a stored document: the reports use it to find designs whose inputs changed (AUD-R1-031).</summary>
+        public static string InputHash(ProjectDocument document, FoundationRecord rec, string profileHash)
         {
             var c = ProjectJson.Clone(rec);
             c.Design = null; c.Notes = ""; c.X = 0; c.Y = 0; c.RotationDeg = 0; c.FoundingLevelZ = 0;
-            return ProjectJson.Sha256(ProjectJson.Serialize(new object[] { c, Document.Settings, Document.Sizing, Profile.Hash }));
+            return ProjectJson.Sha256(ProjectJson.Serialize(new object[] { c, document.Settings, document.Sizing, profileHash }));
         }
 
         public bool IsStale(FoundationRecord rec) => rec.Design != null && rec.Design.InputHash != InputHash(rec);
@@ -375,10 +378,13 @@ namespace Ksd.Presentation
         private static string Fmt(double? v) => v.HasValue ? v.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : "-";
 
         // ------------------------------------------------------------------ grouping
-        private string GroupingHash(IEnumerable<FoundationRecord> members) =>
-            ProjectJson.Sha256(ProjectJson.Serialize(new object[] { members.Select(InputHash).ToArray(), Document.Grouping }));
+        private string GroupingHash(IReadOnlyList<string> memberRefs) => GroupingHash(Document, memberRefs, Profile.Hash);
 
-        public bool GroupingStale => Grouping != null && GroupingInputHash != GroupingHash(Document.Foundations.Where(f => Grouping.MemberRefs.Contains(f.Ref)));
+        /// <summary>Hash of the inputs of a grouping result: every member offered for grouping and the grouping preferences.</summary>
+        public static string GroupingHash(ProjectDocument document, IReadOnlyList<string> memberRefs, string profileHash) =>
+            ProjectJson.Sha256(ProjectJson.Serialize(new object[] { document.Foundations.Where(f => memberRefs.Contains(f.Ref)).Select(f => InputHash(document, f, profileHash)).ToArray(), document.Grouping }));
+
+        public bool GroupingStale => Grouping != null && GroupingInputHash != GroupingHash(Grouping.MemberRefs);
 
         /// <summary>Recommends groups from fresh individual sizing results (members without one are re-sized first, deterministically).</summary>
         public Task<GroupingResult> GroupAsync(IReadOnlyList<string>? refs, CancellationToken ct) => Task.Run(() =>
@@ -434,7 +440,7 @@ namespace Ksd.Presentation
         private void SetGrouping(GroupingResult g, string action, string description)
         {
             Grouping = g;
-            GroupingInputHash = GroupingHash(Document.Foundations.Where(f => g.MemberRefs.Contains(f.Ref)));
+            GroupingInputHash = GroupingHash(g.MemberRefs);
             AddHistory(action, description);
             Notify(WorkspaceChangeKind.Grouping);
         }

@@ -163,6 +163,7 @@ namespace Ksd.Presentation
             return new GroupingRecord
             {
                 SavedUtc = DateTime.UtcNow, MaxMaterialIncrease = ws.Document.Grouping.MaxMaterialIncrease,
+                MemberRefs = g.MemberRefs.ToList(), InputHash = ws.GroupingInputHash, ProfileHash = ws.Profile.Hash,
                 Excluded = g.Excluded.Select(kv => kv.Key + ": " + kv.Value).ToList(),
                 Groups = g.Groups.Select(x => new GroupRecord
                 {

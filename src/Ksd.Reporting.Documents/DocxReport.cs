@@ -309,9 +309,9 @@ namespace Ksd.Reporting.Documents
     /// <summary>Exports the complete report set of a saved project: every foundation's latest stored revision, every stored group, the project summary and the quantity schedule.</summary>
     public static class ProjectReportSet
     {
-        public static IReadOnlyList<string> ExportAll(Ksd.Presentation.ProjectRepository repo, string directory)
+        public static IReadOnlyList<string> ExportAll(Ksd.Presentation.ProjectRepository repo, string directory, string? currentProfileHash = null)
         {
-            var b = new ReportBuilder(repo);
+            var b = new ReportBuilder(repo) { CurrentProfileHash = currentProfileHash };
             var files = new List<string>();
             foreach (var kv in repo.LatestRevisions().OrderBy(k => k.Key, StringComparer.Ordinal))
                 files.AddRange(ReportExporter.Export(b.Footing(kv.Value), directory, $"footing-{Safe(kv.Key)}-{ReportBuilder.ShortId(kv.Value)}"));
