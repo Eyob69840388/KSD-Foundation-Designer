@@ -1,0 +1,66 @@
+B1 same name, same position, same reactions;F-1;X=10;Y=20;Gk=-;src=-;switch=off
+B1 same name, same position, same reactions;F-2;X=16;Y=20;Gk=-;src=-;switch=off
+B1 same name, same position, same reactions;msg;F-1: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B1 same name, same position, same reactions;msg;F-2: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B1 same name, same position, same reactions;msg;F-1: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B1 same name, same position, same reactions;msg;F-2: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B2 same name, same position, SLS/ULS +10%;F-1;X=10;Y=20;Gk=-;src=-;switch=off
+B2 same name, same position, SLS/ULS +10%;F-2;X=16;Y=20;Gk=-;src=-;switch=off
+B2 same name, same position, SLS/ULS +10%;msg;F-1: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B2 same name, same position, SLS/ULS +10%;msg;F-2: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B2 same name, same position, SLS/ULS +10%;msg;F-1: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B2 same name, same position, SLS/ULS +10%;msg;F-2: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B2b same name, same position, reactions below G_k;F-1;X=10;Y=20;Gk=-;src=-;switch=off
+B2b same name, same position, reactions below G_k;F-2;X=16;Y=20;Gk=-;src=-;switch=off
+B2b same name, same position, reactions below G_k;msg;F-1: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B2b same name, same position, reactions below G_k;msg;F-2: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B2b same name, same position, reactions below G_k;msg;F-1: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B2b same name, same position, reactions below G_k;msg;F-2: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B3 support 1 moved 0.5 m in x;F-1;X=10.5;Y=20;Gk=-;src=-;switch=off
+B3 support 1 moved 0.5 m in x;F-2;X=16;Y=20;Gk=-;src=-;switch=off
+B3 support 1 moved 0.5 m in x;msg;F-1: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B3 support 1 moved 0.5 m in x;msg;F-2: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B3 support 1 moved 0.5 m in x;msg;F-1: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B3 support 1 moved 0.5 m in x;msg;F-2: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B4a support 1 moved 0.001 m;F-1;X=10.001;Y=20;Gk=-;src=-;switch=off
+B4a support 1 moved 0.001 m;F-2;X=16;Y=20;Gk=-;src=-;switch=off
+B4a support 1 moved 0.001 m;msg;F-1: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B4a support 1 moved 0.001 m;msg;F-2: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B4a support 1 moved 0.001 m;msg;F-1: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B4a support 1 moved 0.001 m;msg;F-2: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B4b support 1 moved 0.010 m;F-1;X=10.01;Y=20;Gk=-;src=-;switch=off
+B4b support 1 moved 0.010 m;F-2;X=16;Y=20;Gk=-;src=-;switch=off
+B4b support 1 moved 0.010 m;msg;F-1: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B4b support 1 moved 0.010 m;msg;F-2: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B4b support 1 moved 0.010 m;msg;F-1: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B4b support 1 moved 0.010 m;msg;F-2: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B5 support 1 renamed 1A, same position;F-1;X=10;Y=20;Gk=1000;src=take-down rev A;switch=E. D./trial
+B5 support 1 renamed 1A, same position;F-1A;X=10;Y=20;Gk=-;src=-;switch=off
+B5 support 1 renamed 1A, same position;F-2;X=16;Y=20;Gk=-;src=-;switch=off
+B5 support 1 renamed 1A, same position;msg;F-2: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B5 support 1 renamed 1A, same position;msg;F-2: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B6 supports 1 and 2 swap positions;F-1;X=16;Y=20;Gk=-;src=-;switch=off
+B6 supports 1 and 2 swap positions;F-2;X=10;Y=20;Gk=-;src=-;switch=off
+B6 supports 1 and 2 swap positions;msg;F-1: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B6 supports 1 and 2 swap positions;msg;F-2: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B6 supports 1 and 2 swap positions;msg;F-1: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B6 supports 1 and 2 swap positions;msg;F-2: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B8 footing F-1 moved on plan by the user, support unchanged;F-1;X=10;Y=20;Gk=-;src=-;switch=off
+B8 footing F-1 moved on plan by the user, support unchanged;F-2;X=16;Y=20;Gk=-;src=-;switch=off
+B8 footing F-1 moved on plan by the user, support unchanged;msg;F-1: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B8 footing F-1 moved on plan by the user, support unchanged;msg;F-2: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B8 footing F-1 moved on plan by the user, support unchanged;msg;F-1: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B8 footing F-1 moved on plan by the user, support unchanged;msg;F-2: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B9 G_k without source on F-1;F-1;X=10;Y=20;Gk=-;src=-;switch=off
+B9 G_k without source on F-1;F-2;X=16;Y=20;Gk=-;src=-;switch=off
+B9 G_k without source on F-1;msg;F-1: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B9 G_k without source on F-1;msg;F-2: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B9 G_k without source on F-1;msg;F-1: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B9 G_k without source on F-1;msg;F-2: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B7a wall W-11 same supports and positions;W-11;X=1;Y=0;Gk=-;src=-;switch=off
+B7a wall W-11 same supports and positions;msg;W-11: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B7a wall W-11 same supports and positions;msg;W-11: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+B7b wall W-11 one support moved 0.5 m along the wall;W-11;X=1.1666666666666667;Y=0;Gk=-;src=-;switch=off
+B7b wall W-11 one support moved 0.5 m along the wall;msg;W-11: the declared G_k (1000 kN) was not carried over to the new reactions. Enter G_k and its source again.
+B7b wall W-11 one support moved 0.5 m along the wall;msg;W-11: the declaration "Allow thinner footing" was not carried over to the new reactions. Declare it again if it is still needed.
+Passed: 1

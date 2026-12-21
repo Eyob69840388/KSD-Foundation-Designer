@@ -1,0 +1,7 @@
+Regression in the auditor's cloud (Linux) clone of research/ev-04c-r02 at 9e8ecda, SDK 8.0.134. Stub API build (no ETABS).
+Passed!  - Failed:     0, Passed:   345, Skipped:     0, Total:   345, Duration: 1 m 33 s - Ksd.Core.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:   101, Skipped:     0, Total:   101, Duration: 328 ms - Ksd.P0.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    31, Skipped:     0, Total:    31, Duration: 911 ms - Ksd.Persistence.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    67, Skipped:     0, Total:    67, Duration: 37 s - Ksd.Presentation.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    30, Skipped:     0, Total:    30, Duration: 20 s - Ksd.Reporting.Tests.dll (net8.0)
+Total 574 passed, 0 failed, 0 skipped. Reference for TESTER P4 (Windows, real-API build).

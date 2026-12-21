@@ -30,3 +30,4 @@
 - 20:08Z: DR-09 closed at 6e28175. 790/790; trial verdict YES WITH CONDITIONS. Native ETABS tests not run. STOPPED.
 - 2026-12-21 12:45Z: DR-10 closed at 1c9cad3 (AUD-R1-030, T2b, T2c). 832/832. New AUD-R1-031 (MEDIUM, older than the delta). STOPPED.
 - 2026-12-21 13:23Z: DR-11 closed at ce7ecbb (T2d). 840/840. AUD-R1-031 CLOSED. No new finding. STOPPED.
+- 2026-12-21 14:04Z: DR-12 references frozen at ce7ecbb (T3a 19 cases, T3b 12 cases, R02/NA criteria). Waiting for DEV T3a–T3c.
