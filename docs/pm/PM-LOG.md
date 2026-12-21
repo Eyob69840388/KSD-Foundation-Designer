@@ -13,6 +13,24 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-21 17:00 EAT: session environments (the owner moved DEV and AUDITOR to the cloud)
+
+| Session | Runs | Can | Cannot |
+|---|---|---|---|
+| KSD-FD-DEV | Cloud (Linux) | Engine code, Linux-buildable projects and tests; commit and push | Build or run the WPF app or the trial package; ETABS; the owner's Windows folders |
+| KSD-FD-AUDITOR | Cloud (Linux) | Oracles, delta reviews, regression of the Linux-buildable projects | Native or WPF checks; touching the owner's PC or test folders |
+| KSD-FD-TESTER | **Local**, Claude desktop app on the owner's Windows PC | ETABS 22.7 diagnostics and native tests; WPF builds; the trial package | Production code changes |
+
+### Rules
+
+- **Report delivery:** cloud sessions put each issue #8 report text in `docs/reports/issue-8/<date>-<role>-<topic>.md` on their own branch and in their final message. No Desktop files.
+- **Mark test results honestly:** a cloud session states which test projects it ran. WPF or Presentation tests it could not run are marked NOT RUN, never PASS.
+- **Trial package rebuilds** are done by KSD-FD-TESTER at the start of its next local session.
+- **AUDITOR independence:** the auditor does not change the owner's PC, folders or test setup, even when it can reach them. (The rename of `C:\KSD-11A\R02` on 2026-12-21 was harmless; nothing was deleted, but it is not repeated.)
+- **Before 2026-12-22 10:00 EAT:** the owner closes all ETABS processes, four were running, one with the model "two-bands-initial". KSD-FD-TESTER confirms 0 processes before P1.
+
+---
+
 ## 2026-12-21 16:00 EAT: T2c and DR-10 accepted; T2d instruction (AUD-R1-031)
 
 **Accepted:**
