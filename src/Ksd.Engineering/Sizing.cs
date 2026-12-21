@@ -193,6 +193,8 @@ namespace Ksd.Engineering.Optimization
     /// stops when the next bound exceeds the incumbent; (2) a geotechnical/stability FAIL is independent of reinforcement, so the whole
     /// (L, B, h) triple fails; (3) within a triple, pairs are visited by ascending steel mass and the first feasible pair is that triple's
     /// best. No monotonicity in L, B or h is assumed; no combination is screened out.
+    /// Preference (AUD-R1-030, PO decision of 2026-12-21): triples with overhang/h ≤ 2.0 (<see cref="AnalyticalDomain"/>, for every member) are
+    /// searched first. Triples outside, which need a FEM analysis, are searched only when no inside triple is feasible.
     /// </summary>
     public static class FootingSizer
     {
@@ -296,7 +298,7 @@ namespace Ksd.Engineering.Optimization
 
             // Independent mode warm start: square plans first (in bound order) until a feasible incumbent exists, then every triple in bound
             // order. Only the visiting order changes; the stopping rule and the proven bounds are unchanged.
-            IEnumerable<(double L, double B, double h, double Vc, double MsMin, (double, double, double) Lb)> Sequence()
+            IEnumerable<(double L, double B, double h, double Vc, double MsMin, (double, double, double) Lb)> Sequence(List<(double L, double B, double h, double Vc, double MsMin, (double, double, double) Lb)> triples)
             {
                 var done = new HashSet<(double, double, double)>();
                 if (pref.Mode == PlanMode.Independent && pref.LockedLMm == null && pref.LockedBMm == null)
@@ -308,7 +310,18 @@ namespace Ksd.Engineering.Optimization
                 foreach (var q in triples) if (!done.Contains((q.L, q.B, q.h))) yield return q;
             }
 
-            foreach (var t in Sequence())
+            var supports = members.Select(m => m.Support()).ToArray();
+            bool Inside(double L, double B, double h) => supports.All(s => AnalyticalDomain.Classify(L / 1000, B / 1000, h / 1000, s).Verdict == AnalyticalApplicabilityCandidate.Verdict.WithinCandidateDomain);
+            var inside = triples.Where(t => Inside(t.L, t.B, t.h)).ToList(); var outside = triples.Where(t => !Inside(t.L, t.B, t.h)).ToList();
+            foreach (var tier in new[] { inside, outside })
+            {
+            if ((bestVer ?? bestPre) != null || evals >= pref.MaxEvaluations) break;
+            bool tierStop = false;
+            // the inside search leaves half of the budget for the outside search as long as it has found nothing feasible
+            int Limit() => tier == inside && outside.Count > 0 && (bestVer ?? bestPre) == null ? Math.Max(1, pref.MaxEvaluations / 2) : pref.MaxEvaluations;
+            // a member optimum is a bound only inside: outside, a member can be feasible below its own preferred (inside) optimum
+            var tierFloor = tier == inside ? floorKey : null;
+            foreach (var t in Sequence(tier))
             {
                 var inc = bestVer ?? bestPre;
                 if (inc != null && Cmp(t.Lb, Quantities.Key(pref, inc.ConcreteM3, inc.SteelKg)) > 0) break;   // proven: no remaining triple can be better
@@ -334,8 +347,8 @@ namespace Ksd.Engineering.Optimization
                     if (Davg(lay) <= faceFailDavg + 1e-9) continue;
                     inc = bestVer ?? bestPre;
                     if (inc != null && Cmp(Quantities.Key(pref, t.Vc, ms), Quantities.Key(pref, inc.ConcreteM3, inc.SteelKg)) > 0) break;
-                    if (floorKey.HasValue && Cmp(Quantities.Key(pref, t.Vc, ms), floorKey.Value) < 0) continue;   // below a member's proven optimum
-                    if (evals >= pref.MaxEvaluations) { budgetHit = true; break; }
+                    if (tierFloor.HasValue && Cmp(Quantities.Key(pref, t.Vc, ms), tierFloor.Value) < 0) continue;   // below a member's proven optimum
+                    if (evals >= Limit()) { budgetHit = tierStop = true; break; }
                     ct.ThrowIfCancellationRequested();
                     evals += members.Count;
                     var c = EvaluateAll(members, pref, t.L, t.B, t.h, lay, t.Vc, ms);
@@ -357,10 +370,15 @@ namespace Ksd.Engineering.Optimization
                     Drop(c);                                                     // keep memory bounded: details only for incumbents
                     if (stop) break;
                 }
-                if (budgetHit) break;
+                if (tierStop) break;
+            }
             }
 
             var best = bestVer ?? bestPre;
+            if (best != null && !Inside(best.LMm, best.BMm, best.ThicknessMm))
+                msgs.Add((budgetHit ? "No feasible footing with overhang/h ≤ 2.0 was found within the evaluation budget" : "No footing with overhang/h ≤ 2.0 is feasible in the search domain") + ": the result is outside the rigid-footing method (FEM required).");
+            else if (best != null && outside.Any(t => Cmp(t.Lb, Quantities.Key(pref, best.ConcreteM3, best.SteelKg)) < 0))
+                msgs.Add("Footings with overhang/h ≤ 2.0 are preferred: lighter footings outside this limit (FEM required) were not considered.");
             if (bestVer != null && bestPre != null && Better(pref, bestPre, bestVer))
                 msgs.Add($"A cheaper preliminary candidate {bestPre.Id} exists but is not verified; the verified optimum is reported.");
             res.Best = best;

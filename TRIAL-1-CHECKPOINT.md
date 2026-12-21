@@ -19,6 +19,7 @@
 | T11 Regression and evidence | DONE | `9590022` | 790 |
 | T12 Trial package | DONE | `3843bc9` | 790, start test of the UI |
 | T13 Report | DONE | this commit | Issue #8 text on the Desktop; not posted |
+| AUD-R1-030 Sizing preference (PO 2026-12-21) | DONE | "AUD-R1-030" | 795 |
 
 ## Changed expected values
 
@@ -51,6 +52,10 @@
 | `R1Audit_FavourablePermanentTests`, default | U 0.07574 | 0.07884 (γ_G,inf = 1.0) | T10 (P7) |
 | `B6` import (2 tests), `B9` import | complete without an acknowledgement | the unmapped combinations must be acknowledged | T10 (P8, CI-5) |
 | Test fixtures and tools | nothing declared | SLS declared quasi-permanent, stem weight declared as included; results unchanged | T10 (P8, CI-7, CI-10) |
+| `B8.Thickness_governed_by_punching` | sizing gives h 500 mm | 750 mm (overhang 1500 / 2.0); 500 mm is still shown as the lightest passing thickness, governed by punching | AUD-R1-030 (PO 2026-12-21) |
+| `B8.Thickness_governed_by_one_way_shear` | h 550 / 500 mm (Method A / B) | 600 mm (overhang 1200 / 2.0); 550 / 500 still shown as the lightest passing | AUD-R1-030 |
+| `B8.Budget_expiry…` | 2800 × 2800 × 500 (Method A 550), 500 evaluations not enough | 2600 × 2900 × 600; 500 evaluations are enough now, so the test uses one less than the full search | AUD-R1-030 |
+| `B8.Exhaustive_oracle…`, `B11A` brute-force oracles | rank by quantity | rank by overhang/h ≤ 2.0 first, then by quantity | AUD-R1-030 |
 
 ## Readings to confirm
 
@@ -61,7 +66,7 @@
 5. T5: A_c1 uses one scale k for both directions ("similar" area), concentric with the line of action, so a wall over the full footing length gets no enhancement. RC10 stays a screening check (never PASS): P01/P03 are provisional, and the transverse tension of §6.7(4) is an open item.
 6. T8: the 1.07 is applied to the checks that use the peak pressure (GT01 SLS and seismic). GT01 ULS compares V_d with q_Rd·A' and has no peak pressure, so it is not factored.
 7. T8: outside the domain a computed FAIL stays FAIL, and a check blocked by an unresolved parameter stays BLOCKED. RC07, RC09, RC10 and sliding do not use the linear pressure and are not flagged.
-8. T8: automatic sizing may still choose a footing outside the domain, because NOT VERIFIED candidates are allowed. The note "FEM required" then appears. Should sizing prefer footings with overhang/h ≤ 2.0?
+8. T8: automatic sizing may still choose a footing outside the domain, because NOT VERIFIED candidates are allowed. The note "FEM required" then appears. **Decided 2026-12-21: yes, prefer them.** Sizing now searches inside the limit first, for every member of a group. It searches outside only when nothing inside is feasible, and then says "FEM required". While nothing inside is found, the inside search may use at most half of the evaluation budget.
 9. T9: Method B was already possible with the TEST-ONLY profile. This item adds the proof for both profiles and changes no engine code.
 10. T10, CI-6: γ_G,inf = min(1.0, γ_G), so a combination with γ_G = 0.9 keeps 0.9. It covers the weights that KSD adds (foundation, backfill, stem). The permanent part of the column force keeps the factor of the combination. EQU and UPL stay open under AUD-R1-005.
 11. T10, CI-7: if no SLS combination is declared quasi-permanent, RC11 is NOT VERIFIED. KSD never guesses the type.

@@ -159,7 +159,7 @@ namespace Ksd.Core.Tests
                         var c = B8.At(m, p, L, B, h, x, y); n++;
                         if (double.IsInfinity(c.SteelKg)) continue;
                         if (c.Class != CandidateClass.PreliminaryScreening && c.Class != CandidateClass.VerifiedFeasible) continue;
-                        if (best == null || Key(p, c).CompareTo(Key(p, best)) < 0) best = c;
+                        if (best == null || (B8.Outside(m, c), Key(p, c)).CompareTo((B8.Outside(m, best), Key(p, best))) < 0) best = c;   // AUD-R1-030: inside first
                     }
                 }
             return best;

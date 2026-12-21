@@ -56,6 +56,12 @@ The wording below is copied from the instruction. The work item that carries eac
 > CI-10: stem-weight declaration mandatory.
 > f_ctm from EC2 Table 3.1 for the listed grades.
 
+## Added on 2026-12-21: sizing (AUD-R1-030)
+
+Question to the Product Owner: "Should sizing prefer footings with overhang/h ≤ 2.0?" Answer:
+
+> Yes, prefer them
+
 ## Not authorized
 
 > Do NOT: touch ETABS or .EDB files, merge, start Batch 11B, edit audit/** or research/ev-04c-r02, weaken tests or tolerances, or rewrite history.

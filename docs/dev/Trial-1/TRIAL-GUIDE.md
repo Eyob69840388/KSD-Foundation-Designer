@@ -70,7 +70,7 @@ Do this only with a **disposable copy** of an analysed model. This step was **no
 | Message | Meaning |
 |---|---|
 | NOT VERIFIED | The value was calculated, but something is still open. The text says what |
-| FEM required | The footing is too slender for the simple method (overhang/h > 2.0). Try a thicker footing |
+| FEM required | The footing is too slender for the simple method (overhang/h > 2.0). Automatic sizing chooses such a footing only when no other one is possible in your limits. Allow a larger thickness |
 | BLOCKED | A necessary value or method is missing |
 | FAIL | The calculated value is more than the limit |
 | STALE | You changed an input. Design again |
@@ -92,7 +92,6 @@ Old project files open, but their designs show STALE, and the new entries are em
 | 9 | Is the report easy to read? What is missing? | | |
 | 10 | Did you see an error window? Send its text or a picture | | |
 
-Two questions that need your decision:
+One question that needs your decision:
 
-- Should automatic sizing prefer footings with overhang/h ≤ 2.0, so that "FEM required" does not appear?
 - Is the rule of §6.4.3(4)–(5) intended for centred columns in small footings? It causes 17 of the 41 FAIL results in the 160 study cases with a moment.

@@ -86,6 +86,13 @@ namespace Ksd.Core.Tests
                 Quantities.ConcreteM3(l, b, h), Quantities.SteelKg(lay, Length.Millimetres(l), Length.Millimetres(b)));
         }
 
+        /// <summary>1 when overhang/h > 2.0 (by hand from the geometry; centred supports), otherwise 0: the first ranking criterion (AUD-R1-030).</summary>
+        public static int Outside(FootingModuleModel m, SizingCandidate c)
+        {
+            var s = m.Support();
+            return Math.Max(c.LMm - s.Cx.Millimetre, c.BMm - s.Cy.Millimetre) / 2 > 2.0 * c.ThicknessMm + 1e-6 ? 1 : 0;
+        }
+
         public static string[] FailedChecks(SizingCandidate c) => c.Class == CandidateClass.Failed ? c.Reasons.ToArray() : Array.Empty<string>();
     }
 
@@ -152,8 +159,11 @@ namespace Ksd.Core.Tests
             foreach (var m in new[] { B8.F01("P1", 0.4, 40, 400, 1500, ("ULS", 2100)), B8.FullYield(B8.F01("P1", 0.4, 40, 400, 1500, ("ULS", 2100))) })
             {
                 var r = FootingSizer.Size(m, p);
-                Assert.Equal(500, r.Best!.ThicknessMm);
-                Assert.Equal(ConcentricPunching.CheckId, r.Best.GoverningCheck);
+                // AUD-R1-030 (PO 2026-12-21): the overhang is 1500 mm, so sizing prefers h = 1500/2.0 = 750 mm. The lightest passing thickness is still 500 mm, governed by punching.
+                Assert.Equal(750, r.Best!.ThicknessMm);
+                var light = B8.At(m, p, 3400, 3400, 500, T16_100, T16_100);
+                Assert.Equal(CandidateClass.PreliminaryScreening, light.Class);
+                Assert.Equal(ConcentricPunching.CheckId, light.GoverningCheck);
             }
             // Method A (EV-04 C): at h = 450 one-way shear (eligible steel rule) also fails; punching still governs the selected 500 mm.
             var a = B8.FullYield(B8.F01("P1", 0.4, 40, 400, 1500, ("ULS", 2100)));
@@ -171,15 +181,19 @@ namespace Ksd.Core.Tests
             // v_min branch governs and h rises from 500 (historical, all provided steel counted) to 550 mm.
             var a = B8.FullYield(B8.F01("S1", 0.6, 1500, ("ULS", 2100)));
             var ra = FootingSizer.Size(a, p);
-            Assert.Equal(550, ra.Best!.ThicknessMm);
-            Assert.Equal(OneWayShear.CheckId, ra.Best.GoverningCheck);
+            Assert.Equal(600, ra.Best!.ThicknessMm);              // AUD-R1-030: overhang 1200 mm / 2.0; the lightest passing thickness stays 550 mm
+            var la = B8.At(a, p, 3000, 3000, 550, T16_100, T16_100);
+            Assert.Equal(CandidateClass.PreliminaryScreening, la.Class);
+            Assert.Equal(OneWayShear.CheckId, la.GoverningCheck);
             Assert.Equal(new[] { OneWayShear.CheckId }, B8.FailedChecks(B8.At(a, p, 3000, 3000, 500, T16_100, T16_100)));
             // EV-04C-I01 Method B (default): at h = 500 the bars meet B1/B2 at their actual stress and RC12 passes, so 500 mm is adequate
             // (EV-04C-R01 fixture F01-S550: h_req A 550 / B 500); one-way shear still governs and h = 450 fails it.
             var b = B8.F01("S1", 0.6, 1500, ("ULS", 2100));
             var rb = FootingSizer.Size(b, p);
-            Assert.Equal(500, rb.Best!.ThicknessMm);
-            Assert.Equal(OneWayShear.CheckId, rb.Best.GoverningCheck);
+            Assert.Equal(600, rb.Best!.ThicknessMm);
+            var lb = B8.At(b, p, 3000, 3000, 500, T16_100, T16_100);
+            Assert.Equal(CandidateClass.PreliminaryScreening, lb.Class);
+            Assert.Equal(OneWayShear.CheckId, lb.GoverningCheck);
             Assert.Contains(OneWayShear.CheckId, B8.FailedChecks(B8.At(b, p, 3000, 3000, 450, T16_100, T16_100)));
         }
 
@@ -225,7 +239,7 @@ namespace Ksd.Core.Tests
                         {
                             var c = B8.At(m, p, L, L, h, new BarLayer(dx, sx), new BarLayer(dy, sy)); n++;
                             if (c.Class != CandidateClass.PreliminaryScreening && c.Class != CandidateClass.VerifiedFeasible) continue;
-                            if (oracle == null || Quantities.Key(p, c.ConcreteM3, c.SteelKg).CompareTo(Quantities.Key(p, oracle.ConcreteM3, oracle.SteelKg)) < 0) oracle = c;
+                            if (oracle == null || (B8.Outside(m, c), Quantities.Key(p, c.ConcreteM3, c.SteelKg)).CompareTo((B8.Outside(m, oracle), Quantities.Key(p, oracle.ConcreteM3, oracle.SteelKg))) < 0) oracle = c;
                         }
             Assert.NotNull(oracle);
             B5.Near(oracle!.ConcreteM3, r.Best!.ConcreteM3, 1e-9);
@@ -277,13 +291,18 @@ namespace Ksd.Core.Tests
             Assert.Equal(SizingOutcome.SearchIncomplete, none.Outcome);          // not "no feasible solution"
             Assert.Null(none.Best);
             // independent mode, full 6 m domain, small budget: square warm start gives a feasible incumbent; optimality not established
-            var warm = FootingSizer.Size(m, new SizingPreferences { MaxEvaluations = 500 });
+            // AUD-R1-030: the inside domain (overhang/h ≤ 2.0) is small, so 500 evaluations now finish the search; one evaluation less does not
+            var full = FootingSizer.Size(m, new SizingPreferences { MaxEvaluations = 500 });
+            Assert.True(full.OptimalityEstablished);
+            var warm = FootingSizer.Size(m, new SizingPreferences { MaxEvaluations = full.PipelineEvaluations - 1 });
             Assert.Equal(SizingOutcome.PreliminaryOptimum, warm.Outcome);
             Assert.False(warm.OptimalityEstablished);
-            // plan 2800 since R1-T8 (2700 before): peak pressure × 1.07. EV-04C-I01 Method B (default) restores h500 X16/Y16; Method A (EV-04 C) gives h550 X14/Y14
-            Assert.Equal("L2800-B2800-h500-X16@100-Y16@100", warm.Best!.Id);
-            var warmA = FootingSizer.Size(B8.FullYield(B8.F01("F1", 0.5, 1500, ("ULS", 2100))), new SizingPreferences { MaxEvaluations = 500 });
-            Assert.Equal("L2800-B2800-h550-X14@100-Y14@100", warmA.Best!.Id);
+            // AUD-R1-030: h 600 (overhang 1200 mm / 2.0); before, the lighter 2800 x 2800 x 500 (Method A 550) outside the limit
+            Assert.Equal(0, B8.Outside(m, warm.Best!));
+            Assert.Equal("L2600-B2900-h600-X16@150-Y16@100", warm.Best!.Id);
+            var fy = B8.FullYield(B8.F01("F1", 0.5, 1500, ("ULS", 2100)));
+            var warmA = FootingSizer.Size(fy, new SizingPreferences { MaxEvaluations = 500 });
+            Assert.Equal(0, B8.Outside(fy, warmA.Best!)); Assert.Equal(600, warmA.Best!.ThicknessMm);
             Assert.Contains(warm.Messages, x => x.Contains("optimality not established"));
         }
 
