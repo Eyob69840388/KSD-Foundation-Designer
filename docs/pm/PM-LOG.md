@@ -13,6 +13,34 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-22 09:00 EAT: morning check
+
+**State:**
+- `dev/r1-trial-1` is at `87c2bd1` (T3a and T3b pushed; T3c waits for the PC).
+- DR-12 is closed at `b01ffd5`: AUD-R1-018 closed, AUD-R1-032 (LOW) new.
+- **R02 has still not run:** `research/ev-04c-r02` is unchanged at `9e8ecda`, with no evidence commit.
+
+### PM recommendation to the PO (AUD-R1-018, values TEST-ONLY)
+
+- Confirm the column-zone limit min(2h, 250 mm) for F01.
+- F02 wall footings keep 3h/400 (there is no concentrated load under a continuous wall).
+
+### Instruction to KSD-FD-DEV: T3d, fix AUD-R1-032 (cloud only, no PC)
+
+Branch `dev/r1-trial-1` from `87c2bd1`.
+
+- Store the imported support coordinates on each footing record (schema migration; older projects: unknown, so no carry-over).
+- Compare the new import with the **stored support coordinates**, not with the editable plan position.
+- Message wording: report "support moved by …" only when the support itself moved.
+- Tests: the auditor's case B8 (a footing moved on the plan, support unchanged: carry-over applies) and a moved support (no carry-over).
+- Report text in `docs/reports/issue-8/`. Commit, push, STOP.
+
+### AUDITOR
+
+Delta-review T3d (DR-14) when it lands. DR-13 (the R02 evidence) stays reserved for KSD-FD-TESTER's evidence.
+
+---
+
 ## 2026-12-21 17:10 EAT: R02 ETABS session brought forward to NOW (owner's request)
 
 - **KSD-FD-TESTER:** runs the "TESTER brief (step 2)" of the 15:20 entry now, instead of 2026-12-22 10:00.
