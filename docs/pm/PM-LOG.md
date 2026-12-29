@@ -13,6 +13,40 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-29 19:35 EAT: PRODUCT OWNER DECISIONS (a), (b), (c), approved as recommended
+
+All values are TEST-ONLY until the CES wording is confirmed.
+
+- **(a) AUD-R1-018:**
+  - F01 column zone: bar spacing at most min(2h, 250 mm). Confirmed; already implemented in T3a (`6fe307a`).
+  - F02 wall footings keep 3h / 400 mm.
+- **(b) Edge-column punching rule:** applies only to asymmetric cuts, as in the PM ruling of 2026-12-21 15:10, implemented in T2b and verified in DR-10. Confirmed.
+- **(c) AUD-R1-005 (remainder: EQU and UPL):** KSD applies its own stabilising factors in EQU (overturning) and UPL (uplift), whatever factors the mapped combination declares:
+  - γ_G,stb = 0.9 on the stabilising permanent actions (foundation weight, backfill, stem);
+  - 0 on stabilising surcharge or variable actions.
+  - These are the EN 1990 Table A1.2(A) recommended values.
+
+### Instruction to KSD-FD-DEV: T3e, implement (c) after CI-4, same branch, cloud only
+
+1. In EQU and UPL, separate the stabilising and destabilising parts.
+   - Stabilising permanent × 0.9 and stabilising variable × 0. The destabilising side is unchanged.
+   - The structural reaction is taken as the combination gives it; state this in the report.
+2. New parameters `P45` (γ_G,stb = 0.9) and `P46` (γ_Q,stb = 0), PendingVerification with candidate values. Seed version bump, as for P43/P44.
+3. The report shows both parts and the factors used.
+4. Tests:
+   - the auditor's 288-footing set (expect U up to about 1.86× the old value, with 5 cases crossing 1.0);
+   - unchanged GT02 sliding behaviour (decision P7);
+   - any changed expected value gets a reason.
+5. Report and frozen range for the auditor. Then STOP.
+
+### AUDITOR
+
+After DEV pushes:
+- DR-15 on CI-4 against your frozen criteria (`7343bb6`);
+- DR-16 on T3e against your 288-footing EQU/UPL probe. Close AUD-R1-005 if it passes.
+
+---
+
 ## 2026-12-29 19:30 EAT: DR-13 and DR-14 accepted; CI-4 addition for AUD-R1-033
 
 **Accepted:**
