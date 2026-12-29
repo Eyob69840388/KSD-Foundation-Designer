@@ -13,6 +13,21 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-29 18:20 EAT: correction. The memory pre-check limit was wrong (PM error)
+
+KSD-FD-TESTER stopped R02 correctly at the pre-check: 1.1 GB free against the brief's "at least 8 GB". The owner's PC has **8 GB installed in total**, so that limit could never be met. Branch, hashes and ETABS checks passed; nothing was changed.
+
+### New limit, replacing "at least 8 GB" in the 15:20 TESTER brief and the 17:05 PC rules
+
+- **Free physical memory ≥ 2.5 GB** before each ETABS diagnostic, measured with only ETABS-free background running.
+- **If it is below 2.5 GB:** ask the owner to sign out other Windows users (sign out, not switch), close Edge and other programs, and stop any other KSD session using the PC. Measure again. Never close programs yourself.
+- **During D-steps:** if free memory falls below 0.5 GB or ETABS stops responding for more than 5 minutes, record it as an observation, end that disposable ETABS instance (answering No to save), and mark the step BLOCKED (memory). Do not retry the same copy; continue with the next step on a fresh copy.
+- **Record** free memory before and after each D-step in the evidence. D6 timings on an 8 GB PC are themselves useful evidence for option C (disposable copy).
+
+All other parts of the brief are unchanged. KSD-FD-TESTER may restart from P1 once the owner has freed memory.
+
+---
+
 ## 2026-12-22 09:00 EAT: morning check
 
 **State:**
