@@ -165,19 +165,33 @@ namespace Ksd.Presentation
         private static ThinnerFootingDeclaration Copy(ThinnerFootingDeclaration t) => new ThinnerFootingDeclaration { Engineer = t.Engineer, Reason = t.Reason, DeclaredUtc = t.DeclaredUtc };
 
         /// <summary>
-        /// Null when the new footing has the same single support name and its coordinates (plan X, Y and the founding level Z) are within
-        /// 1 mm; otherwise the reason nothing is carried. Wall footings (F02) are never carried: KSD does not store their supports' positions.
-        /// The founding level is the support level less the declared distance to the founding plane, so a changed distance also stops it.
+        /// Null when the new footing has the same single support name and that support's imported coordinates (X, Y, Z) are each within
+        /// 1 mm of the coordinates stored by the previous import, and the founding level is within 1 mm; otherwise the reason nothing is carried.
+        /// T3d (AUD-R1-032): the comparison uses the stored support coordinates (<see cref="FoundationRecord.ImportedSupports"/>), never the
+        /// footing's plan position, which the user can move; "support moved" is reported only when the support itself moved. A footing with
+        /// no stored coordinates (a file older than version 4, or a manual footing) gets no carry-over. Wall footings (F02) are not carried
+        /// (scope of R1.1 as delivered in T3b).
         /// </summary>
         public static string? Mismatch(FoundationRecord old, FoundationRecord now)
         {
             if (old.Type != FoundationType.F01 || now.Type != FoundationType.F01)
-                return "wall footing (F02): the positions of its supports are not stored, so an unchanged support cannot be confirmed";
+                return "wall footing (F02): carry-over is implemented for column footings only";
             if (old.SupportNames.Count != 1 || now.SupportNames.Count != 1 || !string.Equals(old.SupportNames[0], now.SupportNames[0], StringComparison.Ordinal))
                 return $"the support name changed ({string.Join(", ", old.SupportNames)} → {string.Join(", ", now.SupportNames)})";
-            double dx = now.X - old.X, dy = now.Y - old.Y, dz = now.FoundingLevelZ - old.FoundingLevelZ;
+            string name = now.SupportNames[0];
+            var was = old.ImportedSupports?.SingleOrDefault(p => string.Equals(p.Name, name, StringComparison.Ordinal));
+            if (was == null)
+                return $"the position of support {name} at the previous import is not stored (project saved before this build, or footing not imported), so an unchanged support cannot be confirmed";
+            var isNow = now.ImportedSupports?.SingleOrDefault(p => string.Equals(p.Name, name, StringComparison.Ordinal));
+            if (isNow == null) return $"the position of support {name} in this import is not known";
+            double dx = isNow.X - was.X, dy = isNow.Y - was.Y, dz = isNow.Z - was.Z;
             if (Math.Abs(dx) > ToleranceM + 1e-9 || Math.Abs(dy) > ToleranceM + 1e-9 || Math.Abs(dz) > ToleranceM + 1e-9)
-                return string.Format(CultureInfo.InvariantCulture, "support {0} moved by ΔX {1:0.#} mm, ΔY {2:0.#} mm, ΔZ {3:0.#} mm (more than 1 mm)", now.SupportNames[0], dx * 1000, dy * 1000, dz * 1000);
+                return string.Format(CultureInfo.InvariantCulture, "support {0} moved by ΔX {1:0.#} mm, ΔY {2:0.#} mm, ΔZ {3:0.#} mm (more than 1 mm)", name, dx * 1000, dy * 1000, dz * 1000);
+            // The founding level is set only by an import (support level less the declared distance to the founding plane); a changed
+            // distance still stops the carry, as in T3b, but is not reported as a support move.
+            double dzf = now.FoundingLevelZ - old.FoundingLevelZ;
+            if (Math.Abs(dzf) > ToleranceM + 1e-9)
+                return string.Format(CultureInfo.InvariantCulture, "support {0} did not move, but the founding level changed by {1:0.#} mm (another distance from the support to the founding plane)", name, dzf * 1000);
             return null;
         }
     }
@@ -331,6 +345,8 @@ namespace Ksd.Presentation
                 {
                     Ref = d.Ref, Type = d.Type, SupportCxM = d.SupportCxM, SupportCyM = d.SupportCyM, X = d.CentreX, Y = d.CentreY,
                     RotationDeg = d.DirectionRad * 180 / Math.PI, FoundingLevelZ = def.FoundingLevelZ, SupportNames = d.Supports.ToList(),
+                    // T3d (AUD-R1-032): the support coordinates as imported (m), kept apart from the editable plan position
+                    ImportedSupports = d.Supports.Select(n => Supports.First(x => x.Name == n)).Select(x => new ImportedSupport { Name = x.Name, X = x.X, Y = x.Y, Z = x.Z }).ToList(),
                     ImportComplete = imp.Complete, ImportFindings = imp.Findings.Where(f => f.Severity != ImportSeverity.Info).Select(f => f.ToString()).ToList(),
                     Combinations = imp.Combinations.Select(c => new CombinationRecord
                     {

@@ -78,7 +78,7 @@ namespace Ksd.Presentation.Tests
             var json = ProjectJson.Serialize(ws.Document); Assert.DoesNotContain("ThinnerFooting", json);                             // off: nothing is written, so the input hash is unchanged
             var old = JsonNode.Parse(json)!; old["Schema"] = schema;
             var d = ProjectJson.Deserialize(old.ToJsonString());
-            Assert.Equal("ksd.project/3", d.Schema); Assert.Null(d.Get("F1").ThinnerFooting); Assert.Equal(json, ProjectJson.Serialize(d));
+            Assert.Equal("ksd.project/4", d.Schema); Assert.Null(d.Get("F1").ThinnerFooting); Assert.Equal(json, ProjectJson.Serialize(d));   // T3d: current schema is 4
             Assert.False(new ProjectWorkspace(d, new TestProfiles()).IsStale(d.Get("F1")));
             // an older version had no such declaration: one that is written there is not trusted
             old["Foundations"]![0]!["ThinnerFooting"] = JsonNode.Parse("{\"Engineer\":\"x\",\"Reason\":\"y\"}");

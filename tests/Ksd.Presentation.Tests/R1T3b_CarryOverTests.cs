@@ -19,14 +19,14 @@ namespace Ksd.Presentation.Tests
     /// </summary>
     public sealed class R1T3b_CarryOverTests
     {
-        private const string Src = "load take-down rev 3, DL+SDL", By = "Eng A", Why = "FEM model rev B";
+        internal const string Src = "load take-down rev 3, DL+SDL", By = "Eng A", Why = "FEM model rev B";
 
         /// <summary>Snapshot with support 1 at (x1, y1) (m) and support 2 at (16, 20).</summary>
-        private static string Snapshot(string name1 = "1", double x1 = 10, double y1 = 20, double n1 = 1500)
+        internal static string Snapshot(string name1 = "1", double x1 = 10, double y1 = 20, double n1 = 1500, double z1 = 0)
         {
             var fx = new[] { true, true, true, true, true, true };
             var s = new ReactionSnapshot(new SourceIdentity("ETABS", "22.7.0", 22.7, @"D:\KSD-T3b\disposable.EDB", true, "kN_m_C", new DateTime(2026, 12, 21, 0, 0, 0, DateTimeKind.Utc)), "test",
-                new[] { new SourceSupport(name1, x1, y1, 0, fx, false), new SourceSupport("2", 16, 20, 0, fx, false) },
+                new[] { new SourceSupport(name1, x1, y1, z1, fx, false), new SourceSupport("2", 16, 20, 0, fx, false) },
                 new[] { new SourceCombination("ULS1", SourceComboType.LinearAdditive, "0"), new SourceCombination("SLS1", SourceComboType.LinearAdditive, "0") },
                 new[]
                 {
@@ -37,7 +37,7 @@ namespace Ksd.Presentation.Tests
         }
 
         /// <summary>Complete import of both supports as column footings; <paramref name="ref1"/> renames the first footing reference.</summary>
-        private static ImportOutcome Import(ProjectWorkspace ws, string json, double distance = 1.5, string? ref1 = null)
+        internal static ImportOutcome Import(ProjectWorkspace ws, string json, double distance = 1.5, string? ref1 = null)
         {
             var vm = new ImportViewModel(ws, new ScriptedUi());
             vm.LoadText(json);
@@ -54,7 +54,7 @@ namespace Ksd.Presentation.Tests
         }
 
         /// <summary>First import, then G_k and "Allow thinner footing" declared on F-1 (none on F-2).</summary>
-        private static (ProjectWorkspace Ws, FoundationListViewModel List) Declared()
+        internal static (ProjectWorkspace Ws, FoundationListViewModel List) Declared()
         {
             var ws = new ProjectWorkspace(T.Doc(), new TestProfiles());
             Import(ws, Snapshot());
@@ -166,18 +166,21 @@ namespace Ksd.Presentation.Tests
         }
 
         [Theory]   // a moved support: nothing is carried, and the import list says why
-        [InlineData(0.0011, 0, 1.5)]
-        [InlineData(0, -0.5, 1.5)]
-        [InlineData(0, 0, 1.6)]   // the founding level moved by 100 mm (another declared distance to the founding plane)
-        public void A_moved_support_carries_nothing(double dx, double dy, double distance)
+        [InlineData(0.0011, 0, 0, 1.5)]
+        [InlineData(0, -0.5, 0, 1.5)]
+        [InlineData(0, 0, 0, 1.6)]   // the founding level moved by 100 mm (another declared distance to the founding plane)
+        [InlineData(0, 0, 0.1, 1.5)] // T3d: the support level moved by 100 mm
+        public void A_moved_support_carries_nothing(double dx, double dy, double dz, double distance)
         {
             var (ws, list) = Declared();
-            var o = Import(ws, Snapshot(x1: 10 + dx, y1: 20 + dy), distance);
+            var o = Import(ws, Snapshot(x1: 10 + dx, y1: 20 + dy, z1: dz), distance);
             var f1 = ws.Document.Get("F-1");
             Assert.Empty(o.Carried);
             Assert.Null(f1.Carried); Assert.Null(f1.ColumnPermanentKN); Assert.Null(f1.ThinnerFooting);
-            Assert.Contains(o.Imported, x => x.StartsWith("F-1: the declared G_k (900 kN) was not carried over: support 1 moved by") && x.Contains("Enter G_k"));
-            Assert.Contains(o.Imported, x => x.StartsWith("F-1: the declaration \"Allow thinner footing\" was not carried over: support 1 moved by"));
+            // T3d: "support moved" only when the support itself moved; a changed distance to the founding plane is named as such
+            string why = distance != 1.5 ? "support 1 did not move, but the founding level changed by -100 mm" : "support 1 moved by";
+            Assert.Contains(o.Imported, x => x.StartsWith("F-1: the declared G_k (900 kN) was not carried over: " + why) && x.Contains("Enter G_k"));
+            Assert.Contains(o.Imported, x => x.StartsWith("F-1: the declaration \"Allow thinner footing\" was not carried over: " + why));
             Assert.Equal("", list.Rows.Single(r => r.Ref == "F-1").Carried);
         }
 
@@ -202,8 +205,8 @@ namespace Ksd.Presentation.Tests
             var a = new FoundationRecord { Ref = "W-1", Type = FoundationType.F02, SupportNames = { "1", "2" }, X = 13, Y = 20 };
             var b = new FoundationRecord { Ref = "W-1", Type = FoundationType.F02, SupportNames = { "1", "2" }, X = 13, Y = 20 };
             Assert.StartsWith("wall footing (F02)", CarryOver.Mismatch(a, b));
-            var c = new FoundationRecord { Ref = "F-1", SupportNames = { "1" }, X = 10, Y = 20, FoundingLevelZ = -1.5 };
-            var d = new FoundationRecord { Ref = "F-1", SupportNames = { "1" }, X = 10.001, Y = 19.999, FoundingLevelZ = -1.501 };
+            var c = new FoundationRecord { Ref = "F-1", SupportNames = { "1" }, ImportedSupports = new() { new ImportedSupport { Name = "1", X = 10, Y = 20, Z = 0 } } };
+            var d = new FoundationRecord { Ref = "F-1", SupportNames = { "1" }, ImportedSupports = new() { new ImportedSupport { Name = "1", X = 10.001, Y = 19.999, Z = -0.001 } } };
             Assert.Null(CarryOver.Mismatch(c, d));
         }
 

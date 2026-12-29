@@ -163,6 +163,15 @@ namespace Ksd.Presentation.Model
         }.Where(x => x != null));
     }
 
+    /// <summary>T3d (AUD-R1-032): one support as the import read it (name and coordinates in m, global axes of the model).</summary>
+    public sealed class ImportedSupport
+    {
+        public string Name { get; set; } = "";
+        public double X { get; set; }
+        public double Y { get; set; }
+        public double Z { get; set; }
+    }
+
     /// <summary>One foundation (F01 column footing or F02 wall footing) in the project.</summary>
     public sealed class FoundationRecord
     {
@@ -199,6 +208,12 @@ namespace Ksd.Presentation.Model
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public ThinnerFootingDeclaration? ThinnerFooting { get; set; }
         /// <summary>The declaration is on: it is present, with a name and a reason.</summary>
         [JsonIgnore] public bool ThinnerFootingAllowed => ThinnerFooting != null && ThinnerFooting.IsComplete;
+        /// <summary>
+        /// T3d (AUD-R1-032): the supports of the import that created this footing, with their coordinates (m) as imported. Not editable: the
+        /// carry-over of a later import compares with these, never with the plan position <see cref="X"/>, <see cref="Y"/>, which the user can
+        /// move. Null for manual footings and for files older than version 4 (unknown). Not part of the input hash.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<ImportedSupport>? ImportedSupports { get; set; }
         /// <summary>R1-T3b: declarations carried over by a re-import and not yet confirmed (never used until confirmed); null = none.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CarriedDeclarations? Carried { get; set; }
         public WallLocalizedLoading WallLocalizedLoading { get; set; } = WallLocalizedLoading.NotDeclared;
@@ -244,8 +259,11 @@ namespace Ksd.Presentation.Model
         /// Version 2 (R1-T4, R1-T10) adds G_k with its source, the SLS combination type, the stem weight declaration and the acknowledgement of
         /// unmapped combinations. Version 1 files open with all of them not declared (null, never 0).
         /// Version 3 (T2c) adds the declaration "Allow thinner footing". Older files open with it off. Older builds refuse version 3 files, so they cannot drop it.
+        /// Version 4 (T3d, AUD-R1-032) adds the imported support coordinates of each footing. Older files open with them unknown (null), so
+        /// their footings get no carry-over at the next import. Older builds refuse version 4 files.
         /// </summary>
-        public const string SchemaId = "ksd.project/3";
+        public const string SchemaId = "ksd.project/4";
+        public const string SchemaV3 = "ksd.project/3";
         public const string SchemaV2 = "ksd.project/2";
         public const string SchemaV1 = "ksd.project/1";
         public string Schema { get; set; } = SchemaId;
@@ -277,6 +295,7 @@ namespace Ksd.Presentation.Model
             var d = JsonSerializer.Deserialize<ProjectDocument>(json, Options) ?? throw new FormatException("Empty project document.");
             if (d.Schema == ProjectDocument.SchemaV1) MigrateFrom1(d);
             if (d.Schema == ProjectDocument.SchemaV2) MigrateFrom2(d);
+            if (d.Schema == ProjectDocument.SchemaV3) MigrateFrom3(d);
             if (d.Schema != ProjectDocument.SchemaId) throw new FormatException($"Unsupported project schema '{d.Schema}'.");
             return d;
         }
@@ -292,6 +311,13 @@ namespace Ksd.Presentation.Model
         private static void MigrateFrom2(ProjectDocument d)
         {
             foreach (var f in d.Foundations) f.ThinnerFooting = null;
+            d.Schema = ProjectDocument.SchemaV3;
+        }
+
+        /// <summary>3 → 4: the imported support coordinates are unknown (null). The plan position of a footing is not used in their place.</summary>
+        private static void MigrateFrom3(ProjectDocument d)
+        {
+            foreach (var f in d.Foundations) f.ImportedSupports = null;
             d.Schema = ProjectDocument.SchemaId;
         }
 

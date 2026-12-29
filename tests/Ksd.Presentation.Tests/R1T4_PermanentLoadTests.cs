@@ -95,10 +95,10 @@ namespace Ksd.Presentation.Tests
             var v1 = JsonNode.Parse(ProjectJson.Serialize(doc))!; v1["Schema"] = "ksd.project/1";
             foreach (var f in v1["Foundations"]!.AsArray()) { f!.AsObject().Remove("ColumnPermanentKN"); f.AsObject().Remove("ColumnPermanentSource"); }
             var d = ProjectJson.Deserialize(v1.ToJsonString());
-            Assert.Equal("ksd.project/3", d.Schema);
+            Assert.Equal("ksd.project/4", d.Schema);   // T3d: current schema is 4
             Assert.Null(d.Get("F1").ColumnPermanentKN); Assert.Null(d.Get("F1").ColumnPermanentSource);
             Assert.Equal(ProjectJson.Serialize(doc), ProjectJson.Serialize(d));              // nothing else changes
-            v1["Schema"] = "ksd.project/4";
+            v1["Schema"] = "ksd.project/5";   // T3d: version 4 is now the current schema; a newer one is still refused
             Assert.Throws<FormatException>(() => ProjectJson.Deserialize(v1.ToJsonString()));
         }
     }

@@ -228,7 +228,7 @@ namespace Ksd.Presentation
         public static string InputHash(ProjectDocument document, FoundationRecord rec, string profileHash)
         {
             var c = ProjectJson.Clone(rec);
-            c.Design = null; c.Notes = ""; c.X = 0; c.Y = 0; c.RotationDeg = 0; c.FoundingLevelZ = 0;
+            c.Design = null; c.Notes = ""; c.X = 0; c.Y = 0; c.RotationDeg = 0; c.FoundingLevelZ = 0; c.ImportedSupports = null;   // T3d: position data only
             return ProjectJson.Sha256(ProjectJson.Serialize(new object[] { c, document.Settings, document.Sizing, profileHash }));
         }
 
