@@ -261,6 +261,9 @@ namespace Ksd.Core.Tests
                         CentreX = 1.5, FoundingLevelZ = -0.6, Template = B6.Template(4.0, 1.6) }
                     : new FootingSourceDefinition { FootingRef = "B06-F01", Type = FoundationType.F01, SupportNames = s.Supports.Select(x => x.Name).ToArray(),
                         FoundingLevelZ = -0.6, Support = B3.Col(0.6), Template = B6.Template() };
+                // R1-T3h (PM log 2026-12-30 00:10, N6): CI-5 requires the unmapped combinations of the snapshot (ENV1 in the fixtures) to be acknowledged
+                var unmapped = s.Combinations.Select(c => c.Name).Where(n => n != "ULS1" && n != "SLS1").ToArray();
+                if (unmapped.Length > 0) B6.Ack(def, unmapped);
                 var imp = ReactionImport.Map(s, def, new[] { B6.Map("ULS1", DesignSituation.ULS), B6.Map("SLS1", DesignSituation.SLS, 1.0) });
                 Assert.True(imp.Complete, string.Join("; ", imp.Findings));
                 var a = imp.ActionsAtBase["ULS1"];

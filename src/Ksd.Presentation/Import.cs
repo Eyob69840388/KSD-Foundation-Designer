@@ -86,6 +86,8 @@ namespace Ksd.Presentation
         public bool Concurrent => Type == SourceComboType.LinearAdditive;
         public DesignSituation? Proposed { get; internal set; }
         public int RowsFound { get; internal set; }
+        /// <summary>R1-T3h: the largest number of result rows of this combination for one support (Max/Min, steps). R1 imports one.</summary>
+        public int MaxRowsPerSupport { get; internal set; }
         public string Availability { get; internal set; } = "";
         /// <summary>
         /// Only concurrent (linear additive) combinations can be included (R1 gate, unchanged). Batch 11A-C1 U-2: a refused tick no longer
@@ -115,7 +117,10 @@ namespace Ksd.Presentation
         public double SurchargeFactor { get => _q; set => Set(ref _q, value); }
         public double UpliftFactor { get => _u; set => Set(ref _u, value); }
         public string ConfirmedBy { get => _confirmedBy; set => Set(ref _confirmedBy, value ?? ""); }
-        public string R1Status => Concurrent ? (RowsFound > 0 ? "Importable (engineer confirmation required)" : "No result rows: not selected for output or not analysed") : "Not concurrent: unsupported in R1";
+        public string R1Status => !Concurrent ? "Not concurrent: unsupported in R1"
+            : RowsFound == 0 ? "No result rows: not selected for output or not analysed"
+            : MaxRowsPerSupport > 1 ? $"Not importable: {MaxRowsPerSupport} rows per support (R1 allows one)"   // R1-T3h (PM log 2026-12-30 00:10, item 3)
+            : "Importable (engineer confirmation required)";
     }
 
     public sealed class SupportRow : ObservableObject
@@ -269,6 +274,7 @@ namespace Ksd.Presentation
                 var row = new CombinationRow
                 {
                     Name = c.Name, Type = c.Type, RawType = c.RawType, Proposed = SituationProposal.Propose(c.Name), RowsFound = rows,
+                    MaxRowsPerSupport = rows == 0 ? 0 : s.Rows.Where(r => r.LoadCase == c.Name).GroupBy(r => r.SupportName).Max(g => g.Count()),
                     Availability = rows == 0 ? "no rows" : $"{rows} row(s) for {s.Rows.Where(r => r.LoadCase == c.Name).Select(r => r.SupportName).Distinct().Count()} support(s)",
                 };
                 row.Situation = row.Proposed;   // advisory only: the engineer must still confirm

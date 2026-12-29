@@ -103,20 +103,37 @@ namespace Ksd.Abstractions
         public bool TempFolderDeleted { get; set; }
         public bool OriginalUnchanged { get; set; }
         public IReadOnlyList<string> Warnings { get; set; } = Array.Empty<string>();
+        /// <summary>R1-T3h: a separate ETABS instance was started for this run (shown only for a run that imported nothing).</summary>
+        public bool CopyInstanceStarted { get; set; }
+        /// <summary>R1-T3h: that instance was positively identified as KSD's own (AUD-R1-034).</summary>
+        public bool CopyInstanceIdentified { get; set; }
 
-        /// <summary>Lines for the import summary.</summary>
-        public IReadOnlyList<string> Describe()
+        /// <summary>Lines for the import summary of a run that imported reactions.</summary>
+        public IReadOnlyList<string> Describe() => Describe(null);
+
+        /// <summary>
+        /// Lines for the import summary. R1-T3h (PM log 2026-12-30 00:10, item 4): for a run that imported nothing, pass its reason; the first
+        /// line then says "No reactions imported: …" instead of "Reactions read from a disposable copy", and the run details are kept.
+        /// </summary>
+        public IReadOnlyList<string> Describe(string? notImportedReason)
         {
             string Gb(double? g) => g.HasValue ? g.Value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " GB" : "unknown";
+            bool none = notImportedReason != null;
+            string copyLine = !none || CopyClosedWithoutSaving
+                ? $"Copy closed without saving: {(CopyClosedWithoutSaving ? (CopyForcedEnd ? "yes (ended by its own PID after ApplicationExit failed)" : "yes") : "NO")}."
+                : !CopyInstanceStarted ? "No separate ETABS instance was started."
+                : !CopyInstanceIdentified ? "The separate ETABS instance could not be identified: KSD released it without closing it; close any extra ETABS yourself."
+                : "Copy closed without saving: NO.";
             var l = new List<string>
             {
-                $"Reactions read from a disposable copy (run {RunId}); the live ETABS session was only read.",
+                none ? $"No reactions imported: {notImportedReason} (run {RunId}; the live ETABS session was only read)."
+                     : $"Reactions read from a disposable copy (run {RunId}); the live ETABS session was only read.",
                 $"Mode: {(Mode == ExtractionMode.Parallel ? "parallel" : "sequential")}{(ModeChoice.Length > 0 ? " (" + ModeChoice + ")" : "")}. Original model: {OriginalModelPath}, .EDB SHA-256 {OriginalEdbSha256}.",
                 string.Format(System.Globalization.CultureInfo.InvariantCulture, "Copy: {0} files, {1:N0} bytes, {2} ms. ETABS open: {3} ms. Extraction: {4} ms. Close: {5} ms. Total: {6} ms.",
                     FileCount, FolderBytes, CopyMs, OpenMs, ExtractMs, CloseMs, TotalMs),
                 $"Free memory before / after: {Gb(FreeMemoryGbBefore)} / {Gb(FreeMemoryGbAfter)}.",
                 $"Selected points: {string.Join(", ", SelectedPoints)}.",
-                $"Copy closed without saving: {(CopyClosedWithoutSaving ? (CopyForcedEnd ? "yes (ended by its own PID after ApplicationExit failed)" : "yes") : "NO")}. Temporary folder deleted: {(TempFolderDeleted ? "yes" : "NO")}. Original model files unchanged: {(OriginalUnchanged ? "yes" : "NO")}.",
+                $"{copyLine} Temporary folder deleted: {(TempFolderDeleted ? "yes" : "NO")}. Original model files unchanged: {(OriginalUnchanged ? "yes" : "NO")}.",
             };
             foreach (var w in Warnings) l.Add("Warning: " + w);
             return l;

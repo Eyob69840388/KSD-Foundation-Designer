@@ -191,3 +191,55 @@ namespace Ksd.P0.Tests
         }
     }
 }
+
+namespace Ksd.P0.Tests
+{
+    /// <summary>R1-T3h item 4 (PM log 2026-12-30 00:10): a run that imported nothing says "No reactions imported: &lt;reason&gt;" and keeps the run details.</summary>
+    public sealed partial class CI4_IsolatedCopyTests
+    {
+        [Fact]
+        public void T3h_a_blocked_run_says_no_reactions_imported_and_keeps_the_details()
+        {
+            var live = Live(); live.Points.Clear();   // as native B4: nothing selected, nothing copied, no instance started
+            var (r, _) = Run(live);
+            Assert.Equal(Verdict.Blocked, r.Verdict);
+            var sum = r.Summary();
+            Assert.StartsWith("No reactions imported: " + r.Reason, sum[0]);
+            Assert.DoesNotContain(sum, l => l.Contains("Reactions read from a disposable copy"));
+            Assert.Contains(sum, l => l.StartsWith("No separate ETABS instance was started."));
+            Assert.DoesNotContain(sum, l => l.Contains("Copy closed without saving: NO"));
+            Assert.Contains(sum, l => l.StartsWith("Mode: "));                 // run details kept
+            Assert.Contains(sum, l => l.StartsWith("Copy: 0 files"));
+        }
+
+        [Fact]
+        public void T3h_an_unidentified_instance_is_described_as_released_not_closed()
+        {
+            var (r, _) = Run(Live(), x => x.Session.ProcessId = null);
+            var sum = r.Summary();
+            Assert.StartsWith("No reactions imported: Copy instance could not be identified", sum[0]);
+            Assert.Contains(sum, l => l.StartsWith("The separate ETABS instance could not be identified: KSD released it without closing it"));
+        }
+
+        [Fact]
+        public void T3h_a_run_blocked_after_the_copy_was_opened_reports_the_close_and_a_pass_is_unchanged()
+        {
+            var (r, _) = Run(Live(), x => x.Session.ReportedPath = _model);   // G3 refusal on an identified instance
+            var sum = r.Summary();
+            Assert.StartsWith("No reactions imported: ", sum[0]);
+            Assert.Contains(sum, l => l.StartsWith("Copy closed without saving: yes."));
+            var (p, _) = Run(Live());
+            Assert.Equal(Verdict.Pass, p.Verdict);
+            Assert.StartsWith("Reactions read from a disposable copy (run ", p.Summary()[0]);
+            Assert.Equal(p.Run.Describe(), p.Summary());
+        }
+
+        [Fact]
+        public void T3h_the_tool_prints_and_writes_the_summary_not_the_bare_run_record()
+        {
+            var tool = ForbiddenEtabsApiAuditTests.StripComments(File.ReadAllText(Path.Combine(Repo.Root(), "tools/Ksd.Etabs.Extract/Program.cs")));
+            Assert.DoesNotContain("result.Run.Describe()", tool);
+            Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(tool, @"result\.Summary\(\)").Count);
+        }
+    }
+}

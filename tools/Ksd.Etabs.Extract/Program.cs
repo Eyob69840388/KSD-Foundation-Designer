@@ -168,7 +168,7 @@ namespace Ksd.Etabs.Extract
             {
                 Directory.CreateDirectory(outDir);
                 logFile = Path.Combine(outDir, $"isolated-run-{stamp}.txt");
-                File.WriteAllLines(logFile, result.Log.Concat(result.Run.Describe()));
+                File.WriteAllLines(logFile, result.Log.Concat(result.Summary()));
             }
             catch (Exception ex)
             {
@@ -178,7 +178,7 @@ namespace Ksd.Etabs.Extract
             Console.WriteLine($"Isolated-copy extraction verdict: {EvidenceJson.VerdictText(result.Verdict)}{(result.SourceChanged ? " (SOURCE CHANGED)" : "")}");
             if (result.Reason != null) Console.WriteLine(result.Reason);
             foreach (var line in result.Log) Console.WriteLine("  " + line);
-            foreach (var line in result.Run.Describe()) Console.WriteLine("  " + line);
+            foreach (var line in result.Summary()) Console.WriteLine("  " + line);
             Console.WriteLine($"Evidence: {logFile}");
             if (result.Verdict == Verdict.Pass) Console.WriteLine($"Snapshot: {snapFile} (SHA-256 {result.SnapshotSha256})");
             // 0 PASS; 2 BLOCKED; 4 BLOCKED, source changed; 5 BLOCKED, second instance failed (the engineer may choose sequential)

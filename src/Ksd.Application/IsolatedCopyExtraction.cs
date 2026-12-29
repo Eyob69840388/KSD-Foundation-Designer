@@ -22,6 +22,8 @@ namespace Ksd.Application
         /// choose the sequential mode.</summary>
         public bool SecondInstanceFailed { get; internal set; }
         public IsolatedRunRecord Run { get; } = new IsolatedRunRecord();
+        /// <summary>R1-T3h: the run summary; a run that is not PASS starts with "No reactions imported: &lt;reason&gt;".</summary>
+        public IReadOnlyList<string> Summary() => Run.Describe(Verdict == Verdict.Pass ? null : Reason ?? "the run was not completed");
         public List<string> Log { get; } = new List<string>();
         public ReactionSnapshot? Snapshot { get; internal set; }
         public string? SnapshotJson { get; internal set; }
@@ -193,10 +195,11 @@ namespace Ksd.Application
                 sw.Restart();
                 var etabsBefore = EtabsIds("before the start");
                 session = StartInstance(o, res);
+                run.CopyInstanceStarted = true;
                 run.CopyProcessId = session.ProcessId;
                 string? notNew = PositivelyNew(session.ProcessId, live.LiveProcessId, etabsBefore);
                 if (notNew != null) throw new Blocked(UnidentifiedMessage + " (" + notNew + ")");
-                identified = true;
+                identified = true; run.CopyInstanceIdentified = true;
                 log.Add($"Copy instance positively identified: new PID {session.ProcessId} (live PID {live.LiveProcessId}; it did not exist before the start).");
                 Step();
                 // AGENTS.md exception (PM log 20:10): OpenFile only for a path inside this run's own folder (checked again after opening, G3)
