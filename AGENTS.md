@@ -68,6 +68,10 @@ The count must never go down without PM approval.
 - Adding a CSI member means updating the allowlist doc and the audits deliberately, and saying so in the report.
 - `src/Ksd.Infrastructure.Etabs/EtabsSourceReader.cs` (the default read path) must never touch `Results.Setup` or `DatabaseTables`. The only gated site is `EtabsSourceReader.OutputSelection.cs`. It is TEST-ONLY, requires `KSD_ALLOW_OUTPUT_SELECTION_TRANSACTION=1`, and only works on a registered disposable `.EDB` path and SHA-256.
 - Forbidden everywhere: `Save`, `SetModelIsLocked`, `RunAnalysis`, `Unlock`, `DeleteResults`, `SetRunCaseFlag`, `SetPresentUnits`, `OpenFile`, `ApplicationStart`/`Exit`, `DeselectAllCasesAndCombosForOutput`, display-selection setters, `SetTableForEditing*` and `ApplyEditedTables`.
+- **Exception for option C** (PM ruling, PM log 2026-12-29 20:10, item 1, under the PO's option C approval of 19:10):
+  - `OpenFile`, `ApplicationStart` and `ApplicationExit(false)` are permitted **only on the ETABS instance that KSD itself started for the run**, and only after G3 has confirmed that its model path lies inside that run's own folder.
+  - They remain forbidden on every other instance, including the engineer's live session (G1/G2). Never by process name, never a Save.
+  - The only code site is `src/Ksd.Infrastructure.Etabs/EtabsIsolatedCopySession.cs`. The static test `T3f_AgentsExceptionTests` fails if any of these members is reachable from the live-session code.
 
 ## Reporting to issue #8
 

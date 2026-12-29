@@ -126,4 +126,7 @@ Audited by `IsolatedCopyAuditTests`. In `ForbiddenEtabsApiAuditTests`, this file
 
 - **Never used:** `Save`, `SetModelIsLocked`, `RunAnalysis`, `Unlock`, `DeleteResults`, `SetRunCaseFlag`, `SetPresentUnits`, `DeselectAllCasesAndCombosForOutput`, `DatabaseTables` or `SelectObj`.
 - **Status:** every member is [UNVERIFIED-API]. They have been compiled only against the compile-shape stub. `docs/dev/CI-4/NATIVE-TEST-CI4.md` is the first live check.
-- **Rule conflict (for the PM):** the AGENTS.md list "Forbidden everywhere" still names `OpenFile` and `ApplicationStart`/`Exit`. The PO decision of 19:10 requires them for the copy instance. AGENTS.md has not been edited by DEV.
+- **AGENTS.md exception (R1-T3f, PM log 2026-12-29 20:10, item 1):** `OpenFile`, `ApplicationStart` and `ApplicationExit(false)` are permitted only on the instance KSD started for the run, after the path check. They stay forbidden on every other instance. `T3f_AgentsExceptionTests` pins this:
+  - the three calls appear only in this file;
+  - none of them is in the live-session code;
+  - the path KSD opens is checked to lie inside the run folder before `OpenFile`, and G3 runs before any Set or Results call.

@@ -195,6 +195,8 @@ namespace Ksd.Application
                 if (session.ProcessId.HasValue && live.LiveProcessId.HasValue && session.ProcessId == live.LiveProcessId)
                     throw new Blocked("The instance started for the copy is the live ETABS process; nothing was read.");
                 Step();
+                // AGENTS.md exception (PM log 20:10): OpenFile only for a path inside this run's own folder (checked again after opening, G3)
+                if (!InsideFolder(copy, folder)) throw new Blocked($"The copy path {copy} is not inside this run's folder {folder}; nothing was opened.");
                 Ok(session.OpenCopy(copy), "Opening the copy");
                 run.OpenMs = sw.ElapsedMilliseconds;
                 sw.Restart();

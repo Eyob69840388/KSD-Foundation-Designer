@@ -7,7 +7,7 @@
   - It becomes part of NA-01 to NA-11; the PM assigns the numbers.
 - **Who and where:** KSD-FD-TESTER, on the owner's PC only, once the PM schedules it. The PC rules of the PM log apply: 2026-12-21 17:05, and 2026-12-29 18:20 (free memory ≥ 2.5 GB before each step, except where this procedure records it on purpose).
 - **Code under test:** `dev/r1-trial-1` at the CI-4 commit named in the DEV report (`docs/reports/issue-8/2026-12-29-dev-CI4.md`).
-- **Before you start:** AGENTS.md still lists `OpenFile` and `ApplicationStart`/`Exit` as forbidden everywhere. CI-4 uses them on the disposable copy only, by PO decision. **Do not run this procedure until the PM has confirmed the exception or amended AGENTS.md.**
+- **Before you start:** AGENTS.md now carries the exception for the copy instance (R1-T3f, PM log 2026-12-29 20:10, item 1). Run this procedure only when the PM schedules it (20:10 "Order", step 3).
 
 ## Rules for this run
 
