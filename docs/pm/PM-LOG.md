@@ -13,6 +13,36 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-29 20:10 EAT: CI-4 (`aba1466`) and T3e (`a56a70d`) delivered, 1006 tests; PM rulings on DEV's questions
+
+### 1. AGENTS.md exception for option C (PM ruling under the PO's option C approval of 19:10)
+
+`OpenFile`, `ApplicationStart` and `ApplicationExit(false)` are permitted **only on the ETABS instance that KSD itself started for the run**, and only after G3 has confirmed that its model path lies inside that run's own folder.
+
+They remain forbidden on every other instance, including the engineer's live session (G1/G2). Never by process name, never a Save.
+
+**KSD-FD-DEV:**
+- amend AGENTS.md on `dev/r1-trial-1` with exactly this exception, citing this entry;
+- add a static test that fails if any of these members is reachable from the live-session code.
+
+### 2. T3e min(γ_G, 0.9) and min(γ_Q, 0): confirmed
+
+KSD never raises a stabilising factor above what the combination declares.
+
+### 3. Seismic and accidental combinations: pending the PO
+
+PM recommendation:
+- apply 0.9 / 0 only to fundamental (persistent/transient) ULS combinations;
+- seismic and accidental combinations keep their declared factors, capped at 1.0 on the stabilising side (EN 1990 Table A1.3; CES wording NOT CONFIRMED).
+
+### Order
+
+1. AUDITOR: DR-15 (CI-4, `c1430e2..aba1466`) and DR-16 (T3e, `58d0fe9..a56a70d`).
+2. DEV: the AGENTS.md amendment, the static test and (after the PO answers) item 3.
+3. Then the KSD-FD-TESTER native CI-4 test, per `docs/dev/CI-4/NATIVE-TEST-CI4.md`.
+
+---
+
 ## 2026-12-29 19:35 EAT: PRODUCT OWNER DECISIONS (a), (b), (c), approved as recommended
 
 All values are TEST-ONLY until the CES wording is confirmed.
