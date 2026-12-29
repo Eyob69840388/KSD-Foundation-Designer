@@ -103,6 +103,7 @@ namespace Ksd.Application
             var warnings = new List<string>();
             var total = Stopwatch.StartNew();
             IIsolatedEtabsSession? session = null;
+            bool identified = false;   // AUD-R1-034: ApplicationExit and the forced end only when true
             string? folder = null;
             Dictionary<string, FileFingerprint>? before = null;
             ReactionSnapshot? snap = null;
@@ -188,12 +189,15 @@ namespace Ksd.Application
                 log.Add($"Copied {set.Count} files ({bytes.ToString("N0", CultureInfo.InvariantCulture)} bytes) to {folder} in {run.CopyMs} ms; every copy hash equals its original.");
                 Step();
 
-                // ---- 3. separate instance (with a time-out), the copy, G3 path check before anything else
+                // ---- 3. separate instance (with a time-out), positively identified as new (AUD-R1-034), then the copy and the G3 path check
                 sw.Restart();
+                var etabsBefore = EtabsIds("before the start");
                 session = StartInstance(o, res);
                 run.CopyProcessId = session.ProcessId;
-                if (session.ProcessId.HasValue && live.LiveProcessId.HasValue && session.ProcessId == live.LiveProcessId)
-                    throw new Blocked("The instance started for the copy is the live ETABS process; nothing was read.");
+                string? notNew = PositivelyNew(session.ProcessId, live.LiveProcessId, etabsBefore);
+                if (notNew != null) throw new Blocked(UnidentifiedMessage + " (" + notNew + ")");
+                identified = true;
+                log.Add($"Copy instance positively identified: new PID {session.ProcessId} (live PID {live.LiveProcessId}; it did not exist before the start).");
                 Step();
                 // AGENTS.md exception (PM log 20:10): OpenFile only for a path inside this run's own folder (checked again after opening, G3)
                 if (!InsideFolder(copy, folder)) throw new Blocked($"The copy path {copy} is not inside this run's folder {folder}; nothing was opened.");
@@ -257,7 +261,13 @@ namespace Ksd.Application
             {
                 // ---- 5. cleanup on every path: close without saving (I1), delete the folder (I2), verify the originals (I3)
                 var sw = Stopwatch.StartNew();
-                if (session != null) CloseCopy(session, live?.LiveProcessId, o, res, warnings);
+                if (session != null && identified) CloseCopy(session, live!.LiveProcessId, o, res, warnings);
+                else if (session != null)
+                {
+                    // AUD-R1-034: never exit or end an instance that could be the engineer's; release the references only
+                    try { session.ReleaseWithoutExit(); } catch (Exception) { }
+                    warnings.Add(UnidentifiedMessage + ".");
+                }
                 run.CloseMs = sw.ElapsedMilliseconds;
                 if (folder != null)
                 {
@@ -309,7 +319,35 @@ namespace Ksd.Application
             return res;
         }
 
-        /// <summary>Starts the separate instance with a time-out. A late start after a time-out is closed without saving as soon as it returns.</summary>
+        public const string UnidentifiedMessage = "Copy instance could not be identified; nothing was opened; close any extra ETABS yourself";
+
+        private IReadOnlyCollection<int> EtabsIds(string when)
+        {
+            try { return _processes.EtabsProcessIds() ?? throw new Blocked($"The ETABS processes could not be listed {when}; nothing was started."); }
+            catch (Blocked) { throw; }
+            catch (Exception ex) { throw new Blocked($"The ETABS processes could not be listed {when} ({ex.GetType().Name}: {ex.Message}); nothing was started."); }
+        }
+
+        /// <summary>
+        /// AUD-R1-034 (PM log 20:50): null when the started instance is positively identified as new: its PID is known, is not the live PID,
+        /// did not exist before ApplicationStart, and is the only ETABS process that appeared. Otherwise why not.
+        /// </summary>
+        private string? PositivelyNew(int? pid, int? livePid, IReadOnlyCollection<int> before)
+        {
+            if (!pid.HasValue) return "its process ID is unknown";
+            if (!livePid.HasValue) return "the live ETABS process ID is unknown, so the new instance cannot be told apart from it";
+            if (pid == livePid) return $"it reports the live PID {pid}";
+            if (before.Contains(pid.Value)) return $"PID {pid} already existed before the start";
+            IReadOnlyCollection<int> after;
+            try { after = _processes.EtabsProcessIds() ?? Array.Empty<int>(); }
+            catch (Exception ex) { return $"the ETABS processes could not be listed after the start ({ex.GetType().Name})"; }
+            var appeared = after.Except(before).ToArray();
+            if (appeared.Length != 1 || appeared[0] != pid.Value)
+                return $"the ETABS processes that appeared were [{string.Join(", ", appeared)}], not exactly PID {pid}";
+            return null;
+        }
+
+        /// <summary>Starts the separate instance with a time-out. A late start after a time-out is released WITHOUT exit (it is not identified).</summary>
         private IIsolatedEtabsSession StartInstance(IsolatedCopyOptions o, IsolatedCopyResult res)
         {
             var task = Task.Run(() => _launcher.Start());
@@ -322,9 +360,9 @@ namespace Ksd.Application
             }
             if (!done)
             {
-                task.ContinueWith(t => { if (t.Status == TaskStatus.RanToCompletion && t.Result.IsSuccess) try { t.Result.Value!.CloseWithoutSaving(); } catch (Exception) { } });
+                task.ContinueWith(t => { if (t.Status == TaskStatus.RanToCompletion && t.Result.IsSuccess) try { t.Result.Value!.ReleaseWithoutExit(); } catch (Exception) { } });
                 res.SecondInstanceFailed = o.Mode == ExtractionMode.Parallel;
-                throw new Blocked($"Starting a separate ETABS instance did not finish within {o.StartTimeout.TotalSeconds:0} s." + Fallback(o));
+                throw new Blocked($"Starting a separate ETABS instance did not finish within {o.StartTimeout.TotalSeconds:0} s; nothing was opened; close any extra ETABS yourself." + Fallback(o));
             }
             var r = task.Result;
             if (r == null || !r.IsSuccess || r.Value == null)
@@ -339,7 +377,8 @@ namespace Ksd.Application
             ? " You can import in the sequential mode: save and close your own ETABS, and KSD reads the copy alone."
             : "";
 
-        /// <summary>I1: ApplicationExit(false) once, with a time-out; if it fails, end the copy by the PID KSD started, never another process.</summary>
+        /// <summary>I1: ApplicationExit(false) once, with a time-out; if it fails, end the copy by the PID KSD started, never another process.
+        /// Called only for a positively identified instance (AUD-R1-034).</summary>
         private void CloseCopy(IIsolatedEtabsSession session, int? livePid, IsolatedCopyOptions o, IsolatedCopyResult res, List<string> warnings)
         {
             var run = res.Run;
@@ -349,7 +388,7 @@ namespace Ksd.Application
             catch (AggregateException ex) { closed = OperationResult<bool>.Failure($"{ex.InnerException?.GetType().Name}: {ex.InnerException?.Message}", "isolated-close"); }
             if (closed.IsSuccess) { run.CopyClosedWithoutSaving = true; return; }
             string why = closed.Diagnostic ?? "close failed";
-            if (session.ProcessId is int pid && pid != livePid)
+            if (session.ProcessId is int pid && livePid.HasValue && pid != livePid)
             {
                 OperationResult<bool> ended;
                 try { ended = _processes.EndProcess(pid); }

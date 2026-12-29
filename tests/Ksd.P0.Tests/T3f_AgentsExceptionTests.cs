@@ -39,6 +39,9 @@ namespace Ksd.P0.Tests
             Assert.Contains("`OpenFile`, `ApplicationStart` and `ApplicationExit(false)` are permitted **only on the ETABS instance that KSD itself started for the run**, and only after G3 has confirmed that its model path lies inside that run's own folder.", a);
             Assert.Contains("They remain forbidden on every other instance, including the engineer's live session (G1/G2). Never by process name, never a Save.", a);
             Assert.Contains("- Forbidden everywhere: `Save`,", a);   // the general rule stays
+            // T3g (PM log 2026-12-29 20:50, AUD-R1-034): positively identified instance only
+            Assert.Contains("**Positively identified** (PM log 2026-12-29 20:50, AUD-R1-034)", a);
+            Assert.Contains("`ApplicationExit(false)` and a forced end by PID apply only to a positively identified KSD-started PID, never to the live PID or an unknown one.", a);
         }
 
         [Fact]
@@ -60,6 +63,15 @@ namespace Ksd.P0.Tests
             Assert.Single(Regex.Matches(site, @"new\s+EtabsIsolatedCopySession\s*\(").Cast<Match>());
             Assert.Matches(@"internal\s+sealed\s+class\s+EtabsIsolatedCopySession", site);
             Assert.Contains("CreateObjectProgID", site);
+            // T3g (AUD-R1-034): ApplicationExit is called in one place only, CloseWithoutSaving; the start failure and the release never exit
+            Assert.Single(Regex.Matches(site, @"\.\s*ApplicationExit\s*\(").Cast<Match>());
+            int close = site.IndexOf("public OperationResult<bool> CloseWithoutSaving()", StringComparison.Ordinal);
+            int exit = site.IndexOf(".ApplicationExit(", StringComparison.Ordinal);
+            int release = site.IndexOf("public void ReleaseWithoutExit()", StringComparison.Ordinal);
+            Assert.True(close > 0 && exit > close && release > exit, "ApplicationExit only inside CloseWithoutSaving");
+            var start = site.Substring(site.IndexOf("internal static OperationResult<IIsolatedEtabsSession> Start()", StringComparison.Ordinal));
+            start = start.Substring(0, start.IndexOf("public OperationResult<bool> OpenCopy", StringComparison.Ordinal));
+            Assert.DoesNotContain("CloseWithoutSaving", start);
         }
 
         [Fact]
@@ -89,6 +101,11 @@ namespace Ksd.P0.Tests
             int react = run.IndexOf("session.ReadReactions(", StringComparison.Ordinal);
             Assert.True(pre > 0 && pre < open, "the path to open is checked before OpenFile");
             Assert.True(open < g3 && g3 < select && g3 < react, "G3 runs before any Set or Results call");
+            // T3g (AUD-R1-034): the positive identification comes before the path check and OpenFile; exit only when identified
+            int ident = run.IndexOf("PositivelyNew(session.ProcessId", StringComparison.Ordinal);
+            Assert.True(ident > 0 && ident < pre, "the new PID is identified before OpenFile");
+            Assert.Contains("if (session != null && identified) CloseCopy(", run);
+            Assert.Contains("session.ReleaseWithoutExit()", run);
         }
     }
 }

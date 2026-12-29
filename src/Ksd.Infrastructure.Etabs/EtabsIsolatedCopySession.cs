@@ -64,15 +64,15 @@ namespace Ksd.Infrastructure.Etabs
                 var session = new EtabsIsolatedCopySession(app, pid);
                 if (rc != 0)
                 {
-                    session.CloseWithoutSaving();
-                    return OperationResult<IIsolatedEtabsSession>.Failure("ApplicationStart returned non-zero.", "isolated-start", apiReturnCode: rc);
+                    session.ReleaseWithoutExit();   // AUD-R1-034: not identified as KSD's own instance: no ApplicationExit
+                    return OperationResult<IIsolatedEtabsSession>.Failure("ApplicationStart returned non-zero; nothing was opened; close any extra ETABS yourself.", "isolated-start", apiReturnCode: rc);
                 }
                 app = null;   // owned by the session from here
                 return OperationResult<IIsolatedEtabsSession>.Success(session);
             }
             catch (Exception ex)
             {
-                if (app != null) { try { app.ApplicationExit(false); } catch (Exception) { } ReleaseIfCom(app); }   // [UNVERIFIED-API] never saves
+                ReleaseIfCom(app);   // AUD-R1-034: an instance that was never identified is released, never exited
                 return OperationResult<IIsolatedEtabsSession>.Failure($"{ex.GetType().Name}: {ex.Message}", "isolated-start");
             }
             finally { ReleaseIfCom(helperObj); }
@@ -239,6 +239,14 @@ namespace Ksd.Infrastructure.Etabs
                 ReleaseIfCom(model); ReleaseIfCom(app);
                 GC.Collect(); GC.WaitForPendingFinalizers();
             }
+        }
+
+        public void ReleaseWithoutExit()
+        {
+            var app = _app; var model = _model;
+            _app = null; _model = null; _closed = true;
+            ReleaseIfCom(model); ReleaseIfCom(app);   // AUD-R1-034: references only; no ApplicationExit
+            GC.Collect(); GC.WaitForPendingFinalizers();
         }
 
         private static void ReleaseIfCom(object? o)

@@ -101,6 +101,13 @@ namespace Ksd.Infrastructure.Local
             return n;
         }
 
+        public IReadOnlyCollection<int> EtabsProcessIds()
+        {
+            var ids = new List<int>();
+            foreach (var p in Process.GetProcessesByName(ProcessName)) using (p) ids.Add(p.Id);   // listing only
+            return ids;
+        }
+
         public OperationResult<bool> EndProcess(int processId)
         {
             try

@@ -33,6 +33,11 @@ namespace Ksd.Abstractions
         int CountInUserSession();
         /// <summary>Ends ONE process by its ID, only when it is ETABS. Used only for the copy instance KSD started, after ApplicationExit failed.</summary>
         OperationResult<bool> EndProcess(int processId);
+        /// <summary>
+        /// AUD-R1-034: the IDs of every running ETABS process (read only), taken before and after the start, so that the copy instance can be
+        /// positively identified as new. Listing only; nothing is ever ended by name.
+        /// </summary>
+        IReadOnlyCollection<int> EtabsProcessIds();
     }
 
     /// <summary>AUD-R1-033 (PM log 19:30): parallel = second ETABS instance beside the engineer's; sequential = the engineer closes theirs first.</summary>
@@ -62,8 +67,12 @@ namespace Ksd.Abstractions
         /// selection, EV-04C-R02 D2 to D4). Allowed only because the session holds a disposable copy.</summary>
         OperationResult<bool> SelectForOutput(IReadOnlyCollection<string> cases, IReadOnlyCollection<string> combinations);
         OperationResult<IReadOnlyList<SourceReactionRow>> ReadReactions(IReadOnlyList<string> supportNames);
-        /// <summary>Exits the instance without saving and releases every reference. Safe to call more than once.</summary>
+        /// <summary>Exits the instance without saving and releases every reference. Safe to call more than once.
+        /// AUD-R1-034: called ONLY on a positively identified, KSD-started instance.</summary>
         OperationResult<bool> CloseWithoutSaving();
+        /// <summary>AUD-R1-034: releases the API references WITHOUT ApplicationExit (an instance that could not be identified, which might be
+        /// the engineer's). Safe to call more than once.</summary>
+        void ReleaseWithoutExit();
     }
 
     /// <summary>Evidence of one isolated-copy extraction, shown in the import summary and stored in the snapshot.</summary>

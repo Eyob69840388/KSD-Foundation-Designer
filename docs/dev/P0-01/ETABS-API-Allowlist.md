@@ -130,3 +130,4 @@ Audited by `IsolatedCopyAuditTests`. In `ForbiddenEtabsApiAuditTests`, this file
   - the three calls appear only in this file;
   - none of them is in the live-session code;
   - the path KSD opens is checked to lie inside the run folder before `OpenFile`, and G3 runs before any Set or Results call.
+- **Positive identification (R1-T3g, PM log 2026-12-29 20:50, AUD-R1-034):** before `OpenFile`, the started instance's PID must be known, must not be the live PID, and must be the only ETABS process that appeared since before `ApplicationStart`. Otherwise KSD releases the API object without `ApplicationExit` (`ReleaseWithoutExit`) and opens nothing. `ApplicationExit(false)` is called only in `CloseWithoutSaving`, only for an identified instance; a failed `ApplicationStart` or a late start is released, never exited.

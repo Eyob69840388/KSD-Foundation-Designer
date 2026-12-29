@@ -68,7 +68,7 @@ namespace Ksd.P0.Tests
         internal sealed class FakeSession : IIsolatedEtabsSession
         {
             public string? FailAt; public string? ThrowAt; public bool? ForceLocked; public int Status = 4; public string Units = "kN_m_C";
-            public bool NoRows; public double JX = 10, JY = 20, JZ = 0, J2X = 16, J2Y = 20, J2Z = 0, CopyFactor = 1; public Action? DuringReactions; public string? ReportedPath;
+            public bool NoRows; public double JX = 10, JY = 20, JZ = 0, J2X = 16, J2Y = 20, J2Z = 0, CopyFactor = 1; public Action? DuringReactions; public string? ReportedPath; public Func<string, string>? MapReported;
             public readonly List<string> Calls = new List<string>();
             public string? Opened; public bool Closed; public int CloseCalls; public TimeSpan CloseDelay = TimeSpan.Zero;
             public HashSet<string> Selected = new HashSet<string>();
@@ -88,7 +88,7 @@ namespace Ksd.P0.Tests
             {
                 // R02 D5b: without its result files the copy opens unlocked
                 bool complete = File.Exists(Path.ChangeExtension(Opened!, ".Y")) && File.Exists(Path.ChangeExtension(Opened!, ".Y_1"));
-                return new SourceIdentity("ETABS", "22.7.0", 22.7, ReportedPath ?? Opened, ForceLocked ?? complete, Units, DateTime.UtcNow);
+                return new SourceIdentity("ETABS", "22.7.0", 22.7, ReportedPath ?? MapReported?.Invoke(Opened!) ?? Opened, ForceLocked ?? complete, Units, DateTime.UtcNow);
             });
 
             public OperationResult<IReadOnlyList<CaseRunStatus>> ReadCaseStatus() => Step<IReadOnlyList<CaseRunStatus>>("status", () =>
@@ -128,6 +128,9 @@ namespace Ksd.P0.Tests
                 if (r.IsSuccess) Closed = true;
                 return r;
             }
+
+            public int Releases;
+            public void ReleaseWithoutExit() { Releases++; Calls.Add("release"); }   // AUD-R1-034: references only, no exit
         }
 
         internal sealed class FakeLauncher : IIsolatedEtabsLauncher
@@ -147,7 +150,7 @@ namespace Ksd.P0.Tests
         internal sealed class InjectingStore : IModelFileStore
         {
             private readonly IModelFileStore _inner; private int _lists;
-            public string? FailAt; public int FailCopyAt = -1; public int CorruptCopyAt = -1; private int _copies;
+            public string? FailAt; public int FailCopyAt = -1; public int CorruptCopyAt = -1; public int CorruptSameLengthAt = -1; private int _copies;
             public InjectingStore(IModelFileStore inner) { _inner = inner; }
             public OperationResult<IReadOnlyList<string>> ListModelFileSet(string modelPath) =>
                 FailAt == (++_lists == 1 ? "list" : "listAfter") ? OperationResult<IReadOnlyList<string>>.Failure("injected list failure", "test") : _inner.ListModelFileSet(modelPath);
@@ -158,6 +161,11 @@ namespace Ksd.P0.Tests
                 if (k == FailCopyAt) return OperationResult<long>.Failure("injected copy failure", "test");
                 var r = _inner.CopyInto(sourceFile, folder);
                 if (k == CorruptCopyAt) File.AppendAllText(Path.Combine(folder, Path.GetFileName(sourceFile)), "torn");   // C3: a copy that differs
+                if (k == CorruptSameLengthAt)                                                                                 // AUD-R1-035: same length, one byte changed
+                {
+                    var c = Path.Combine(folder, Path.GetFileName(sourceFile));
+                    var b = File.ReadAllBytes(c); b[b.Length / 2] ^= 0xFF; File.WriteAllBytes(c, b);
+                }
                 return r;
             }
             public OperationResult<bool> DeleteFolder(string folder) => FailAt == "delete" ? OperationResult<bool>.Failure("injected delete failure", "test") : _inner.DeleteFolder(folder);
@@ -170,6 +178,15 @@ namespace Ksd.P0.Tests
         {
             public Queue<int> Counts = new Queue<int>(); public int Last; public List<int> Ended = new List<int>(); public bool FailEnd;
             public int CountInUserSession() { if (Counts.Count > 0) Last = Counts.Dequeue(); return Last; }
+            /// <summary>AUD-R1-034: the ETABS process IDs; by default the live 4242, plus the started instance's PID once it has started.</summary>
+            public Func<IReadOnlyCollection<int>>? Ids; public int IdCalls; public FakeLauncher? Launcher;
+            public IReadOnlyCollection<int> EtabsProcessIds()
+            {
+                IdCalls++;
+                if (Ids != null) return Ids();
+                var l = Launcher!;
+                return l.Starts == 0 || l.Session.ProcessId == null ? new[] { 4242 } : new[] { 4242, l.Session.ProcessId.Value };
+            }
             public OperationResult<bool> EndProcess(int processId)
             {
                 Ended.Add(processId);
@@ -183,6 +200,7 @@ namespace Ksd.P0.Tests
             IReadOnlyCollection<string>? cases = null, IsolatedCopyOptions? options = null)
         {
             var l = new FakeLauncher(); setup?.Invoke(l);
+            _procs.Launcher = l;
             var x = new IsolatedCopyExtraction(store ?? new InjectingStore(new LocalModelFileStore(_runs)), new Sha256FileFingerprinter(), l, new Memory { Gb = memory }, _procs,
                 () => "run-" + Guid.NewGuid().ToString("N").Substring(0, 8));
             var o = options ?? new IsolatedCopyOptions();
@@ -504,8 +522,14 @@ namespace Ksd.P0.Tests
             AssertBlockedAndClean(r, l, "not inside this run's folder");
             Assert.Equal(new[] { "open", "identify", "close" }, l.Session.Calls);
             var (r2, l2) = Run(Live(), x => x.Session.ProcessId = 4242);          // the live ETABS process
-            AssertBlockedAndClean(r2, l2, "is the live ETABS process");
-            Assert.Equal(new[] { "close" }, l2.Session.Calls);
+            // AUD-R1-034 (T3g): released without ApplicationExit, nothing opened (before T3g: "close", i.e. ApplicationExit(false) on the live PID)
+            Assert.Equal(Verdict.Blocked, r2.Verdict);
+            Assert.StartsWith(IsolatedCopyExtraction.UnidentifiedMessage, r2.Reason);
+            Assert.Contains("it reports the live PID 4242", r2.Reason);
+            Assert.Equal(new[] { "release" }, l2.Session.Calls);
+            Assert.Equal(0, l2.Session.CloseCalls);
+            Assert.Empty(_procs.Ended);
+            AssertNoRunFolderLeft(); AssertOriginalUntouched();
         }
 
         // ------------------------------------------------------------------ guard: nothing reaches the live session

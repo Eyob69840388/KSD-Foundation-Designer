@@ -17,8 +17,8 @@ namespace Ksd.Etabs.Extract
     /// <item>R1-CI4 <c>--isolated-copy</c> (option C, the production import): reads the live selection written by the plug-in, copies the
     /// saved model's complete file set to a per-run folder, opens the copy in a SEPARATE ETABS instance, selects the combinations for output
     /// on the copy only, reads the reactions, exits that instance without saving, deletes the folder and verifies the original files.</item>
-    /// <item>Batch 06 <c>--fixture</c>: attaches read-only to a running ETABS; never starts, saves, analyses, unlocks or closes it and never
-    /// changes units or the output selection.</item>
+    /// <item>Batch 06 <c>--fixture</c> (TEST-ONLY, R1-T3g): attaches read-only to a running ETABS; never starts, saves, analyses, unlocks or
+    /// closes it and never changes units or the output selection. Refused (exit 64) unless the TEST-ONLY profile is active (KSD_ALLOW_TEST_PROFILE=1).</item>
     /// </list>
     /// The EV-04C-I02 controlled transaction and the EV-04C-R02 diagnostic on an attached session are disabled (R1-CI4 item 2).
     /// </summary>
@@ -49,10 +49,16 @@ namespace Ksd.Etabs.Extract
                 if (args[i] == "--etabs-pid" && int.TryParse(args[i + 1], out var pidArg)) etabsPid = pidArg;   // F-3: operator-selected instance
                 if (args[i] == "--supports") supports = args[i + 1];
             }
+            if (fixture != null)
+            {
+                var refused = FixtureModeGate.Check(Environment.GetEnvironmentVariable);   // R1-T3g: TEST-ONLY gate before anything is attached
+                if (refused != null) { Console.Error.WriteLine(refused); return 64; }
+                Console.Error.WriteLine("TEST-ONLY: --fixture mode (Batch 06 fixtures), not for an engineer's session.");
+            }
             if (fixture == null || outDir == null)
             {
                 Console.Error.WriteLine("Usage: Ksd.Etabs.Extract --isolated-copy --live <live selection file from the plug-in> --out <evidence directory> [--cases L1,L2]");
-                Console.Error.WriteLine("       Ksd.Etabs.Extract --fixture <absolute path of disposable analysed .EDB> --out <evidence directory> [--etabs-pid <PID>] [--supports J1,J2,...]");
+                Console.Error.WriteLine("       Ksd.Etabs.Extract --fixture <absolute path of disposable analysed .EDB> --out <evidence directory> [--etabs-pid <PID>] [--supports J1,J2,...]   (TEST-ONLY: needs KSD_ALLOW_TEST_PROFILE=1)");
                 return 64;
             }
             IReadOnlyList<string>? names = supports?.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).ToArray();

@@ -332,7 +332,8 @@ namespace Ksd.P0.Tests
             else { Assert.False(r.SourceChanged); AssertOriginalUntouched(); }
             if (f == "F10z") Assert.Contains("no reaction rows", r.Reason);
             if (f is "F3" or "F3t") Assert.Equal(mode == ExtractionMode.Parallel, r.SecondInstanceFailed);
-            if (f == "F3t") { Thread.Sleep(1500); Assert.Equal(1, l.Session.CloseCalls); }   // a late start is closed as soon as it returns
+            // AUD-R1-034 (T3g): a late start was never identified as KSD's own instance: its references are released, it is never exited
+            if (f == "F3t") { Thread.Sleep(1500); Assert.Equal(0, l.Session.CloseCalls); Assert.Equal(1, l.Session.Releases); Assert.DoesNotContain("open", l.Session.Calls); }
             if (f == "F15") Assert.Contains("Cancelled by the engineer", r.Reason);
             if (f == "F11") Assert.Contains("could not be written", r.Reason);
             Assert.Equal(mode, r.Run.Mode);
