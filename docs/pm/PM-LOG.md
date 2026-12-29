@@ -13,6 +13,47 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-29 23:00 EAT: DR-17/DR-18 accepted (`532bd54`). CI-4 fit for the native test; TESTER brief (step 4)
+
+- **Results:** T3f accepted. T3g closes AUD-R1-034, 035 and 036. The `--fixture` mode is gated. 1040 tests at `435d054`.
+- **Still open:** AUD-R1-003 (HIGH, native), 008, 009, 013, 019, 033. The native test addresses 003, 008, 009 and 033.
+
+### TESTER brief (step 4): KSD-FD-TESTER, native CI-4 test
+
+Owner's PC, at a time the owner chooses.
+
+- **Branch:** `dev/r1-trial-1` at `dacf49c` (code `435d054`).
+- **Procedure:** `docs/dev/CI-4/NATIVE-TEST-CI4.md` at that commit, **exactly**. Disposable engineer copies only, never a real project.
+- **Evidence:** commit it to a new branch `evidence/r1-ci4-native` from `dacf49c`, under `evidence/r1-ci4-native/`. If the push is refused (the PC's Git account), make a bundle of that branch in the owner's Foundation design folder and stop; the PM pushes it.
+
+**Pre-checks** (as for R02, 2026-12-21 15:20 and 2026-12-29 18:20):
+- only the Windows user `user` is signed in;
+- 0 ETABS processes;
+- the owner confirms that no real project is open;
+- free memory ≥ 2.5 GB before each step. In parallel mode, record free memory with both instances open. If it falls below 0.5 GB, follow the 18:20 rule.
+
+**Must record:**
+- both modes, parallel and sequential;
+- licence behaviour of the second instance (AUD-R1-033);
+- the "positively identified" log line in both modes;
+- which B3 message appears;
+- O-2 (every case finished) and O-3 (companion files and "SOURCE CHANGED" in parallel mode);
+- the D1-state probe of the engineer copy after Import (via the R02 extractor build, as N5 says);
+- timings, folder sizes and peak memory;
+- the model over 50 MB, if the owner provides one; otherwise record NOT RUN.
+
+**Part B, after the native test, same session:** T3c.
+- Release build of the WPF app and the WPF/Presentation tests on the PC.
+- Rebuild the trial package `KSD-Trial-1` in the owner's Foundation design folder, with an updated TRIAL-GUIDE.md and hashes.
+
+**Report:**
+- PASS / FAIL / BLOCKED / NOT RUN per row of the procedure;
+- the issue #8 text in `docs/reports/issue-8/` and in the final message.
+
+Then STOP for PM review.
+
+---
+
 ## 2026-12-29 20:50 EAT: DR-15/DR-16 accepted (`75463e0`). CI-4 NOT accepted (AUD-R1-034, HIGH); T3g instruction
 
 - **DR-16:** AUD-R1-005 is CLOSED (T3e verified).
