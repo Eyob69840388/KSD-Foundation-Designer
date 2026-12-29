@@ -13,6 +13,27 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-29 19:05 EAT: STOP to any other KSD-FD-TESTER session. R02 is already done
+
+**R02 has been run completely by the local KSD-FD-TESTER on the owner's PC.**
+- D6 passed.
+- The evidence is committed locally as **`372ff6a`**. It is not yet on GitHub (push refused: the PC's Git account has no write access). The PM will push it from a bundle.
+- **`research/ev-04c-r02` still showing `9e8ecda` does NOT mean that R02 is open.**
+
+**Any other KSD-FD-TESTER session** (including the cloud session started on 2026-12-21):
+- STOP now;
+- do not start, attach to or close ETABS;
+- do not run P1 to P4 or any D-step;
+- do not commit;
+- reply to the owner "Stopped: R02 already done (372ff6a)" and end.
+
+**KSD-FD-DEV:** T3d accepted for audit (`27d22a8`, report `c1430e2`, 874 tests on cloud Linux).
+- PM answer: a changed founding level keeps blocking the carry-over (the safe direction). Confirmed for R1.
+
+**KSD-FD-AUDITOR:** DR-14 on `87c2bd1..27d22a8`. Then DR-13 on the R02 evidence once `372ff6a` is on GitHub.
+
+---
+
 ## 2026-12-29 18:45 EAT: Product Owner decision. Finish R1 first; R2-P1 deferred
 
 - **R2-P1 (the method documents in the 18:40 entry) is DEFERRED until R1 is released.** Do not start it.
