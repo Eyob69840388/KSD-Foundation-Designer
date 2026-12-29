@@ -13,6 +13,18 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-29 19:20 EAT: Product Owner decision. Property (boundary) lines in the next version
+
+- **Boundary-line input and checks are deferred to R2.**
+  - Options to deliver there: (A) draw or type boundary lines on the Plan page; (B) per-footing side limits; (C) read a `KSD_BOUNDARY` line from ETABS.
+  - Use them together with F04/F05, which can design footings against a fixed boundary.
+- **R1 disclosure, small and in scope:** with CI-4, DEV adds one limitation line:
+  - in the report's design basis: "Property and boundary lines are not checked in this version; footings are centred under their columns";
+  - in TRIAL-GUIDE.md;
+  - no engine change.
+
+---
+
 ## 2026-12-29 19:10 EAT: PRODUCT OWNER DECISION. Option C approved; CI-4 build authorized
 
 The PO approves **option C** exactly as specified in the 19:15 entry and its 19:20 addendum:
