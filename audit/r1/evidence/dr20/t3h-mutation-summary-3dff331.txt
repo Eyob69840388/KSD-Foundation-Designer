@@ -1,0 +1,13 @@
+baseline: [('Ksd.P0.Tests', ('0', '252'), []), ('Ksd.Presentation.Tests', ('0', '116'), []), ('Ksd.Core.Tests', ('0', '14'), [])]
+H1 label ignores rows per support                  KILLED [0, 1, 0]
+H2 rows per support = support count                KILLED [0, 1, 0]
+H3 summary of a blocked run says reactions read    KILLED [3, 0, 0]
+H4 tool log uses Describe()                        KILLED [1, 0, 0]
+H5 tool console uses Describe()                    KILLED [1, 0, 0]
+H6 unidentified shown as plain NO                  KILLED [1, 0, 0]
+H7 started flag never set                          KILLED [1, 0, 0]
+H8 identified flag never set                       SURVIVED [0, 0, 0]
+H9 no-instance line dropped                        KILLED [1, 0, 0]
+done
+
+[exited with code 0]

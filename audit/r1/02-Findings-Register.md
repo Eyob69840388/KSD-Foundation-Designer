@@ -792,3 +792,12 @@ No new finding.
 
 - **Observations:** O-5 (one unredacted profile folder name), O-6 (B5 advice), O-7 (TRIAL-GUIDE licence line and the `--fixture` gate opened by the ETABS launch line), O-8 (AUD-R1-023 class: commit identity).
 - **Open:** AUD-R1-009 (LOW), 013, 019.
+
+## Addendum 24 (2026-12-30): DR-20, T3h (8f0dfba..3dff331)
+
+| ID | Severity | Class | Statement | Status |
+|---|---|---|---|---|
+| AUD-R1-037 | LOW | T (test gap) | No test covers the no-import summary of an identified instance whose exit and forced end both fail (mutant H8, `CopyInstanceIdentified` never set, survives). Code correct | **OPEN** (new) |
+
+- **T3h accepted:** 1046/1046; 8 of 9 mutants killed; the N6 fix is verified on the native snapshots.
+- **Open:** AUD-R1-009 (LOW), 013, 019, 037 (LOW).

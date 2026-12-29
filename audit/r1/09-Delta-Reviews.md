@@ -1166,3 +1166,23 @@ The auditor's own checks are reproducible with `evidence/dr19/dr19-check.py` (ou
 - **Tester findings 3, 4 and 7** are already in T3h (items 3, 4) or are ETABS behaviour (7). Finding 5 (unlock deletes the result files) is ETABS behaviour, now warned in TRIAL-GUIDE.
 
 **Verdict:** the native CI-4 evidence supports CI-4 for the trial on Windows. PASS on all §7 criteria, with the 00:10 rulings. AUD-R1-003, 008 and 033 are CLOSED; AUD-R1-009 stays OPEN (LOW). This is not production authorization.
+
+## DR-20: `dev/r1-trial-1` 8f0dfba..3dff331 (R1-T3h); 6ca90c4 adds DEV's report text only
+
+PM log 2026-12-30 00:10 (T3h instruction) and 00:30. Cloud Linux only, no PC use. **NOT FOR CONSTRUCTION.**
+
+| Item | Where | Result |
+|---|---|---|
+| Five test projects at 3dff331 | Cloud Linux (auditor) | **1046 / 0 / 0** (Core 600, P0 252, Persistence 31, Presentation 116, Reporting 47); equals DEV's 1046 |
+| Item 2, N6 test acknowledges ENV1 | Cloud Linux, the three native snapshots fed to the test | **PASS.** The test passes at 3dff331. At 8f0dfba it fails with the tester's ENV1 message. With one value moved by 1 kN it fails at 3dff331, so it compares numbers (`evidence/dr20/n6-native-snapshot-check.txt`) |
+| Item 3, multi-row label | Reading, plus mutation | **PASS.** "Not importable: n rows per support (R1 allows one)", with the worst support counting; the import gate is unchanged (Core test: Max/Min blocked, no actions). Mutants H1 and H2 are killed. The tick box is still enabled (PM 00:30: next batch, low priority) |
+| Item 4, no-import summary | Reading, plus mutation | **PASS.** A non-PASS run starts "No reactions imported: <reason>" and keeps the run details. The copy line distinguishes "no instance started", "could not be identified: released without closing", and "closed without saving". A PASS is unchanged. Both the tool's log and stdout (which the app shows) use `Summary()`. Mutants H3–H7 and H9 are killed |
+| Item 5, N8 and B5 in `NATIVE-TEST-CI4.md` | Reading | **PASS.** N8 states the PM's amended criterion and names the `.ebk` (the DR-19 addition), with a no-plugin control per model. B5 uses two restrained joints, or is "covered by row L" |
+| CI-4 guarantees (G1–G4, I1–I5, AUD-R1-034 identification) | Diff reading | **Unchanged.** The orchestrator change only sets two record flags. No new CSI call; `T3f_AgentsExceptionTests` and the DR-18 probe tests still pass in the regression |
+
+**AUD-R1-037 (LOW), new: test gap.**
+- Mutant H8 survives: `CopyInstanceIdentified` is never set.
+- Its only effect would be on the summary of an identified instance whose `ApplicationExit` and forced end both fail. The summary would then say "could not be identified: released without closing" instead of "Copy closed without saving: NO".
+- The code is correct today. Add a summary test for that path.
+
+**Verdict:** T3h accepted. One LOW test gap.

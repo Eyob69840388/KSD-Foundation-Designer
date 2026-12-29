@@ -1,0 +1,5 @@
+KSD-FD-AUDITOR DR-20, cloud Linux. B6_EndToEndTests.Live_snapshots_match_fixture_equilibrium_when_present, fed the three native snapshots
+of 8f0dfba (A, B, S isolated-reactions-*.json, copied temporarily to evidence/batch-06-live/ in a scratch worktree, then removed):
+- at 3dff331 (T3h): Passed (1 test).
+- at 8f0dfba (before T3h): Failed: "OpenItem [ENV1]: Not mapped and not acknowledged ... (CI-5)", the tester's N6 result reproduced.
+- at 3dff331 with snapshot A's ULS1 F3 raised by 1 kN (2100 -> 2101 kN): Failed: Assert.InRange() Failure. The fixed test compares values.
