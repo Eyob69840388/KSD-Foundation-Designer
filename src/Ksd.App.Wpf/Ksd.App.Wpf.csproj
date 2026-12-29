@@ -22,6 +22,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Ksd.Presentation\Ksd.Presentation.csproj" />
+    <ProjectReference Include="..\Ksd.Infrastructure.Local\Ksd.Infrastructure.Local.csproj" /><!-- R1-CI4: free memory for the mode dialog (CSI-free) -->
     <ProjectReference Include="..\Ksd.Reporting.Documents\Ksd.Reporting.Documents.csproj" />
   </ItemGroup>
 </Project>

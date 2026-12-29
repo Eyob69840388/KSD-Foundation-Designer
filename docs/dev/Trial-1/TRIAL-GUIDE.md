@@ -70,6 +70,10 @@ If you start the program with a double click, it works, but the TEST-ONLY profil
 
 Do this only with a **disposable copy** of an analysed model. This step was **not tested** with ETABS in this trial. Follow `docs/dev/Batch-06/RUNBOOK-ETABS-Reactions.md`, sections 3 and 4. The tool is `KSD-Trial-1\Extract\Ksd.Etabs.Extract.exe`. It is made to read only.
 
+## Limitation in this version
+
+**Property and boundary lines are not checked in this version; footings are centred under their columns.** If a footing must stay inside a property line, check that yourself. Boundary lines come in R2, together with combined (F04) and strap (F05) footings.
+
 ## 5. Messages you will see
 
 | Message | Meaning |

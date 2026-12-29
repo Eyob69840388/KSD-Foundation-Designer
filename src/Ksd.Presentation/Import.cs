@@ -45,8 +45,29 @@ namespace Ksd.Presentation
                     x.GetProperty("F1").GetDouble(), x.GetProperty("F2").GetDouble(), x.GetProperty("F3").GetDouble(),
                     x.GetProperty("M1").GetDouble(), x.GetProperty("M2").GetDouble(), x.GetProperty("M3").GetDouble())).ToArray();
                 var f = r.GetProperty("file");
+                IsolatedRunRecord? iso = null;
+                if (r.TryGetProperty("isolatedCopy", out var ic))   // R1-CI4: evidence of the isolated-copy run, shown in the import summary
+                {
+                    long L(string n) => ic.GetProperty(n).GetInt64();
+                    int? Ni(JsonElement e) => e.ValueKind == JsonValueKind.Null ? (int?)null : e.GetInt32();
+                    iso = new IsolatedRunRecord
+                    {
+                        RunId = ic.GetProperty("runId").GetString() ?? "", OriginalModelPath = ic.GetProperty("originalModelPath").GetString() ?? "",
+                        Mode = (ExtractionMode)Enum.Parse(typeof(ExtractionMode), ic.GetProperty("mode").GetString()!), ModeChoice = ic.GetProperty("modeChoice").GetString() ?? "",
+                        OriginalEdbSha256 = ic.GetProperty("originalEdbSha256").GetString() ?? "", CopyForcedEnd = ic.GetProperty("copyForcedEnd").GetBoolean(),
+                        FileCount = ic.GetProperty("fileCount").GetInt32(), FolderBytes = L("folderBytes"), CopyMs = L("copyMs"), OpenMs = L("openMs"),
+                        ExtractMs = L("extractMs"), CloseMs = L("closeMs"), TotalMs = L("totalMs"),
+                        FreeMemoryGbBefore = Nd(ic.GetProperty("freeMemoryGbBefore")), FreeMemoryGbAfter = Nd(ic.GetProperty("freeMemoryGbAfter")),
+                        MemoryWarning = ic.GetProperty("memoryWarning").GetBoolean(), LiveProcessId = Ni(ic.GetProperty("liveProcessId")), CopyProcessId = Ni(ic.GetProperty("copyProcessId")),
+                        SelectedPoints = ic.GetProperty("selectedPoints").EnumerateArray().Select(x => x.GetString() ?? "").ToArray(),
+                        CopyClosedWithoutSaving = ic.GetProperty("copyClosedWithoutSaving").GetBoolean(), TempFolderDeleted = ic.GetProperty("tempFolderDeleted").GetBoolean(),
+                        OriginalUnchanged = ic.GetProperty("originalUnchanged").GetBoolean(),
+                        Warnings = ic.GetProperty("warnings").EnumerateArray().Select(x => x.GetString() ?? "").ToArray(),
+                    };
+                }
                 return new ReactionSnapshot(id, r.GetProperty("adapter").GetString() ?? "", sup, com, rows, captured)
                 {
+                    IsolatedRun = iso,
                     Origin = r.GetProperty("origin").GetString() ?? "unknown",
                     FileBefore = Ns(f.GetProperty("sha256Before")) is string b ? new FileFingerprint(id.ModelPath ?? "", 0, b, DateTime.MinValue) : null,
                     FileAfter = Ns(f.GetProperty("sha256After")) is string a ? new FileFingerprint(id.ModelPath ?? "", 0, a, DateTime.MinValue) : null,
@@ -138,6 +159,8 @@ namespace Ksd.Presentation
         public IReadOnlyList<string> Blocked { get; internal set; } = Array.Empty<string>();
         public IReadOnlyList<string> Footings { get; internal set; } = Array.Empty<string>();
         public bool ShowRsaNotice { get; internal set; }
+        /// <summary>R1-CI4: the isolated-copy run (timings, folder size, memory, cleanup), empty for other snapshots.</summary>
+        public IReadOnlyList<string> Extraction { get; internal set; } = Array.Empty<string>();
     }
 
     /// <summary>
@@ -393,9 +416,10 @@ namespace Ksd.Presentation
                     PresentUnits = id.PresentUnits, FileSha256Before = snap.FileBefore?.Sha256, FileSha256After = snap.FileAfter?.Sha256, SnapshotSha256 = SnapshotSha256,
                     UnmappedCombinations = UnmappedCombinations.ToList(), UnmappedAcknowledgedBy = ack?.Engineer ?? "", UnmappedAcknowledgedUtc = ack?.Utc,
                     CapturedUtc = snap.CapturedUtc, ImportedUtc = DateTime.UtcNow, Findings = blocked.Concat(excluded).ToList(),
+                    Extraction = snap.IsolatedRun?.Describe().ToList(),
                 });
             });
-            return new ImportOutcome { Imported = imported, Carried = carried, Excluded = excluded, Blocked = blocked, Footings = made, ShowRsaNotice = HasNonConcurrent || blocked.Any(b => b.IndexOf("concurrent", StringComparison.OrdinalIgnoreCase) >= 0) };
+            return new ImportOutcome { Extraction = snap.IsolatedRun?.Describe() ?? Array.Empty<string>(), Imported = imported, Carried = carried, Excluded = excluded, Blocked = blocked, Footings = made, ShowRsaNotice = HasNonConcurrent || blocked.Any(b => b.IndexOf("concurrent", StringComparison.OrdinalIgnoreCase) >= 0) };
         }
     }
 }

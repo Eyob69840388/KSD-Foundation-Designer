@@ -162,7 +162,7 @@ namespace Ksd.P0.Tests
                 @"\.\s*(Set\w*SelectedForDisplay|SetTableForEditing\w*|ApplyEditedTables|SetLoadCasesSelectedForDisplay|SetLoadCombinationsSelectedForDisplay)\s*\(")).ToArray();
             Assert.Empty(bad);
             var users = files.Where(f => Regex.IsMatch(File.ReadAllText(f), @"\.\s*DatabaseTables\s*\.")).Select(Path.GetFileName).ToArray();
-            Assert.Equal(new[] { "EtabsSourceReader.OutputSelection.cs" }, users);
+            Assert.Empty(users);   // R1-CI4: the diagnostic display-selection getters stay on research/ev-04c-r02; no production code reads or writes it
         }
     }
 }

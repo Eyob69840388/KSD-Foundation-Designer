@@ -238,6 +238,8 @@ namespace Ksd.Presentation.Model
         public DateTime CapturedUtc { get; set; }
         public DateTime ImportedUtc { get; set; }
         public List<string> Findings { get; set; } = new List<string>();
+        /// <summary>R1-CI4: the isolated-copy run summary (timings, folder size, memory, cleanup); null for other imports, and not written then.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Extraction { get; set; }
         /// <summary>CI-5: source combinations not used for design, with the engineer who acknowledged them.</summary>
         public List<string> UnmappedCombinations { get; set; } = new List<string>();
         public string UnmappedAcknowledgedBy { get; set; } = "";

@@ -330,6 +330,9 @@ namespace Ksd.Reporting
             if (t != null && t.ProfileHash != d.Rev.ProfileHash) doc.Identification.Add(new KeyValue("Warning", "trace profile hash differs from the revision profile hash"));
         }
 
+        /// <summary>R1 limitation (PO decision 2026-12-29 19:20): boundary-line input and checks are deferred to R2.</summary>
+        public const string BoundaryLimitation = "Property and boundary lines are not checked in this version; footings are centred under their columns.";
+
         private static void BasisSection(ReportSection s, RevisionData d)
         {
             var rec = d.Record;
@@ -346,6 +349,7 @@ namespace Ksd.Reporting
                 .Add("Decision basis", "All decisions use the stored unrounded values; displayed values are rounded to 4 significant figures.");
             s.Add(kv);
             if (rec != null && rec.DesignMessages.Count > 0) s.Add(new Paragraph("Design messages: " + string.Join(" | ", rec.DesignMessages), Tone.Note));
+            s.Add(new Paragraph(BoundaryLimitation, Tone.Note));   // PO decision 2026-12-29 19:20 (R1 disclosure; checks deferred to R2)
             s.Add(new Paragraph("KSD performs no settlement calculation in R1, no punching with partial base contact, off-centre columns or wall ends, and no seismic capacity design beyond the declared basis; such conditions are reported as BLOCKED or NOT VERIFIED, never as completed checks.", Tone.Note));
         }
 
@@ -654,6 +658,7 @@ namespace Ksd.Reporting
             var s1 = new ReportSection("1", "Design basis");
             s1.Add(new KeyValueBlock().Add("Scope", "R1: F01 isolated column footings and F02 isolated wall footings").Add("Code profile", string.Join(", ", revs.Select(r => $"{r.ProfileId} v{r.ProfileVersion}").Distinct()))
                 .Add("Reports", "Each foundation has a detailed calculation report generated from the revision listed below"));
+            s1.Add(new Paragraph(BoundaryLimitation, Tone.Note));   // PO decision 2026-12-29 19:20
             var s2 = new ReportSection("2", "Foundation schedule and status");
             var t = new TableBlock { Title = "Foundations (latest stored revision of each)" }.Columns(("Ref", 0.8), ("Type", 0.5), ("L × B × h (mm)", 1.5), ("Bottom bars X / Y", 1.5), ("Group", 0.7), ("Status", 1.9), ("Max U (unrounded)", 1.9), ("Governing check", 1.5), ("Revision", 1.2), ("Currency", 1.4));
             foreach (var (r, b, v, ap) in badges)

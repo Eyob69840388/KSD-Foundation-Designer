@@ -300,7 +300,7 @@ namespace Ksd.App.Wpf
             root.Children.Add(Ui.Row(Ui.Button("Validate", click: RefreshValidation), Ui.Button("Import into project", click: () => { i.Apply(); RefreshValidation(); })));
             root.Children.Add(validation);
             var imported = new ListBox { MaxHeight = 140 }; var excluded = new ListBox { MaxHeight = 140 }; var blocked = new ListBox { MaxHeight = 140, Foreground = Brushes.DarkRed };
-            i.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ImportViewModel.Outcome) && i.Outcome != null) { imported.ItemsSource = i.Outcome.Imported; excluded.ItemsSource = i.Outcome.Excluded; blocked.ItemsSource = i.Outcome.Blocked; } };
+            i.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ImportViewModel.Outcome) && i.Outcome != null) { imported.ItemsSource = i.Outcome.Extraction.Concat(i.Outcome.Imported).ToList(); /* R1-CI4: the isolated-copy run first */ excluded.ItemsSource = i.Outcome.Excluded; blocked.ItemsSource = i.Outcome.Blocked; } };
             root.Children.Add(Ui.Box("Imported", imported)); root.Children.Add(Ui.Box("Excluded", excluded)); root.Children.Add(Ui.Box("Blocked", blocked));
             root.Children.Add(Ui.Box("Snapshot provenance", Ui.Grid(i.Provenance, maxHeight: 160).Col("Origin", "Origin").Col("Program", "Program").Col("Version", "ProgramVersion")
                 .Col("Model", "ModelPath", width: 260).Col("Units", "PresentUnits").Col("Snapshot SHA-256", "SnapshotSha256", width: 200).Col("Captured (UTC)", "CapturedUtc", format: "yyyy-MM-dd HH:mm:ss").Col("Imported (UTC)", "ImportedUtc", format: "yyyy-MM-dd HH:mm:ss")));

@@ -18,6 +18,19 @@ namespace ETABSv1
         cLoadCases LoadCases { get; }   // EV-04C-I02
         cAnalyze Analyze { get; }       // EV-04C-I02 (GetCaseStatus only, read-only)
         cDatabaseTables DatabaseTables { get; }   // EV-04C-R02 diagnostic (display-selection getters only, read-only)
+        cFile File { get; }             // R1-CI4: OpenFile, on the disposable copy in a separate instance only
+        cSelect SelectObj { get; }      // R1-CI4: GetSelected (read-only, live session via the plug-in)
+    }
+
+    // R1-CI4 (assumed shapes, UNVERIFIED-API)
+    public interface cFile
+    {
+        int OpenFile(string FileName);
+    }
+
+    public interface cSelect
+    {
+        int GetSelected(ref int NumberItems, ref int[] ObjectType, ref string[] ObjectName);
     }
 
     // EV-04C-R02 diagnostic (assumed shapes, UNVERIFIED-API; read-only getters only)
@@ -73,12 +86,15 @@ namespace ETABSv1
     public interface cOAPI
     {
         cSapModel SapModel { get; }
+        int ApplicationStart();                 // R1-CI4: separate instance for the disposable copy only
+        int ApplicationExit(bool FileSave);     // R1-CI4: always FileSave = false
     }
 
     public interface cHelper
     {
         cOAPI GetObject(string typeName);
         cOAPI GetObjectProcess(string typeName, int pid);   // Batch 11A-C1 F-3 (used successfully live on ETABS 22.7 by the operator session)
+        cOAPI CreateObjectProgID(string typeName);          // R1-CI4: a new instance object for the disposable copy
     }
 
     // Batch 11A plug-in contract (assumed shapes, UNVERIFIED-API).
@@ -98,6 +114,8 @@ namespace ETABSv1
         public cOAPI GetObject(string typeName) =>
             throw new NotSupportedException("Compile-shape stub: not the CSI API.");
         public cOAPI GetObjectProcess(string typeName, int pid) =>
+            throw new NotSupportedException("Compile-shape stub: not the CSI API.");
+        public cOAPI CreateObjectProgID(string typeName) =>
             throw new NotSupportedException("Compile-shape stub: not the CSI API.");
     }
 }

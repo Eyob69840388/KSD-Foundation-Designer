@@ -79,3 +79,51 @@ Two read-only members were added at the same gated site (`EtabsSourceReader.Outp
 - **Banned everywhere (audited by `EV04C_R02_DiagnosticTests`):** `Set*SelectedForDisplay`, `SetTableForEditing*` and `ApplyEditedTables`. `DatabaseTables` may appear only in the gated site.
 - **Status:** both members are [UNVERIFIED-API]. Their signatures are assumed and not yet compiled against the real DLL; the R02 diagnostic step P3 is the first check.
 - **I02 correction:** the Results.Setup Get read-back is not evidence that the ETABS display selection, later results-read behaviour or the modified state were restored (EV-04C-I02 R4; EV-04C-R02 §3.1).
+
+## R1-CI4 addendum: option C, isolated-copy extraction (PO decision, PM log 2026-12-29 19:10)
+
+**I02 and R02 sites disabled.** `EtabsSourceReader.OutputSelection.cs` now refuses every grant and has no CSI code. An attached ETABS session receives no `Results.Setup` or `DatabaseTables` call. `Ksd.Etabs.Extract` refuses `--select-combos`, `--select-cases`, `--diagnose` and `--inject-failure-after-select` before it attaches. The diagnostic tooling stays on `research/ev-04c-r02`.
+
+### Live session: read-only members, in the plug-in only (`tools/Ksd.Etabs.Plugin/cPlugin.cs`)
+
+Exactly these members may be used, and no `Set*`, `Clear*`, `Deselect*`, `Delete*`, `Save*`, `Run*` or `Unlock*` call may appear anywhere in the plug-in.
+
+Frozen criterion G2 is met in four ways:
+- **G2.1, type separation.** The members below sit in one wrapper, `LiveModelReads`, which implements `ILiveModelReads` (`src/Ksd.Abstractions/LiveSelectionFile.cs`). That interface has exactly these six reads. `LiveSessionReader.Read` is the only code that calls it. The extraction (`IsolatedCopyExtraction`) receives only the data that was read, and has no handle on the live session.
+- **G2.2, recording-fake guard.** `CI4_IsolatedCopyTests.G2_guard_*` uses a `DispatchProxy` over `ILiveModelReads` that records every call and fails on any member outside the allowlist. It runs on the happy path and on every live failure path, in both modes.
+- **G2.3, mutation.** Locally, adding `SetComboSelectedForOutput` or `JointReact` to the live path made 15 and 13 tests fail respectively, the guard tests among them.
+- **G2.4, static scan.** `EtabsPluginLauncherAuditTests.Plugin_uses_only_the_contract_and_read_only_live_members_each_tagged_unverified` and `CI4_StaticScanTests`.
+
+| Member | Kind | Purpose |
+|---|---|---|
+| `GetModelFilename(true)` | read | model path (unchanged) |
+| `GetModelIsLocked()` | read | live lock state (the gate: "save and re-run the analysis first") |
+| `GetPresentUnits()` | read | units of the point coordinates |
+| `Analyze.GetCaseStatus` | read | live run status of every case |
+| `SelectObj.GetSelected(ref n, ref int[] type, ref string[] name)` | read, **new** | the selected objects; type 1 = point |
+| `PointObj.GetCoordCartesian(name, ref x, ref y, ref z, "Global")` | read | coordinates of each selected point |
+
+### Separate instance on the disposable copy only (`src/Ksd.Infrastructure.Etabs/EtabsIsolatedCopySession.cs`)
+
+Audited by `IsolatedCopyAuditTests`. In `ForbiddenEtabsApiAuditTests`, this file is the only exception, and only for the members marked **new** or **copy only** below.
+
+| Member | Kind | Purpose |
+|---|---|---|
+| `cHelper.CreateObjectProgID("CSI.ETABS.API.ETABSObject")` | **new** | a new instance object. `GetObject` and `GetObjectProcess` are never used here |
+| `cOAPI.ApplicationStart()` | **new, copy only** | starts the separate instance |
+| `cSapModel.File.OpenFile(copyModelPath)` | **new, copy only** | opens the copy in the per-run folder, never the original |
+| `GetVersion`, `GetModelFilename`, `GetModelIsLocked`, `GetPresentUnits` | read | identity; the path must be the copy's, and the copy must be locked |
+| `Analyze.GetCaseStatus` | read | every case at status 4 |
+| `PointObj.GetNameList`, `GetRestraint`, `GetCoordCartesian`, `GetLocalAxes` | read | supports and the consistency check (name, coordinates within 1 mm) |
+| `RespCombo.GetNameList`, `GetTypeOAPI` | read | combinations |
+| `Results.Setup.SetCaseSelectedForOutput(name, true)` / `SetComboSelectedForOutput(name, true)` | **copy only** | select the combinations (and any requested cases). Per R02 D2 to D4 this also enters the copy's display selection, which is what JointReact reads |
+| `Results.JointReact` | read | reactions of the selected points |
+| `cOAPI.ApplicationExit(false)` | **new, copy only** | Always FileSave = false. Called once on every path, including failures, with a time-out (1 min). If it fails or times out, KSD ends **only the PID it started** (`EtabsProcesses.EndProcess`, `src/Ksd.Infrastructure.Local`; not a CSI member; refused for a non-ETABS process, never the live PID, never by name). The run is then BLOCKED (frozen F12) |
+
+- **Path check (G3):** the copy's `GetModelFilename` must lie inside this run's folder before any `Set` or `Results` call. Otherwise BLOCKED, with 0 `Set` calls.
+- **Units (K8):** `GetPresentUnits` and `GetModelIsLocked` are read again after `JointReact`. A change gives BLOCKED.
+- **Sequential mode (19:30):** no CSI call is involved. KSD counts the ETABS processes in the user's Windows session (`EtabsProcesses.CountInUserSession`) and waits for 0; it never closes them.
+
+- **Never used:** `Save`, `SetModelIsLocked`, `RunAnalysis`, `Unlock`, `DeleteResults`, `SetRunCaseFlag`, `SetPresentUnits`, `DeselectAllCasesAndCombosForOutput`, `DatabaseTables` or `SelectObj`.
+- **Status:** every member is [UNVERIFIED-API]. They have been compiled only against the compile-shape stub. `docs/dev/CI-4/NATIVE-TEST-CI4.md` is the first live check.
+- **Rule conflict (for the PM):** the AGENTS.md list "Forbidden everywhere" still names `OpenFile` and `ApplicationStart`/`Exit`. The PO decision of 19:10 requires them for the copy instance. AGENTS.md has not been edited by DEV.

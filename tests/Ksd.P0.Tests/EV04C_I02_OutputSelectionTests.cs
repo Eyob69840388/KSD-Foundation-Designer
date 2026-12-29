@@ -248,7 +248,11 @@ namespace Ksd.P0.Tests
         }
     }
 
-    /// <summary>EV-04C-I02: static audit of the single controlled output-selection site; real-model paths stay strictly read-only.</summary>
+    /// <summary>
+    /// R1-CI4 (option C, PM log 2026-12-29 19:10, item 2): the EV-04C-I02 site on an ATTACHED session is disabled. The output-selection setters
+    /// exist only in the separate instance on the disposable copy (EtabsIsolatedCopySession.cs, see IsolatedCopyAuditTests); no tool, UI or
+    /// plug-in requests the attached-session transaction any more.
+    /// </summary>
     public sealed class OutputSelectionAuditTests
     {
         private static string Code(string rel) => File.ReadAllText(Path.Combine(Repo.Root(), rel));
@@ -256,43 +260,31 @@ namespace Ksd.P0.Tests
         private const string Site = "src/Ksd.Infrastructure.Etabs/EtabsSourceReader.OutputSelection.cs";
 
         [Fact]
-        public void Output_selection_setters_exist_only_at_the_gated_site_and_deselect_all_is_never_used()
+        public void Output_selection_setters_exist_only_on_the_isolated_copy_and_deselect_all_is_never_used()
         {
             var root = Repo.Root();
             var files = new[] { "src", "tools" }.SelectMany(d => Directory.GetFiles(Path.Combine(root, d), "*.cs", SearchOption.AllDirectories))
                 .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar)).ToArray();
             var setters = files.Where(f => Regex.IsMatch(Strip(File.ReadAllText(f)), @"\.\s*Set(Case|Combo)SelectedForOutput\s*\(")).Select(f => Path.GetFileName(f)).ToArray();
-            Assert.Equal(new[] { Path.GetFileName(Site) }, setters);
+            Assert.Equal(new[] { ForbiddenEtabsApiAuditTests.IsolatedSite }, setters);
             Assert.DoesNotContain(files, f => Regex.IsMatch(Strip(File.ReadAllText(f)), @"DeselectAllCasesAndCombosForOutput\s*\("));
-            var site = Code(Site);
-            Assert.Contains("Environment.GetEnvironmentVariable(OutputSelectionAuthorization.EnvironmentVariable) != \"1\"", site);
-            Assert.Contains("authorization.RegisteredModelPath", site);
-            int gate = site.IndexOf("GetEnvironmentVariable", StringComparison.Ordinal), port = site.IndexOf("new EtabsOutputPort(", StringComparison.Ordinal);
-            Assert.True(gate > 0 && port > gate, "the port must be created only after the gate");
         }
 
         [Fact]
-        public void Gated_site_uses_only_its_allowlisted_csi_members_and_tags_them()
+        public void The_attached_reader_refuses_every_output_selection_grant_and_holds_no_csi_code_for_it()
         {
             var site = Strip(Code(Site));
-            var allowed = new[] { "GetModelFilename", "LoadCases.GetNameList", "RespCombo.GetNameList", "Analyze.GetCaseStatus",
-                "Results.Setup.GetCaseSelectedForOutput", "Results.Setup.GetComboSelectedForOutput", "Results.Setup.SetCaseSelectedForOutput", "Results.Setup.SetComboSelectedForOutput",
-                // EV-04C-R02 diagnostic: read-only display-selection getters
-                "DatabaseTables.GetLoadCasesSelectedForDisplay", "DatabaseTables.GetLoadCombinationsSelectedForDisplay" };
-            var used = Regex.Matches(site, @"\b_model\s*\.\s*([A-Za-z_]\w*(?:\s*\.\s*[A-Za-z_]\w*)*)").Cast<Match>()
-                .Select(m => Regex.Replace(m.Groups[1].Value, @"\s", "")).Distinct().ToArray();
-            Assert.NotEmpty(used);
-            Assert.True(used.All(u => allowed.Contains(u)), "outside the allowlist: " + string.Join(", ", used.Except(allowed)));
-            var untagged = Code(Site).Split('\n').Where(l => Regex.IsMatch(l, @"\b_model\s*\.") && !l.TrimStart().StartsWith("//") && !l.Contains("[UNVERIFIED-API]")).ToArray();
-            Assert.True(untagged.Length == 0, "untagged: " + string.Join(" | ", untagged.Select(l => l.Trim())));
-            Assert.DoesNotMatch(@"\.\s*(Save|SetModelIsLocked|RunAnalysis|Unlock|DeleteResults|SetRunCaseFlag)\s*\(", site);
+            Assert.DoesNotMatch(@"\b_model\b|ETABSv1|\bSetup\b|DatabaseTables|EtabsOutputPort", site);
+            Assert.Contains("refusal = Disabled;", site);
+            Assert.Contains("return null;", site);
+            Assert.Single(Regex.Matches(site, @"\breturn\b").Cast<Match>());   // the only return is the refusal
         }
 
         [Fact]
-        public void Only_the_extract_tool_requests_the_transaction_never_the_plugin_ui_or_smoke_tool()
+        public void No_tool_ui_or_plugin_requests_the_attached_session_transaction()
         {
             var root = Repo.Root();
-            foreach (var d in new[] { "tools/Ksd.Etabs.Plugin", "tools/Ksd.P0.Smoke", "src/Ksd.App.Wpf", "src/Ksd.Presentation", "src/Ksd.Integration" })
+            foreach (var d in new[] { "tools/Ksd.Etabs.Plugin", "tools/Ksd.P0.Smoke", "tools/Ksd.Etabs.Extract", "src/Ksd.App.Wpf", "src/Ksd.Presentation", "src/Ksd.Integration" })
             {
                 var dir = Path.Combine(root, d);
                 if (!Directory.Exists(dir)) continue;
@@ -302,9 +294,14 @@ namespace Ksd.P0.Tests
                     Assert.DoesNotContain("ControlledOutputRequest", c);
                     Assert.DoesNotContain("GrantOutputSelection", c);
                     Assert.DoesNotContain("OutputSelectionAuthorization", c);
+                    Assert.DoesNotContain("OutputDiagnosticStep", c);
                 }
             }
-            Assert.Contains("ControlledOutputRequest", Code("tools/Ksd.Etabs.Extract/Program.cs"));
+            // the old flags are refused before anything is attached
+            var tool = Strip(Code("tools/Ksd.Etabs.Extract/Program.cs"));
+            int refuse = tool.IndexOf("EtabsSourceReader.Disabled", StringComparison.Ordinal);
+            Assert.True(refuse > 0 && refuse < tool.IndexOf("new EtabsSourceReader(", StringComparison.Ordinal));
+            foreach (var flag in new[] { "--select-combos", "--select-cases", "--diagnose", "--inject-failure-after-select" }) Assert.Contains("\"" + flag + "\"", tool.Substring(0, refuse));
         }
     }
 }

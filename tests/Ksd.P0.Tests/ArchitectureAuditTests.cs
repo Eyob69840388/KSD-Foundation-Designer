@@ -34,13 +34,15 @@ namespace Ksd.P0.Tests
             "RunAnalysis", "SetRunCaseFlag", "DeleteResults", "SetPresentUnits",
             "NewBlank", "NewGridOnly", "NewSteelDeck", "OpenFile", "Save", "SetActiveDOF",
             "DeselectAllCasesAndCombosForOutput", "SetLoadCombo", "Unlock",
-            // EV-04C-I02: SetCaseSelectedForOutput / SetComboSelectedForOutput are allowed ONLY at the gated transaction site
-            // (EtabsSourceReader.OutputSelection.cs); OutputSelectionAuditTests pins them there and forbids them everywhere else.
+            // R1-CI4: SetCaseSelectedForOutput / SetComboSelectedForOutput, ApplicationStart, ApplicationExit and OpenFile are allowed ONLY in the
+            // separate instance on the disposable copy (EtabsIsolatedCopySession.cs); IsolatedCopyAuditTests pins how they are used there.
+            // The EV-04C-I02 attached-session site (EtabsSourceReader.OutputSelection.cs) no longer has any exception.
             "SetCaseSelectedForOutput", "SetComboSelectedForOutput",
         };
 
-        /// <summary>EV-04C-I02: the single controlled output-selection site, audited separately (OutputSelectionAuditTests).</summary>
-        private const string ControlledSite = "EtabsSourceReader.OutputSelection.cs";
+        /// <summary>R1-CI4: the only site allowed to start ETABS, open a file, select for output and exit, all on the disposable copy.</summary>
+        internal const string IsolatedSite = "EtabsIsolatedCopySession.cs";
+        internal static readonly string[] IsolatedSiteMembers = { "ApplicationStart", "ApplicationExit", "OpenFile", "SetCaseSelectedForOutput", "SetComboSelectedForOutput" };
 
         [Fact]
         public void Etabs_facing_code_contains_no_mutating_api_calls()
@@ -54,7 +56,7 @@ namespace Ksd.P0.Tests
             var violations = (from f in files
                               let code = StripComments(File.ReadAllText(f))
                               from name in Forbidden
-                              where !(Path.GetFileName(f) == ControlledSite && (name == "SetCaseSelectedForOutput" || name == "SetComboSelectedForOutput"))
+                              where !(Path.GetFileName(f) == IsolatedSite && IsolatedSiteMembers.Contains(name))
                               where Regex.IsMatch(code, @"\.\s*" + Regex.Escape(name) + @"\s*\(")
                               select $"{Path.GetFileName(f)}: .{name}(").ToArray();
             Assert.True(violations.Length == 0, "Forbidden ETABS API calls found: " + string.Join("; ", violations));
@@ -69,7 +71,7 @@ namespace Ksd.P0.Tests
             Assert.Single(Regex.Matches(code, @"\.\s*Save\s*\(").Cast<Match>());
         }
 
-        private static string StripComments(string code)
+        internal static string StripComments(string code)
         {
             code = Regex.Replace(code, @"/\*.*?\*/", "", RegexOptions.Singleline);
             return Regex.Replace(code, @"//[^\n]*", "");
@@ -143,19 +145,35 @@ namespace Ksd.P0.Tests
     {
         private static string Root => Repo.Root();
 
+        /// <summary>R1-CI4 (option C, 19:20 addendum): the read-only calls the plug-in may make on the LIVE session. Nothing else; no Set*.</summary>
+        public static readonly string[] LiveSessionMembers =
+            { "GetModelFilename", "GetModelIsLocked", "GetPresentUnits", "Analyze.GetCaseStatus", "SelectObj.GetSelected", "PointObj.GetCoordCartesian" };
+
         [Fact]
-        public void Plugin_uses_only_the_contract_and_the_model_path_each_tagged_unverified()
+        public void Plugin_uses_only_the_contract_and_read_only_live_members_each_tagged_unverified()
         {
-            var code = File.ReadAllText(Path.Combine(Root, "tools/Ksd.Etabs.Plugin/cPlugin.cs"));
-            var sapMembers = Regex.Matches(code, @"\bSapModel\s*\.\s*([A-Za-z_]\w*)").Cast<Match>().Select(m => m.Groups[1].Value).Distinct().ToArray();
-            Assert.Equal(new[] { "GetModelFilename" }, sapMembers);
+            var code = ForbiddenEtabsApiAuditTests.StripComments(File.ReadAllText(Path.Combine(Root, "tools/Ksd.Etabs.Plugin/cPlugin.cs")));
+            var sapMembers = Regex.Matches(code, @"\bSapModel\s*\.\s*([A-Za-z_]\w*(?:\s*\.\s*[A-Za-z_]\w*)*)").Cast<Match>()
+                .Select(m => Regex.Replace(m.Groups[1].Value, @"\s", "")).Distinct().OrderBy(x => x, StringComparer.Ordinal).ToArray();
+            Assert.Equal(LiveSessionMembers.OrderBy(x => x, StringComparer.Ordinal).ToArray(), sapMembers);
+            // the guard of the PO decision: no Set* (or other mutating) call anywhere in the code that runs inside the live ETABS
+            Assert.DoesNotMatch(@"\.\s*(Set[A-Z]\w*|Clear\w*|Deselect\w*|Delete\w*|Save\w*|Run\w*|Unlock\w*|OpenFile|ApplicationStart|ApplicationExit|ClearSelection)\s*\(", code);
+            code = File.ReadAllText(Path.Combine(Root, "tools/Ksd.Etabs.Plugin/cPlugin.cs"));
             var cbMembers = Regex.Matches(code, @"\bISapPlugin\s*\.\s*([A-Za-z_]\w*)").Cast<Match>().Select(m => m.Groups[1].Value).Distinct().ToArray();
             Assert.Equal(new[] { "Finish" }, cbMembers);
             Assert.Contains("finally", code);   // Finish is always called
             foreach (var l in code.Split('\n').Where(l => Regex.IsMatch(l, @"SapModel\s*\.|ISapPlugin\s*\.|class cPlugin|int Info\(|void Main\(")))
                 Assert.Contains("[UNVERIFIED-API]", l);
-            Assert.DoesNotMatch(@"\b(?:static|private|readonly)\s+cSapModel\b", code);   // no stored model reference
-            Assert.DoesNotMatch(@"\bHelper\b|GetObject|PointObj|Results|RespCombo|DatabaseTables", code);
+            // no stored model reference: R1-CI4 allows exactly one instance field, in the read-only wrapper LiveModelReads (criterion G2.1),
+            // which lives only for the call to Main; no static or other field
+            Assert.DoesNotMatch(@"\bstatic\s+(?:readonly\s+)?cSapModel\s+\w+\s*[;=]", code);
+            Assert.Single(Regex.Matches(code, @"\b(?:private|readonly)\s+(?:readonly\s+)?cSapModel\b").Cast<Match>());
+            Assert.Contains("private readonly cSapModel SapModel;", code.Substring(code.IndexOf("class LiveModelReads : ILiveModelReads", StringComparison.Ordinal)));
+            var stripped = ForbiddenEtabsApiAuditTests.StripComments(code);
+            Assert.DoesNotMatch(@"\bHelper\b|GetObject|CreateObject|Results|RespCombo|DatabaseTables|LoadCases|\bSetup\b", stripped);
+            // every live read goes through the wrapper: outside it, only Main's GetModelFilename touches SapModel
+            var outside = stripped.Substring(0, stripped.IndexOf("class LiveModelReads", StringComparison.Ordinal));
+            Assert.Equal(new[] { "GetModelFilename" }, Regex.Matches(outside, @"\bSapModel\s*\.\s*(\w+)").Cast<Match>().Select(m => m.Groups[1].Value).Distinct().ToArray());
         }
 
         [Fact]
@@ -165,10 +183,14 @@ namespace Ksd.P0.Tests
             Assert.DoesNotContain("ProjectReference", proj);
             Assert.Contains("<Private>false</Private>", proj);
             var linked = Regex.Matches(proj, @"Compile Include=""([^""]+)""").Cast<Match>().Select(m => m.Groups[1].Value).ToArray();
-            Assert.Equal(new[] { @"..\..\src\Ksd.Presentation\PluginLaunch.cs" }, linked);
-            var contract = File.ReadAllText(Path.Combine(Root, "src/Ksd.Presentation/PluginLaunch.cs"));
-            var usings = Regex.Matches(contract, @"^using\s+([\w.]+);", RegexOptions.Multiline).Cast<Match>().Select(m => m.Groups[1].Value).ToArray();
-            Assert.All(usings, u => Assert.StartsWith("System", u));
+            // R1-CI4 adds the dependency-free live selection format, written by the plug-in
+            Assert.Equal(new[] { @"..\..\src\Ksd.Presentation\PluginLaunch.cs", @"..\..\src\Ksd.Abstractions\LiveSelectionFile.cs" }, linked);
+            foreach (var rel in new[] { "src/Ksd.Presentation/PluginLaunch.cs", "src/Ksd.Abstractions/LiveSelectionFile.cs" })
+            {
+                var contract = File.ReadAllText(Path.Combine(Root, rel));
+                var usings = Regex.Matches(contract, @"^using\s+([\w.]+);", RegexOptions.Multiline).Cast<Match>().Select(m => m.Groups[1].Value).ToArray();
+                Assert.All(usings, u => Assert.StartsWith("System", u));
+            }
         }
     }
 

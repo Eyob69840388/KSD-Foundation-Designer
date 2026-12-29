@@ -183,6 +183,23 @@ namespace Ksd.Application
               .Append(", \"locked\": ").Append(B(i.IsLocked)).Append(", \"presentUnits\": ").Append(S(i.PresentUnits)).Append("},\n");
             sb.Append("  \"file\": {\"sha256Before\": ").Append(S(s.FileBefore?.Sha256)).Append(", \"sha256After\": ").Append(S(s.FileAfter?.Sha256))
               .Append(", \"length\": ").Append(s.FileBefore == null ? "null" : s.FileBefore.Length.ToString(CultureInfo.InvariantCulture)).Append("},\n");
+            if (s.IsolatedRun is IsolatedRunRecord iso)   // R1-CI4: written only for an isolated-copy run, so other snapshots keep their bytes and hashes
+            {
+                string L(long v) => v.ToString(CultureInfo.InvariantCulture);
+                sb.Append("  \"isolatedCopy\": {\"runId\": ").Append(S(iso.RunId)).Append(", \"mode\": ").Append(S(iso.Mode.ToString())).Append(", \"modeChoice\": ").Append(S(iso.ModeChoice))
+                  .Append(", \"originalModelPath\": ").Append(S(iso.OriginalModelPath)).Append(", \"originalEdbSha256\": ").Append(S(iso.OriginalEdbSha256))
+                  .Append(", \"fileCount\": ").Append(iso.FileCount.ToString(CultureInfo.InvariantCulture)).Append(", \"folderBytes\": ").Append(L(iso.FolderBytes))
+                  .Append(", \"copyMs\": ").Append(L(iso.CopyMs)).Append(", \"openMs\": ").Append(L(iso.OpenMs)).Append(", \"extractMs\": ").Append(L(iso.ExtractMs))
+                  .Append(", \"closeMs\": ").Append(L(iso.CloseMs)).Append(", \"totalMs\": ").Append(L(iso.TotalMs))
+                  .Append(", \"freeMemoryGbBefore\": ").Append(N(iso.FreeMemoryGbBefore)).Append(", \"freeMemoryGbAfter\": ").Append(N(iso.FreeMemoryGbAfter))
+                  .Append(", \"memoryWarning\": ").Append(B(iso.MemoryWarning))
+                  .Append(", \"liveProcessId\": ").Append(iso.LiveProcessId.HasValue ? iso.LiveProcessId.Value.ToString(CultureInfo.InvariantCulture) : "null")
+                  .Append(", \"copyProcessId\": ").Append(iso.CopyProcessId.HasValue ? iso.CopyProcessId.Value.ToString(CultureInfo.InvariantCulture) : "null")
+                  .Append(", \"selectedPoints\": [").Append(string.Join(", ", iso.SelectedPoints.Select(S))).Append("]")
+                  .Append(", \"copyClosedWithoutSaving\": ").Append(B(iso.CopyClosedWithoutSaving)).Append(", \"copyForcedEnd\": ").Append(B(iso.CopyForcedEnd)).Append(", \"tempFolderDeleted\": ").Append(B(iso.TempFolderDeleted))
+                  .Append(", \"originalUnchanged\": ").Append(B(iso.OriginalUnchanged))
+                  .Append(", \"warnings\": [").Append(string.Join(", ", iso.Warnings.Select(S))).Append("]},\n");
+            }
             sb.Append("  \"supports\": [");
             sb.Append(string.Join(",", s.Supports.OrderBy(x => x.Name, StringComparer.Ordinal).Select(x =>
                 "\n    {\"name\": " + S(x.Name) + ", \"x\": " + N(x.X) + ", \"y\": " + N(x.Y) + ", \"z\": " + N(x.Z) +

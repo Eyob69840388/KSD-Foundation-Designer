@@ -23,7 +23,7 @@ namespace Ksd.Presentation.Tests
             Assert.Null(PluginLaunch.ParseShellArguments(Array.Empty<string>()).ProjectPath);
             Assert.Equal("", PluginLaunch.BuildShellArguments(""));   // unsaved model: shell starts without a model
             Assert.Throws<ArgumentException>(() => PluginLaunch.BuildShellArguments("C:\\a\"b.EDB"));
-            Assert.Contains("does not read or change", PluginLaunch.ShellNotice("m.EDB"));
+            Assert.Contains("does not change the open model", PluginLaunch.ShellNotice("m.EDB"));   // R1-CI4: the plug-in now reads the selection (read-only)
         }
 
         [Fact]

@@ -102,5 +102,7 @@ namespace Ksd.Abstractions
         public string Origin { get; set; } = "unknown";
         public FileFingerprint? FileBefore { get; set; }
         public FileFingerprint? FileAfter { get; set; }
+        /// <summary>R1-CI4: evidence of the isolated-copy run that produced this snapshot; null for any other origin.</summary>
+        public IsolatedRunRecord? IsolatedRun { get; set; }
     }
 }

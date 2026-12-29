@@ -30,6 +30,8 @@
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <!-- the only KSD code loaded into ETABS: the dependency-free launch contract, linked as source -->
     <Compile Include="..\..\src\Ksd.Presentation\PluginLaunch.cs" Link="PluginLaunch.cs" />
+    <!-- R1-CI4: the dependency-free live selection format (BCL only), written by the plug-in and read by the extractor -->
+    <Compile Include="..\..\src\Ksd.Abstractions\LiveSelectionFile.cs" Link="LiveSelectionFile.cs" />
     <Reference Include="System.Windows.Forms" />
   </ItemGroup>
   <Target Name="ReportEtabsApiMode" BeforeTargets="CoreCompile">

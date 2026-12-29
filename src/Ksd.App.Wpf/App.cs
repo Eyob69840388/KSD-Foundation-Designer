@@ -22,12 +22,12 @@ namespace Ksd.App.Wpf
                 e.Handled = true;
             };
             var ui = new WpfInteraction();
-            var vm = new MainViewModel(new ProductionProfileProvider(Environment.GetEnvironmentVariable(ProductionProfileProvider.AllowTestProfileVariable) == "1"), ui, ExtractToolSource.FromEnvironment(ui));
+            var sa = PluginLaunch.ParseShellArguments(args);
+            var vm = new MainViewModel(new ProductionProfileProvider(Environment.GetEnvironmentVariable(ProductionProfileProvider.AllowTestProfileVariable) == "1"), ui, ExtractToolSource.FromEnvironment(ui, sa.LiveSelectionPath));
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
             vm.UiContext = SynchronizationContext.Current;
             var w = new MainWindow(vm);
             // Batch 11A: an ETABS model path from the plug-in is announced, never opened as a project or read here
-            var sa = PluginLaunch.ParseShellArguments(args);
             if (sa.ProjectPath != null && File.Exists(sa.ProjectPath)) vm.Open(sa.ProjectPath);
             if (sa.EtabsModelPath != null) w.Loaded += (_, __) => ui.Inform(PluginLaunch.ShellNotice(sa.EtabsModelPath));
             return app.Run(w);
@@ -60,42 +60,58 @@ namespace Ksd.App.Wpf
     }
 
     /// <summary>
-    /// Live snapshot source: runs the accepted read-only extraction tool (Batch 06, <c>Ksd.Etabs.Extract.exe</c>) on a DISPOSABLE analysed model
-    /// chosen by the operator, then loads the snapshot JSON it writes on PASS. The UI process never loads CSI assemblies.
+    /// Live snapshot source, R1-CI4 option C: runs the extraction tool (<c>Ksd.Etabs.Extract.exe --isolated-copy</c>) with the live selection the
+    /// ETABS plug-in wrote. The tool copies the saved model, opens the copy in a separate ETABS instance, reads the reactions, closes it without
+    /// saving and deletes it; the engineer's ETABS session is never changed. The UI process never loads CSI assemblies.
     /// Enabled only when KSD_EXTRACT_TOOL points to the tool executable.
     /// </summary>
     public sealed class ExtractToolSource : ISnapshotSource
     {
-        private readonly string _tool; private readonly IUserInteraction _ui;
-        private ExtractToolSource(string tool, IUserInteraction ui) { _tool = tool; _ui = ui; }
-        public string Description => "Ksd.Etabs.Extract (read-only, disposable model): " + _tool;
+        private readonly string _tool; private readonly IUserInteraction _ui; private readonly string? _live;
+        private ExtractToolSource(string tool, IUserInteraction ui, string? live) { _tool = tool; _ui = ui; _live = live; }
+        public string Description => "Ksd.Etabs.Extract (isolated copy of the saved model; the live session is only read): " + _tool;
 
-        public static ISnapshotSource? FromEnvironment(IUserInteraction ui)
+        public static ISnapshotSource? FromEnvironment(IUserInteraction ui, string? liveSelectionPath)
         {
             var p = Environment.GetEnvironmentVariable("KSD_EXTRACT_TOOL");
-            return !string.IsNullOrEmpty(p) && File.Exists(p) ? new ExtractToolSource(p!, ui) : null;
+            return !string.IsNullOrEmpty(p) && File.Exists(p) ? new ExtractToolSource(p!, ui, liveSelectionPath) : null;
         }
 
         public async Task<string> ExtractAsync(CancellationToken ct)
         {
-            var model = _ui.OpenFile("Select the DISPOSABLE analysed ETABS model copy (never a production model)", "ETABS model (*.EDB)|*.EDB");
-            if (model == null) throw new OperationCanceledException();
-            if (!_ui.Confirm($"Run read-only extraction on\n{model}\n\nConfirm this is a disposable copy of the analysed model.")) throw new OperationCanceledException();
-            var outDir = Path.Combine(Path.GetTempPath(), "ksd-extract-" + DateTime.UtcNow.ToString("yyyyMMddHHmmss"));
+            if (_live == null || !File.Exists(_live))
+                throw new InvalidOperationException("No live selection. In ETABS: analyse and save the model, select the support points, then start KSD from the plug-in and import again.");
+            // AUD-R1-033 (PM log 19:30): the engineer chooses the mode; KSD recommends sequential below 2.5 GB and offers it if the second instance fails
+            var choice = IsolatedImportMode.Initial(new Ksd.Infrastructure.Local.SystemMemoryProbe().FreePhysicalGb(), _ui.Confirm);
+            while (true)
+            {
+                if (choice.Mode == Ksd.Abstractions.ExtractionMode.Sequential) _ui.Inform(IsolatedImportMode.CloseYourEtabs);
+                var (exit, outDir, text) = await RunTool(choice).ConfigureAwait(true);
+                ct.ThrowIfCancellationRequested();
+                var snap = Directory.GetFiles(outDir, "isolated-reactions-*.json").OrderBy(f => f).LastOrDefault();
+                if (exit == 0 && snap != null) return File.ReadAllText(snap);
+                if (exit == 5 && choice.Mode == Ksd.Abstractions.ExtractionMode.Parallel)
+                {
+                    var next = IsolatedImportMode.AfterStartFailure(text, _ui.Confirm);
+                    if (next != null) { choice = next; continue; }
+                }
+                throw new InvalidOperationException($"Extraction BLOCKED (exit {exit}{(exit == 4 ? ", SOURCE CHANGED" : "")}). Evidence in {outDir}.\n{text}");
+            }
+        }
+
+        /// <summary>Runs the tool once. It is never killed: it must close the copy without saving and delete it; a cancel takes effect when it ends.</summary>
+        private async Task<(int Exit, string OutDir, string Text)> RunTool(ModeChoice choice)
+        {
+            var outDir = Path.Combine(Path.GetTempPath(), "KSD", "extract-" + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff"));
             Directory.CreateDirectory(outDir);
-            var psi = new ProcessStartInfo(_tool, $"--fixture \"{model}\" --out \"{outDir}\"") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            if (choice.Reason.IndexOf('"') >= 0) throw new InvalidOperationException("Mode reason contains a quote character.");
+            var psi = new ProcessStartInfo(_tool, $"--isolated-copy --live \"{_live}\" --out \"{outDir}\" --mode {choice.ToolArgument} --mode-reason \"{choice.Reason}\"")
+            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
             using (var p = Process.Start(psi)!)
             {
                 var stdout = p.StandardOutput.ReadToEndAsync(); var stderr = p.StandardError.ReadToEndAsync();
-                while (!p.HasExited)
-                {
-                    if (ct.IsCancellationRequested) { try { p.Kill(); } catch (InvalidOperationException) { } ct.ThrowIfCancellationRequested(); }
-                    await Task.Delay(200).ConfigureAwait(true);
-                }
-                var snap = Directory.GetFiles(outDir, "B06-reactions-*.json").OrderBy(f => f).LastOrDefault();
-                if (p.ExitCode != 0 || snap == null)
-                    throw new InvalidOperationException($"Extraction did not PASS (exit {p.ExitCode}). Evidence in {outDir}.\n{await stderr.ConfigureAwait(true)}{await stdout.ConfigureAwait(true)}");
-                return File.ReadAllText(snap);
+                while (!p.HasExited) await Task.Delay(200).ConfigureAwait(true);
+                return (p.ExitCode, outDir, await stderr.ConfigureAwait(true) + await stdout.ConfigureAwait(true));
             }
         }
     }

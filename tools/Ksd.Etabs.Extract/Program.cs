@@ -11,9 +11,16 @@ using Ksd.Infrastructure.Local;
 namespace Ksd.Etabs.Extract
 {
     /// <summary>
-    /// Batch 06 live reaction extraction. Exit codes: 0 PASS (snapshot written), 1 FAIL, 2 BLOCKED, 3 evidence not written,
-    /// 64 usage. Never starts, saves, analyses, unlocks or closes ETABS and never changes units. The output selection is changed only by
-    /// the TEST-ONLY controlled transaction or the EV-04C-R02 diagnostic, both gated to a registered disposable model.
+    /// Live reaction extraction. Exit codes: 0 PASS (snapshot written), 1 FAIL, 2 BLOCKED, 3 evidence not written, 4 BLOCKED with the
+    /// "source changed" alarm (isolated-copy mode), 64 usage.
+    /// <list type="bullet">
+    /// <item>R1-CI4 <c>--isolated-copy</c> (option C, the production import): reads the live selection written by the plug-in, copies the
+    /// saved model's complete file set to a per-run folder, opens the copy in a SEPARATE ETABS instance, selects the combinations for output
+    /// on the copy only, reads the reactions, exits that instance without saving, deletes the folder and verifies the original files.</item>
+    /// <item>Batch 06 <c>--fixture</c>: attaches read-only to a running ETABS; never starts, saves, analyses, unlocks or closes it and never
+    /// changes units or the output selection.</item>
+    /// </list>
+    /// The EV-04C-I02 controlled transaction and the EV-04C-R02 diagnostic on an attached session are disabled (R1-CI4 item 2).
     /// </summary>
     internal static class Program
     {
@@ -27,47 +34,26 @@ namespace Ksd.Etabs.Extract
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private static int Run(string[] args)
         {
+            if (args.Contains("--select-combos") || args.Contains("--select-cases") || args.Contains("--diagnose") || args.Contains("--inject-failure-after-select"))
+            {
+                Console.Error.WriteLine(EtabsSourceReader.Disabled);
+                return 64;
+            }
+            if (args.Contains("--isolated-copy")) return RunIsolatedCopy(args);
             int? etabsPid = null;
-            bool injectFailure = args.Contains("--inject-failure-after-select");   // TEST-ONLY restoration check
-            string? fixture = null, outDir = null, supports = null, selCombos = null, selCases = null, regSha = null, diagnose = null;
+            string? fixture = null, outDir = null, supports = null;
             for (int i = 0; i < args.Length - 1; i++)
             {
                 if (args[i] == "--fixture") fixture = args[i + 1];
                 if (args[i] == "--out") outDir = args[i + 1];
                 if (args[i] == "--etabs-pid" && int.TryParse(args[i + 1], out var pidArg)) etabsPid = pidArg;   // F-3: operator-selected instance
                 if (args[i] == "--supports") supports = args[i + 1];
-                if (args[i] == "--select-combos") selCombos = args[i + 1];        // EV-04C-I02 TEST-ONLY controlled transaction
-                if (args[i] == "--select-cases") selCases = args[i + 1];
-                if (args[i] == "--registered-sha256") regSha = args[i + 1];
-                if (args[i] == "--diagnose") diagnose = args[i + 1];              // EV-04C-R02 TEST-ONLY diagnostic (fresh disposable copy)
             }
             if (fixture == null || outDir == null)
             {
-                Console.Error.WriteLine("Usage: Ksd.Etabs.Extract --fixture <absolute path of disposable analysed .EDB> --out <evidence directory> [--etabs-pid <PID>] [--supports J1,J2,...]");
-                Console.Error.WriteLine("       TEST-ONLY controlled output selection (disposable model; KSD_ALLOW_OUTPUT_SELECTION_TRANSACTION=1):");
-                Console.Error.WriteLine("       [--select-combos C1,C2] [--select-cases L1,L2] --registered-sha256 <SHA-256 of the registered disposable .EDB> [--inject-failure-after-select]");
-                Console.Error.WriteLine("       EV-04C-R02 diagnostic (fresh disposable copy, closed unsaved): --diagnose \"probe;set:combo:ULS1=on;...\" --registered-sha256 <SHA-256>");
+                Console.Error.WriteLine("Usage: Ksd.Etabs.Extract --isolated-copy --live <live selection file from the plug-in> --out <evidence directory> [--cases L1,L2]");
+                Console.Error.WriteLine("       Ksd.Etabs.Extract --fixture <absolute path of disposable analysed .EDB> --out <evidence directory> [--etabs-pid <PID>] [--supports J1,J2,...]");
                 return 64;
-            }
-            string[] Split(string? v) => v?.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToArray() ?? new string[0];
-            ControlledOutputRequest? controlled = null;
-            IReadOnlyList<OutputDiagnosticStep>? steps = null;
-            if (diagnose != null)
-            {
-                if (selCombos != null || selCases != null || injectFailure) { Console.Error.WriteLine("--diagnose cannot be combined with --select-combos, --select-cases or --inject-failure-after-select."); return 64; }
-                steps = OutputDiagnosticStep.Parse(diagnose, out var stepError);
-                if (steps == null) { Console.Error.WriteLine(stepError); return 64; }
-            }
-            if (selCombos != null || selCases != null || steps != null)
-            {
-                var auth = OutputSelectionAuthorization.Create(Environment.GetEnvironmentVariable(OutputSelectionAuthorization.EnvironmentVariable), fixture, regSha, out var refusal);
-                if (auth == null)
-                {
-                    Console.WriteLine("Batch 06 extraction verdict: BLOCKED");
-                    Console.WriteLine(refusal + " Nothing was attached or changed.");
-                    return 2;
-                }
-                controlled = new ControlledOutputRequest(auth, Split(selCases), Split(selCombos)) { InjectFailureAfterSelection = injectFailure, DiagnosticSteps = steps };
             }
             IReadOnlyList<string>? names = supports?.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).ToArray();
 
@@ -91,24 +77,11 @@ namespace Ksd.Etabs.Extract
                 {
                     extraction = new ReactionExtraction(reader, new Sha256FileFingerprinter(), new SystemProcessObserver("ETABS"),
                         new FileIdentityResolver(), "live", etabsPid);
-                    result = extraction.Run(fixture, names, controlled);
+                    result = extraction.Run(fixture, names);
                 }
                 catch (Exception ex) { crash = $"{ex.GetType().Name}: {ex.Message}"; }
             }
             env["utcEnd"] = DateTime.UtcNow.ToString("o");
-            if (steps != null)
-            {
-                var dg = extraction?.Diagnostic;
-                env["outputSelectionDiagnostic"] = dg == null ? "not run (refused before the diagnostic)" :
-                    $"steps={steps.Count}; setCalls={dg.SetCalls}; observations={dg.Observations.Count}; failure={dg.Failure ?? "none"}; restored=false (fresh disposable copy, close unsaved)";
-                for (int k = 0; dg != null && k < dg.Observations.Count; k++) env[$"diagnosticObservation{k:00}"] = dg.Observations[k].Describe();
-            }
-            else if (controlled != null)
-            {
-                var tx = extraction?.OutputSelection;
-                env["outputSelectionTransaction"] = tx == null ? "not run (refused before the transaction)" :
-                    $"captured={tx.Captured}; changed={tx.Changed}; restoreVerified={tx.RestoreVerified}; restorationFailed={tx.RestorationFailed}; baselineRc={tx.BaselineReadReturnCode?.ToString() ?? "n/a"}; accepted={tx.Accepted}";
-            }
             if (crash != null) env["unhandledException"] = crash;
 
             string stamp = DateTime.UtcNow.ToString("yyyyMMddTHHmmssZ");
@@ -133,16 +106,77 @@ namespace Ksd.Etabs.Extract
             }
 
             var verdict = crash != null || result == null ? Verdict.Blocked : result.Verdict;
-            if (steps != null)
-                Console.WriteLine($"EV-04C-R02 diagnostic run (no snapshot; nothing restored; close the copy WITHOUT saving). Source-protection verdict: {EvidenceJson.VerdictText(verdict)}");
-            else
-                Console.WriteLine($"Batch 06 extraction verdict: {EvidenceJson.VerdictText(verdict)}");
+            Console.WriteLine($"Batch 06 extraction verdict: {EvidenceJson.VerdictText(verdict)}");
             Console.WriteLine(crash ?? result!.Protection.Summary);
             if (result != null)
                 foreach (var line in result.Protection.Log) Console.WriteLine("  " + line);
             Console.WriteLine($"Evidence: {evidenceFile}");
             if (snapFile.Length > 0) Console.WriteLine($"Snapshot: {snapFile} (SHA-256 {result!.SnapshotSha256})");
             return verdict == Verdict.Pass ? 0 : verdict == Verdict.Fail ? 1 : 2;
+        }
+
+        /// <summary>R1-CI4 option C: the production import from a disposable copy in a separate ETABS instance (parallel or sequential mode).</summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static int RunIsolatedCopy(string[] args)
+        {
+            string? liveFile = null, outDir = null, cases = null, mode = null, modeReason = null;
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == "--live") liveFile = args[i + 1];
+                if (args[i] == "--out") outDir = args[i + 1];
+                if (args[i] == "--cases") cases = args[i + 1];
+                if (args[i] == "--mode") mode = args[i + 1];
+                if (args[i] == "--mode-reason") modeReason = args[i + 1];
+            }
+            if (liveFile == null || outDir == null || args.Contains("--fixture") || args.Contains("--etabs-pid") || (mode != null && mode != "parallel" && mode != "sequential"))
+            {
+                Console.Error.WriteLine("Usage: Ksd.Etabs.Extract --isolated-copy --live <live selection file from the plug-in> --out <evidence directory> [--mode parallel|sequential] [--mode-reason <text>] [--cases L1,L2]");
+                return 64;
+            }
+            LiveSelection live;
+            try { live = LiveSelectionFile.Parse(File.ReadAllText(liveFile)); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is FormatException || ex is OverflowException)
+            {
+                Console.WriteLine("Isolated-copy extraction verdict: BLOCKED");
+                Console.WriteLine($"The live selection file could not be read ({ex.GetType().Name}: {ex.Message}). Nothing was copied or started.");
+                return 2;
+            }
+            string stamp = DateTime.UtcNow.ToString("yyyyMMddTHHmmssZ");
+            string snapFile = Path.Combine(outDir, $"isolated-reactions-{stamp}.json");
+            var options = new IsolatedCopyOptions
+            {
+                Mode = mode == "sequential" ? ExtractionMode.Sequential : ExtractionMode.Parallel,
+                ModeChoice = modeReason ?? (mode == "sequential" ? "sequential" : "parallel (default)"),
+                Cases = cases?.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToArray(),
+                WriteSnapshot = json =>
+                {
+                    try { Directory.CreateDirectory(outDir); File.WriteAllText(snapFile, json); return OperationResult<bool>.Success(true); }
+                    catch (Exception ex) { try { if (File.Exists(snapFile)) File.Delete(snapFile); } catch (Exception) { } return OperationResult<bool>.Failure($"{ex.GetType().Name}: {ex.Message}", "snapshot-write"); }
+                },
+            };
+            var extraction = new IsolatedCopyExtraction(new LocalModelFileStore(), new Sha256FileFingerprinter(), new EtabsIsolatedCopyLauncher(), new SystemMemoryProbe(), new EtabsProcesses());
+            var result = extraction.Run(live, options);
+
+            string logFile;
+            try
+            {
+                Directory.CreateDirectory(outDir);
+                logFile = Path.Combine(outDir, $"isolated-run-{stamp}.txt");
+                File.WriteAllLines(logFile, result.Log.Concat(result.Run.Describe()));
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Evidence could not be written to '{outDir}': {ex.GetType().Name}: {ex.Message}");
+                return 3;
+            }
+            Console.WriteLine($"Isolated-copy extraction verdict: {EvidenceJson.VerdictText(result.Verdict)}{(result.SourceChanged ? " (SOURCE CHANGED)" : "")}");
+            if (result.Reason != null) Console.WriteLine(result.Reason);
+            foreach (var line in result.Log) Console.WriteLine("  " + line);
+            foreach (var line in result.Run.Describe()) Console.WriteLine("  " + line);
+            Console.WriteLine($"Evidence: {logFile}");
+            if (result.Verdict == Verdict.Pass) Console.WriteLine($"Snapshot: {snapFile} (SHA-256 {result.SnapshotSha256})");
+            // 0 PASS; 2 BLOCKED; 4 BLOCKED, source changed; 5 BLOCKED, second instance failed (the engineer may choose sequential)
+            return result.Verdict == Verdict.Pass ? 0 : result.SourceChanged ? 4 : result.SecondInstanceFailed ? 5 : 2;
         }
     }
 }
