@@ -1,0 +1,3 @@
+Failed Ksd.Presentation.Tests.R1T3d_StoredSupportTests.B8_footing_moved_on_the_plan_with_the_support_unchanged_is_carried [6 ms]
+Failed Ksd.Presentation.Tests.R1T3d_StoredSupportTests.A_support_moved_to_where_the_user_had_put_the_footing_is_not_carried [7 ms]
+Failed!  - Failed:     2, Passed:    18, Skipped:     0, Total:    20, Duration: 698 ms - Ksd.Presentation.Tests.dll (net8.0)

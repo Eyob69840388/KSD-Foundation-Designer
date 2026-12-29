@@ -705,3 +705,179 @@ Evidence: `evidence/dr12/`.
 | AUD-R1-018 | **CLOSED** | 6fe307a | Frozen oracle 38/38; sizing unchanged; mutation detected; PO to confirm the values and F02 scope |
 | AUD-R1-032 | **OPEN** (LOW) | — | New |
 | AUD-R1-003 (HIGH), -005, -008, -009, -013, -019 | **OPEN** | — | Unchanged |
+
+## DR-14: `dev/r1-trial-1` 87c2bd1..27d22a8 (T3d, AUD-R1-032); c1430e2 adds DEV's report text only
+
+Basis: `pm/log` entries of 2026-12-22 09:00 (T3d instruction), 2026-12-29 19:05 (T3d accepted for audit; a changed founding level keeps blocking the carry, confirmed for R1). Frozen reference: `12-DR12-Frozen-References.md` §2 (T3b cases, probe `AuditorT3bCarryProbeAfter.cs`, unchanged since DR-12).
+
+### Where each test ran
+
+| Run | Where | Result |
+|---|---|---|
+| Five test projects at 27d22a8 | Cloud Linux (auditor) | **874 / 0 / 0** (Core 582, P0 107, Persistence 31, Presentation 108, Reporting 46); equals DEV's count |
+| Frozen T3b probe at 27d22a8 | Cloud Linux (auditor) | `evidence/dr14/t3b-probe-results-27d22a8.txt` |
+| Mutation (compare plan position again) | Cloud Linux (auditor) | `evidence/dr14/mutation-plan-position-27d22a8.txt` |
+| WPF window, PC trial package | — | NOT RUN (no PC use, PM 19:10) |
+| Native ETABS | — | NOT RUN (not in scope) |
+
+### What changed
+
+- `FoundationRecord.ImportedSupports` (name, X, Y, Z as imported, m) is written by the import and kept apart from the editable plan position.
+- `CarryOver.Mismatch` compares the stored support coordinates of the previous import with the new import. "Support moved" is reported only when the support moved. A changed founding level with the support unchanged still blocks the carry (PM 19:05) and now says so in its own words.
+- Schema `ksd.project/4`. A version 3 file opens with `ImportedSupports` unknown (null), so its footings get no carry at the next import (the safe direction); coordinates written into a version 3 file are not trusted. Older builds refuse version 4.
+- `InputHash` excludes `ImportedSupports` (position data, like X/Y), so existing designs do not go STALE.
+
+### Changed expected values
+
+| Test | Change | Auditor's view |
+|---|---|---|
+| R1T2c, R1T4 schema asserts | `ksd.project/3` → `/4`; the "newer schema refused" probe moves from 4 to 5 | Correct; the refusal is still tested |
+| R1T3b `A_moved_support_carries_nothing` | New case ΔZ = 100 mm; the founding-level case now expects "did not move, but the founding level changed by −100 mm" | Correct, matches PM 19:05; the case still blocks |
+| R1T3b `Mismatch` unit case | Rewritten on stored coordinates (1 mm on each of X, Y, Z still carries) | Same coverage, not weakened |
+
+No tolerance changed.
+
+### Oracle (frozen T3b cases, unchanged probe)
+
+- **B8** (footing moved on plan by the user, support unchanged): now **carried, confirm**, with no "support moved" message. This was the AUD-R1-032 failure at 87c2bd1.
+- B3 (500 mm), B4b (10 mm), B6 (swap) still carry nothing and report the true support move. B4a (1 mm) still carries. B5 (rename) unchanged.
+- C1 still holds: carried values not used before confirmation; save/reopen identical; RC09/RC10 after confirmation identical to a hand declaration.
+
+### Mutation
+
+`Mismatch` changed back to compare the footing's plan position (X, Y) with the stored support. **2 of DEV's 7 T3d tests fail**: B8, and "a support moved to where the user had put the footing". The second is a good test: the plan comparison would wrongly carry there.
+
+### Findings
+
+- **AUD-R1-032 CLOSED** (27d22a8).
+- No new finding.
+- Commit messages: no AI names (AUD-R1-023).
+
+### Verdict
+
+T3d accepted.
+
+---
+
+## DR-13: R02 Windows diagnostics evidence, `research/ev-04c-r02` 9e8ecda..372ff6a
+
+Basis:
+- `pm/log` 2026-12-29 18:20 (free-memory limit 2.5 GB, replacing 8 GB), 19:05, 19:10 and 19:15 with its 19:20 addendum;
+- the auditor's frozen criteria `12-DR12-Frozen-References.md` §3–§4 (`0ff8f22`, committed before the run).
+
+The auditor judged the committed evidence only. Nothing was re-run and the PC was not used.
+
+### Where each test ran
+
+| Run | Where | Result |
+|---|---|---|
+| P1–P4, D0a–D6 | Owner's PC (KSD-FD-TESTER, local session), 2026-12-29 18:30–18:53 EAT | Evidence at 372ff6a (46 files, all under `evidence/ev-04/r02-diagnostics/`) |
+| Evidence review, D6 oracle recomputation | Cloud Linux (auditor) | `evidence/dr13/d6-oracle-check.txt` |
+| P4 cross-check | Cloud Linux (auditor), at DR-12 | 574 / 0 / 0, `evidence/dr12/r02-regression-9e8ecda-linux.txt` |
+
+### Commit hygiene
+
+| Check | Result |
+|---|---|
+| Only files under `evidence/ev-04/r02-diagnostics/` | Yes |
+| `.EDB`, results files, CSI DLLs | None |
+| User profile paths, owner's name or e-mail | None found (machine name and volume serial redacted) |
+| CES text | None |
+| AUD-R1-023 | Author "Claude <noreply@anthropic.com>" and a Co-Authored-By trailer of the same name. The R02 procedure asked for such a trailer, and the PM kept it unchanged so the bundle hash still verifies. Recorded as a recurrence; not escalated |
+
+### Preconditions (§3)
+
+| # | Result | Evidence |
+|---|---|---|
+| P0-1 | PASS | Head 9e8ecda, no evidence commit (operator log 18:30:59) |
+| P0-2 | PASS | 0 ETABS processes (all users) at start and before each row |
+| P0-3 | PASS | Owner confirmed no real project open |
+| P0-4 | **Not recorded** | The log does not state that `C:\KSD-11A\R02` was absent at start. No effect on the results: each copy was made fresh and hashed. Gap noted |
+| P0-5 | PASS under the amended limit | 3.18 GB free, against ≥ 2.5 GB (PM 18:20, which supersedes the frozen 8 GB) |
+| P1 | PASS | `.EDB` `aa11735f…da60`; 21 files, 451 029 bytes |
+| P2 | PASS | `67daa44f…e59d` at start and end |
+| P3 | PASS | Real-API build, 0 warnings, 0 errors |
+| P4 | PASS | 574 / 0 / 0, per project as frozen |
+
+### Per diagnostic (§3 "DONE")
+
+Present in the operator log for **every** row:
+- copy hash before and after = P1;
+- PID;
+- the same save prompt (title "ETABS", "… has changed. Save current changes?", Yes/No/Cancel), answered No;
+- copy time;
+- 0 processes after;
+- folder deleted;
+- free memory before, at close and after.
+
+| Row | Status | Specific checks |
+|---|---|---|
+| D0a | DONE | 30 s wait, no dialogs, no screenshots; prompt appeared |
+| D0b | DONE | Show Tables and Select Combos opened once, cancelled; 0/3 and 0/3; no KSD |
+| D1 | DONE | setCalls = 0; run status 4 for all cases; JointReact rc 1 in both observations |
+| D2 | DONE | setCalls = 1; JointReact rc 1 → rc 0 (ULS1: 1 row) |
+| D3 | DONE | setCalls = 2; after "off" the flags read back off, but JointReact still rc 0 with ULS1 |
+| D4 | DONE | setCalls = 2; Dead off, then on → JointReact rc 0 with Dead |
+| D5b | DONE, one item missing | `.EDB` alone, 1 file, 171 224 bytes. Run status and rc are **not recorded**, because KSD stops at the lock gate before any observation. The substitute evidence (open padlock, results commands greyed, no Analysis Results group, KSD read locked = false) is sufficient for the conclusion "opens unanalysed" |
+| D6 | **PASS** | See below |
+
+D3 and D4: the display lists come from Show Tables screenshots and the operator log. The API display-selection read itself returned rc 1 in D1–D4, so it was unavailable.
+
+### D6 against the frozen oracle
+
+| Criterion | Result |
+|---|---|
+| Verdict PASS, snapshot written | Yes (snapshot SHA-256 `67b91384…8a71f`) |
+| Raw values within 1e-6 relative | SLS1 max deviation 3.1e-16, ULS1 4.4e-16 (N, N·mm) |
+| ULS1 transfer (75, −2100, 270) | Auditor recomputed 75.000000 / −2100.000000 / 270.000000; SLS1 50 / −1500 / 180 |
+| Copy hash before = after = P1 | Yes |
+| Lock state | true in both reads |
+| Run status 4 | Yes, for all four cases. Recorded by an extra read-only probe **after** the extraction. This is a declared deviation; it is accepted because Run was not pressed and the reactions were read |
+| No Run; save prompt answered No | Yes |
+
+### NA rows
+
+- **NA-02:** the D6 oracle part is met for the research extractor. It must be repeated on the CI-4 production path (`13-CI4-Frozen-References.md` §7).
+- **NA-01 stays OPEN:** D1 and D3 were run once (n = 1), and the frozen criterion asks for n = 2. `13-CI4…` §7 item 8 makes the CI-4 native procedure supply the repeat.
+
+### Observations (from the evidence) and hypotheses (not proven), kept apart
+
+Observations:
+1. ETABS raises the same save prompt on a copy that was opened, left 30 s and closed with no dialog and no KSD (D0a). So the I02 R4 save prompt is not proof of a KSD change. The PM's reading is supported.
+2. After Set(ULS1 on) then Set(ULS1 off), JointReact still returns ULS1, and Show Tables still shows ULS1 1 of 3 (D3). After Set(Dead off) then Set(Dead on), Dead appears in the display (D4). This holds for this fixture, at n = 1.
+3. In D6, KSD's production transaction "restored and read back" the Results.Setup flags. A later probe on the same copy still read display combos [ULS1, SLS1] and JointReact rows for SLS1 and ULS1, with the combo flags off. **The existing restore therefore does not return the session to its earlier observable state.** The tool's own message says so ("display selection … not verified").
+4. A copy of the `.EDB` alone opens unanalysed (D5b).
+5. A complete 21-file copy gives the exact row 3.3 reactions without reanalysis, and the original stays unchanged (D6).
+
+Hypotheses (as the README states them, unproven): "Set(true) adds to the display selection and Set(false) does not remove it"; "JointReact follows the display selection". **Option C does not depend on either.**
+
+### Is option C (19:15 steps 1–7, 19:20 addendum) supported by R02?
+
+**Yes, with conditions. No blocker.**
+
+Supported by the evidence:
+- a full-set copy extracts exact results with no reanalysis and with the original unchanged (obs. 5);
+- the `.EDB` alone is not enough (obs. 4);
+- touching the live session's selection leaves a trace that the current restore does not undo (obs. 2–3). This is why step 2 of 19:10 (no Set on the live session) is needed;
+- on the tiny model: copy about 25 ms, open about 14 s, extraction 0.35 s; one instance cost about 0.5 GB.
+
+Not covered by R02. These are conditions for CI-4, set as frozen criteria in `13-CI4-Frozen-References.md`, and are not blockers for building:
+
+| Condition | Frozen in |
+|---|---|
+| R02 never started or exited an ETABS instance through the API. Copies were opened from Explorer and attached by PID. Whether `ApplicationStart` / `OpenFile` / `ApplicationExit(false)` close the copy without a prompt or leftover process is unverified | §1 G3, §5 I1 |
+| R02 never had two ETABS instances at once (0 processes between rows). Licence-seat behaviour, memory with two instances and attach ambiguity are unverified | AUD-R1-033; §7 item 9 |
+| Only the `.EDB` was hashed; the 20 companion files were listed, not hashed | §2 C2 |
+| The read-only live calls (selection, coordinates) were not exercised on a live model | §7 items 2–3 |
+| The fixture is 451 KB, so the timings and memory do not represent production models | §7 item 10 |
+| A timestamp staleness rule would warn on the valid B06 fixture (`.EDB` 12-08 newer than `.OUT` / `.K_*` 12-04) | §2 C5 |
+
+### Findings
+
+- **AUD-R1-033 (MEDIUM, new, not blocking the CI-4 build; blocking native acceptance of CI-4):** option C needs a second ETABS instance at the same time as the engineer's. Nothing in R02 shows that the owner's licence and an 8 GB PC allow it.
+- AUD-R1-023: recurrence noted.
+- AUD-R1-003 (HIGH) remains OPEN. NA-01 to NA-11 are not complete.
+
+### Verdict
+
+R02 evidence accepted: D0a–D4 DONE, D5b DONE (one item substituted), D6 **PASS**. It supports the PO's option C decision; no blocking finding for the CI-4 build.

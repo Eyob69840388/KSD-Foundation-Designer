@@ -698,3 +698,30 @@ No new finding.
 | AUD-R1-018 | **CLOSED** | 6fe307a | Frozen oracle 38/38 records; generated layouts unchanged; mutation fails 6 of DEV's tests. Values TEST-ONLY; PO to confirm 2h/250 and that F02 keeps 3h/400 |
 | AUD-R1-032 | **OPEN** | — | New (LOW) |
 | AUD-R1-003 (HIGH), -005, -008, -009, -013, -019 | **OPEN** | — | Unchanged |
+
+## Addendum 20: DR-14 (87c2bd1..27d22a8, T3d) and DR-13 (R02 evidence, 372ff6a)
+
+| ID | Sev. | Kind | Title | R1 blocking |
+|---|---|---|---|---|
+| AUD-R1-033 | MEDIUM | R (risk, unverified) | Option C needs a second ETABS instance running next to the engineer's. R02 never ran two at once: licence seat, memory and attach behaviour unverified | Not for the CI-4 build; yes for native acceptance of CI-4 |
+
+### AUD-R1-033: second concurrent ETABS instance unverified (MEDIUM)
+
+- **Evidence (372ff6a):** every R02 row ran with exactly one ETABS process. There were 0 between rows, and the copies were opened from Explorer and attached by PID. One instance on the 451 KB fixture used about 0.5 GB, with 3.2 GB free on an 8 GB PC.
+- **Risk:** under option C the engineer's ETABS stays open while KSD starts another instance. If the licence refuses a second instance, or shows a dialog, or memory runs short, Import cannot work as specified.
+- **Closure:** the CI-4 native procedure (`13-CI4-Frozen-References.md` §7 items 5 and 9) shows two instances running, records licence behaviour and free memory, and gives a clean BLOCKED reason when the second instance cannot start (failure F3).
+
+### AUD-R1-023: recurrence (observation)
+
+- 372ff6a is authored "Claude <noreply@anthropic.com>" with a matching Co-Authored-By trailer.
+- The R02 procedure requested the trailer, and the PM kept the commit unchanged to preserve the verified bundle hash.
+- Accepted as is. Future evidence bundles should be committed under the role identity.
+
+### Status after DR-13 / DR-14
+
+| ID | Status | Commit | Basis |
+|---|---|---|---|
+| AUD-R1-032 | **CLOSED** | 27d22a8 | Stored support coordinates compared. Frozen case B8 now carried with no false "support moved"; B3/B4b/B6 still blocked with true messages. Mutation fails 2 of DEV's 7 T3d tests. 874/0/0 Linux |
+| AUD-R1-033 | **OPEN** | — | New (MEDIUM) |
+| AUD-R1-003 (HIGH) | **OPEN** | — | R02 D6 PASS (NA-02 part, research path). NA-01 needs n = 2; NA-03 to NA-11 wait for CI-4 |
+| AUD-R1-005, -008, -009, -013, -019 | **OPEN** | — | Unchanged |
