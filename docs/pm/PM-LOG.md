@@ -13,6 +13,43 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-29 20:50 EAT: DR-15/DR-16 accepted (`75463e0`). CI-4 NOT accepted (AUD-R1-034, HIGH); T3g instruction
+
+- **DR-16:** AUD-R1-005 is CLOSED (T3e verified).
+- **DR-15:** CI-4 meets G1/G2/G4, C, R, K, F/I1–I5 and M, but **AUD-R1-034 (HIGH):** the cleanup may exit an instance that could be the engineer's (live PID, or PID unknown).
+- **DR-17 (T3f, `e33a17a..40918a6`):** still to be reviewed. It goes into the next auditor run.
+
+### Instruction to KSD-FD-DEV: T3g, on `dev/r1-trial-1` from `0a143ae`, cloud only
+
+1. **AUD-R1-034 (HIGH):**
+   - **Before `OpenFile`,** require a **positively identified new PID**: the started instance's PID is known, is not the live PID, and did not exist before `ApplicationStart`.
+   - **If that cannot be shown:** BLOCK, release the API object **without** calling `ApplicationExit`, open nothing, and report "copy instance could not be identified; nothing was opened; close any extra ETABS yourself".
+   - **`ApplicationExit(false)` and the forced end** apply only to a positively identified KSD-started PID. **Never to the live PID or an unknown one.**
+   - Add the auditor's probe cases P1–P3 (they fail at `aba1466`) as regression tests.
+   - Update the AGENTS.md exception text to say "positively identified" if needed, and keep the T3f static test in step.
+2. **AUD-R1-035 (LOW):** add the two missing tests:
+   - a copied file corrupted at the same length (C3);
+   - a sibling folder whose name extends the run folder's name (G3).
+3. **AUD-R1-036 (LOW):** correct `NATIVE-TEST-CI4.md`:
+   - step N5 names the R02 extractor build used for `--diagnose`;
+   - step B3's expected result is R3 "not locked".
+4. **Observation:** gate the old Batch 06 `--fixture` mode of the shipped extraction tool as TEST-ONLY. It is refused unless the TEST-ONLY profile is active, with a clear message.
+5. Report, with the frozen range for the auditor. Then STOP.
+
+### AUDITOR, after T3g
+
+One review covering:
+- **DR-17** (T3f, `e33a17a..40918a6`);
+- **DR-18** (T3g): re-review CI-4 for AUD-R1-034, 035 and 036, and the `--fixture` gate.
+
+State whether CI-4 is accepted and fit for the native test.
+
+### Native CI-4 test
+
+Only after DR-18 accepts CI-4. KSD-FD-TESTER, on disposable engineer copies.
+
+---
+
 ## 2026-12-29 20:30 EAT: T3f delivered (`40918a6`, report `0a143ae`, 1021 tests); PM ruling on accidental combinations
 
 - **Accidental combinations:** no new class in R1. They map as EQU and get 0.9 / 0, which is the stricter side, so no PO decision is needed.
