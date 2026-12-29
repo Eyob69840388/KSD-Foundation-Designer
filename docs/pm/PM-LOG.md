@@ -13,6 +13,65 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-29 19:10 EAT: PRODUCT OWNER DECISION. Option C approved; CI-4 build authorized
+
+The PO approves **option C** exactly as specified in the 19:15 entry and its 19:20 addendum:
+- the select-and-import plugin workflow is kept;
+- the live session is read-only;
+- reactions come from a disposable complete copy.
+
+Options A and B are rejected for R1.
+
+### Instruction to KSD-FD-DEV: CI-4, isolated-copy extraction
+
+- **Branch:** `dev/r1-trial-1` from `c1430e2`. Commits "R1-CI4 …", author KSD-FD-DEV.
+- **Use as reference:** the `research/ev-04c-r02` code (`12f2c68`) and the R02 evidence (`372ff6a`). Port only what production needs; the R02 diagnostic tooling stays research-only.
+
+1. **Implement** steps 1–7 of the 19:15 entry and the 19:20 addendum:
+   - live session read-only (path, selection, coordinates, lock/analysed state);
+   - copy `<name>.*` to a per-run temp folder;
+   - a separate ETABS instance on the copy;
+   - lock and run-status gate;
+   - display selection plus JointReact on the copy only;
+   - close without saving; delete; verify the original hashes and timestamps;
+   - memory warning below 2.5 GB;
+   - consistency check of the selected points (name and coordinates within 1 mm);
+   - timings and folder size in the import summary.
+2. **Remove or disable any production path that changes the live session's results setup or display selection.** The live session gets no Set* calls.
+3. **Every failure path must:**
+   - close the copy without saving;
+   - delete the temp folder (or report it if deletion fails);
+   - leave the original unchanged;
+   - end BLOCKED with a clear reason.
+4. **Tests (cloud, with fakes or stubs for the CSI API):**
+   - the happy path;
+   - a not-analysed copy;
+   - a missing companion file;
+   - a mismatched selection;
+   - a moved point;
+   - low memory;
+   - injected failures at each step (cleanup is always done, the original is never touched);
+   - a guard test that no Set* member is called on the live session.
+5. **Native test procedure for KSD-FD-TESTER:** write `docs/dev/CI-4/NATIVE-TEST-CI4.md`.
+   - The real build against ETABSv1.dll.
+   - Run on a fresh disposable "engineer model" copy of the B06 fixture, standing in for the live model:
+     - select points; Import;
+     - check that the live display selection is unchanged (0/3, 0/3);
+     - check that the live model's save-prompt behaviour equals the D0a baseline;
+     - check that the original files' hashes are unchanged;
+     - check that the reactions match row 3.3.
+   - This becomes part of NA-01 to NA-11.
+6. **Report:** in `docs/reports/issue-8/` and in your final message, with the frozen range for the auditor. Cloud only: no PC, no ETABS. Then STOP.
+
+**After CI-4:** W12 (G_k from permanent cases), then the native tests.
+
+### AUDITOR
+
+- DR-13 (R02 evidence) and DR-14 (T3d) as in the 19:15 entry.
+- Then freeze your reference criteria for CI-4, in particular the "no Set* on the live session" guarantee and the cleanup paths, before DEV delivers.
+
+---
+
 ## 2026-12-29 19:15 EAT: R02 evidence on GitHub; recommendation on the extraction policy (CI-4)
 
 `research/ev-04c-r02` is now at **`372ff6a`**. The PM pushed it from the tester's bundle:
