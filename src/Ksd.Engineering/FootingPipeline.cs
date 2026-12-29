@@ -131,6 +131,24 @@ namespace Ksd.Engineering.Pipeline
             return c;
         }
 
+        /// <summary>
+        /// R1-T3e (AUD-R1-005): γ_G,stb and γ_Q,stb for EQU/UPL from the code profile (P45, P46), on a copy of the engineer's geotechnical input.
+        /// Unresolved in the profile: the factors stay empty and EQU/UPL are BLOCKED with the profile's reason.
+        /// </summary>
+        internal static GeotechnicalInput WithStabilisingFactors(GeotechnicalInput g, CodeProfile? profile)
+        {
+            var c = new GeotechnicalInput();
+            foreach (var pr in typeof(GeotechnicalInput).GetProperties().Where(pr => pr.CanRead && pr.CanWrite)) pr.SetValue(c, pr.GetValue(g));
+            c.StabilisingPermanentFactor = null; c.StabilisingVariableFactor = null; c.StabilisingFactorsBlocked = null;
+            if (profile == null) { c.StabilisingFactorsBlocked = "No code profile: γ_G,stb (P45) and γ_Q,stb (P46) unknown."; return c; }
+            if (Params.TryGet(profile, new[] { "P45", "P46" }, out var v, out var blocked))
+            {
+                c.StabilisingPermanentFactor = v["P45"]; c.StabilisingVariableFactor = v["P46"];
+            }
+            else c.StabilisingFactorsBlocked = blocked;
+            return c;
+        }
+
         public static FootingDesignResult Evaluate(FootingDesignInput input)
         {
             if (input == null) throw new ArgumentNullException(nameof(input));
@@ -154,7 +172,7 @@ namespace Ksd.Engineering.Pipeline
             var sets = new List<CalculationSet>();
 
             // geotechnical and stability
-            var geo = GeotechnicalChecks.Evaluate(loads.Select((l, i) => new GeotechnicalCase(l, situations[i])), input.Geotechnical ?? new GeotechnicalInput(), AnalyticalDomain.PeakPressureFactor);
+            var geo = GeotechnicalChecks.Evaluate(loads.Select((l, i) => new GeotechnicalCase(l, situations[i])), WithStabilisingFactors(input.Geotechnical ?? new GeotechnicalInput(), input.Profile), AnalyticalDomain.PeakPressureFactor);
             sets.AddRange(geo.Sets);
             foreach (var (id, need) in new[] {
                 (GeotechnicalChecks.BearingSls, "an SLS combination"), (GeotechnicalChecks.BearingUls, "a ULS combination"),

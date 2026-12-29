@@ -112,6 +112,17 @@ namespace Ksd.Engineering.Geotechnical
         public string? UpliftAdditionalResistanceJustification { get; set; }
         /// <summary>Design-basis provenance of the declared uplift resistance (anchor design / test reference).</summary>
         public string? UpliftAdditionalResistanceProvenance { get; set; }
+
+        /// <summary>
+        /// R1-T3e (AUD-R1-005, PO decision 2026-12-29 19:35 (c)): γ_G,stb (profile P45) on the STABILISING permanent actions added by KSD
+        /// (foundation, backfill, stem) in EQU overturning and UPL uplift. Null: those two checks are BLOCKED (see <see cref="StabilisingFactorsBlocked"/>).
+        /// The footing pipeline fills it from the code profile.
+        /// </summary>
+        public double? StabilisingPermanentFactor { get; set; }
+        /// <summary>R1-T3e: γ_Q,stb (profile P46) on the STABILISING variable actions added by KSD (surcharge) in EQU and UPL.</summary>
+        public double? StabilisingVariableFactor { get; set; }
+        /// <summary>Why the stabilising factors are missing (for example an unresolved P45/P46), shown in the BLOCKED EQU/UPL records.</summary>
+        public string? StabilisingFactorsBlocked { get; set; }
     }
 
     /// <summary>Result of a geotechnical evaluation: one <see cref="CalculationSet"/> per check ID.</summary>
@@ -158,7 +169,7 @@ namespace Ksd.Engineering.Geotechnical
             Add(BearingSeismic, list.Where(c => c.Situation == DesignSituation.Seismic).SelectMany(c => Guard(BearingSeismic, c, () => new[] { Allowable(c, input, BearingSeismic, peakPressureFactor) })));
             Add(BearingUls, list.Where(c => c.Situation == DesignSituation.ULS).SelectMany(c => Guard(BearingUls, c, () => new[] { UlsBearing(c, input) })));
             Add(Sliding, list.Where(c => c.Situation == DesignSituation.ULS || c.Situation == DesignSituation.Seismic).SelectMany(c => Guard(Sliding, c, () => new[] { SlidingCheck(c, input) })));
-            Add(Overturning, list.Where(c => c.Situation == DesignSituation.EQU || c.Situation == DesignSituation.Seismic).SelectMany(c => Guard(Overturning, c, () => OverturningCheck(c).ToList())));
+            Add(Overturning, list.Where(c => c.Situation == DesignSituation.EQU || c.Situation == DesignSituation.Seismic).SelectMany(c => Guard(Overturning, c, () => OverturningCheck(c, input).ToList())));
             Add(Uplift, list.Where(c => c.Situation == DesignSituation.EQU || c.Situation == DesignSituation.Seismic).SelectMany(c => Guard(Uplift, c, () => new[] { UpliftCheck(c, input) })));
             return new GeotechnicalResult(sets);
         }
@@ -470,16 +481,21 @@ namespace Ksd.Engineering.Geotechnical
         }
 
         // ---------------------------------------------------------------- ALG-C14 EQU overturning
-        /// <summary>Overturning about each base edge: E_dst ≤ E_stb, actions as imported (already EQU-factored).</summary>
-        private static IEnumerable<CalculationRecord> OverturningCheck(GeotechnicalCase c)
+        /// <summary>
+        /// Overturning about each base edge: E_dst ≤ E_stb. The structural action is taken as the combination gives it (already factored).
+        /// R1-T3e (AUD-R1-005): the actions KSD adds use their own stabilising factors where they stabilise, whatever the combination declares:
+        /// permanent (foundation, backfill, stem) × min(γ_G, γ_G,stb), variable (surcharge) × min(γ_Q, γ_Q,stb). The destabilising side is unchanged.
+        /// </summary>
+        private static IEnumerable<CalculationRecord> OverturningCheck(GeotechnicalCase c, GeotechnicalInput input)
         {
             var l = c.Loads;
-            var bad = ActionsInvalid(l);
+            var bad = ActionsInvalid(l) ?? StabilisingFactorsMissing(input);
             if (bad != null)
             {
                 yield return BlockedRec(Overturning, c, "all edges", bad);
                 yield break;
             }
+            double gStb = input.StabilisingPermanentFactor!.Value, qStb = input.StabilisingVariableFactor!.Value;
             double L2 = l.L.Metre / 2, B2 = l.B.Metre / 2;
             var structural = l.Contributions.First(x => x.Name == "Structural action (vertical)");
             // structural action moment about the base centroid (incl. horizontal-force lever arms, D4), without its vertical lever
@@ -489,13 +505,17 @@ namespace Ksd.Engineering.Geotechnical
                 double lever(double px, double py) => isX ? (L2 - axisSign * px) : (B2 - axisSign * py);   // distance inside the edge
                 double dst = 0, stb = 0;
                 var t = new List<TraceEntry> { ContactStatusEntry(l) };
+                t.AddRange(StabilisingFactorEntries(gStb, qStb));
                 // vertical contributions (down +) at their positions; uplift is upward (negative)
                 foreach (var ct in l.Contributions.Where(x => x.AddedToResultant))
                 {
-                    double V = ct.DesignKN, arm = lever(ct.X, ct.Y);
+                    double arm = lever(ct.X, ct.Y);
+                    bool stabilising = ct.DesignKN * arm >= 0;
+                    double f = stabilising ? StabilisingFactor(ct, gStb, qStb) : ct.Factor;
+                    double V = ct.Name == StructuralName ? ct.DesignKN : ct.CharacteristicKN * f;
                     double m = V * arm;          // > 0 stabilising
                     if (m >= 0) stb += m; else dst += -m;
-                    t.Add(new TraceEntry($"M[{ct.Name}]", m, "kN·m", $"{V:R} kN × {arm:R} m (+ stabilising, − destabilising)", "ALG-C14"));
+                    t.Add(new TraceEntry($"M[{ct.Name}]", m, "kN·m", $"{V:R} kN × {arm:R} m (+ stabilising, − destabilising){FactorNote(ct, f, stabilising)}", Source(ct, stabilising)));
                 }
                 // structural moment component tending to overturn about this edge
                 double mOver = isX ? axisSign * sM.My : -axisSign * sM.Mx;
@@ -512,6 +532,45 @@ namespace Ksd.Engineering.Geotechnical
                 if (r.Utilization.HasValue) t.Add(new TraceEntry("U", r.Utilization.Value.Value, "-", "E_dst/E_stb", "D1"));
                 yield return Rec(Overturning, c, name, r, t);
             }
+        }
+
+        // ---------------------------------------------------------------- R1-T3e stabilising factors (AUD-R1-005, PO decision 2026-12-29 19:35 (c))
+        private const string StructuralName = "Structural action (vertical)";
+        private const string SurchargeName = "Surcharge on backfill";
+        private const string StbSource = "EN 1990 Table A1.2(A) recommended values; profile P45/P46 (TEST-ONLY until the CES wording is confirmed); PO decision 2026-12-29 19:35 (c)";
+
+        private static bool IsKsdPermanent(LoadContribution ct) =>
+            ct.Name == "Foundation concrete self-weight" || ct.Name == "Backfill weight" || ct.Name == FoundationLoadAccounting.StemWeightName;
+
+        /// <summary>The factor on a STABILISING contribution: KSD's own for the actions it adds (never above the combination's); the structural
+        /// action and the water uplift keep the combination's factor.</summary>
+        private static double StabilisingFactor(LoadContribution ct, double gStb, double qStb) =>
+            IsKsdPermanent(ct) ? Math.Min(ct.Factor, gStb) : ct.Name == SurchargeName ? Math.Min(ct.Factor, qStb) : ct.Factor;
+
+        private static string FactorNote(LoadContribution ct, double f, bool stabilising)
+        {
+            if (ct.Name == StructuralName) return "; structural action as the combination gives it (already factored)";
+            if (!IsKsdPermanent(ct) && ct.Name != SurchargeName) return $"; {ct.CharacteristicKN:R} kN × {f:R} (combination factor, destabilising side unchanged)";
+            string kind = IsKsdPermanent(ct) ? "γ_G,stb" : "γ_Q,stb";
+            return stabilising
+                ? $"; stabilising: {ct.CharacteristicKN:R} kN × {f:R} (min(combination factor {ct.Factor:R}, {kind}))"
+                : $"; destabilising: {ct.CharacteristicKN:R} kN × {f:R} (combination factor, unchanged)";
+        }
+
+        private static string Source(LoadContribution ct, bool stabilising) =>
+            stabilising && (IsKsdPermanent(ct) || ct.Name == SurchargeName) ? "ALG-C14; R1-T3e" : "ALG-C14; imported EQU combination / declared factors";
+
+        private static IEnumerable<TraceEntry> StabilisingFactorEntries(double gStb, double qStb) => new[]
+        {
+            new TraceEntry("gamma_G,stb", gStb, "-", "factor on the stabilising permanent actions added by KSD (foundation, backfill, stem): min(γ_G of the combination, P45)", StbSource),
+            new TraceEntry("gamma_Q,stb", qStb, "-", "factor on the stabilising variable actions added by KSD (surcharge): min(γ_Q of the combination, P46)", StbSource),
+        };
+
+        private static string? StabilisingFactorsMissing(GeotechnicalInput i)
+        {
+            if (i.StabilisingPermanentFactor is double g && i.StabilisingVariableFactor is double q)
+                return Fin(g) && Fin(q) && g >= 0 && q >= 0 ? null : "Stabilising factors γ_G,stb (P45) and γ_Q,stb (P46) must be finite and non-negative.";
+            return i.StabilisingFactorsBlocked ?? "Stabilising factors γ_G,stb (P45) and γ_Q,stb (P46) were not supplied (R1-T3e, AUD-R1-005).";
         }
 
         /// <summary>Structural action moment about the base centroid minus the lever of its own vertical force.</summary>
@@ -534,15 +593,19 @@ namespace Ksd.Engineering.Geotechnical
         {
             string loc = "vertical equilibrium";
             var l = c.Loads;
-            var bad = ActionsInvalid(l);
+            var bad = ActionsInvalid(l) ?? StabilisingFactorsMissing(i);
             if (bad != null) return BlockedRec(Uplift, c, loc, bad);
+            double gStb = i.StabilisingPermanentFactor!.Value, qStb = i.StabilisingVariableFactor!.Value;
             double dst = 0, stb = 0;
             var t = new List<TraceEntry> { ContactStatusEntry(l) };
+            t.AddRange(StabilisingFactorEntries(gStb, qStb));
             foreach (var ct in l.Contributions.Where(x => x.AddedToResultant))
             {
-                double V = ct.DesignKN;
+                bool stabilising = ct.DesignKN >= 0;
+                double f = stabilising ? StabilisingFactor(ct, gStb, qStb) : ct.Factor;
+                double V = ct.Name == StructuralName ? ct.DesignKN : ct.CharacteristicKN * f;
                 if (V >= 0) stb += V; else dst += -V;
-                t.Add(new TraceEntry($"V[{ct.Name}]", V, "kN", "design vertical (down +)", "imported EQU combination / declared factors"));
+                t.Add(new TraceEntry($"V[{ct.Name}]", V, "kN", "design vertical (down +)" + FactorNote(ct, f, stabilising), Source(ct, stabilising)));
             }
             if (i.UpliftAdditionalResistanceKN.HasValue)
             {

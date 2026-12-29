@@ -42,8 +42,8 @@ namespace Ksd.Reporting
             ("GT01-BEARING-ULS", "Bearing resistance, ULS effective area", 7, "V_d", "R_d"),
             ("GT01-BEARING-SEISMIC", "Bearing, seismic situation", 7, "V_d", "R_d"),
             ("GT02-SLIDING", "Sliding resistance", 7, "H_d", "R_d"),
-            ("AC01-EQU-OVERTURNING", "Overturning (EQU)", 7, "", ""),
-            ("AC01-UPL-UPLIFT", "Uplift", 7, "", ""),
+            ("AC01-EQU-OVERTURNING", "Overturning (EQU)", 7, "E_dst", "E_stb"),   // R1-T3e: both parts shown; factors in the steps (gamma_G,stb, gamma_Q,stb)
+            ("AC01-UPL-UPLIFT", "Uplift", 7, "V_dst", "G_stb+R_d"),
             ("RC03-FLEXURE", "Flexural reinforcement", 8, "m_Ed", "M_Rd"),
             ("RC04-ONE-WAY-SHEAR", "One-way shear", 9, "V_Ed", "V_Rd,c"),
             ("RC06-PUNCHING-FOOTING", "Punching shear at control perimeters", 10, "v_Ed(a*)", "v_Rd(a*)"),

@@ -43,6 +43,14 @@ namespace Ksd.Core.Tests
             return i;
         }
 
+        /// <summary>R1-T3e: the EQU/UPL stabilising factors of the PO decision 2026-12-29 19:35 (c), γ_G,stb = 0.9 and γ_Q,stb = 0 (P45, P46 candidates).</summary>
+        public static GeotechnicalInput Stb(GeotechnicalInput? g = null)
+        {
+            g ??= new GeotechnicalInput();
+            g.StabilisingPermanentFactor = 0.9; g.StabilisingVariableFactor = 0.0;
+            return g;
+        }
+
         public static GeotechnicalResult Run(GeotechnicalInput gi, params (LoadAccountingResult L, DesignSituation S)[] cases) =>
             GeotechnicalChecks.Evaluate(cases.Select(c => new GeotechnicalCase(c.L, c.S)), gi);
 
@@ -231,7 +239,7 @@ namespace Ksd.Core.Tests
         {
             // 1800 kN total at the centroid, H = 300 kN applied 3 m above the base → My = 900 kN·m
             var l = FoundationLoadAccounting.Evaluate(B3.Pad(3, 3, 0.5, 0.5, 1800, inclWeight: true, action: B4.Act(1800, hx: 300, z: 3)));
-            var set = B4.Run(new GeotechnicalInput(), (l, DesignSituation.EQU))[GeotechnicalChecks.Overturning]!;
+            var set = B4.Run(B4.Stb(), (l, DesignSituation.EQU))[GeotechnicalChecks.Overturning]!;   // weight inside the action: taken as given (T3e)
             Assert.Equal(4, set.Details.Count);
             var g = set.Governing;
             Assert.Contains("x = +L/2", g.Location);
@@ -247,9 +255,9 @@ namespace Ksd.Core.Tests
         public void Separate_weights_stabilise_about_each_edge()
         {
             var l = FoundationLoadAccounting.Evaluate(B3.Pad(3, 3, 0.5, 0.5, 1000, action: B4.Act(1000, my: 1800)));   // self-weight 112.5 added
-            var g = B4.Run(new GeotechnicalInput(), (l, DesignSituation.EQU))[GeotechnicalChecks.Overturning]!.Governing;
+            var g = B4.Run(B4.Stb(), (l, DesignSituation.EQU))[GeotechnicalChecks.Overturning]!.Governing;
             Assert.Equal(1800, g.Value("E_dst"), 9);
-            Assert.Equal((1000 + 112.5) * 1.5, g.Value("E_stb"), 9);
+            Assert.Equal((1000 + 0.9 * 112.5) * 1.5, g.Value("E_stb"), 9);   // R1-T3e: KSD's self-weight × γ_G,stb 0.9 (was × γ_G 1.0)
             Assert.Equal(CheckStatus.Fail, g.Result.Status);
         }
 
@@ -258,15 +266,15 @@ namespace Ksd.Core.Tests
         {
             var t = FoundationLoadAccounting.Evaluate(B3.Pad(3, 3, 0.5, 0.5, -200));   // no compression: contact invalid, UPL still evaluated
             Assert.False(t.IsValid);
-            var g = B4.Run(new GeotechnicalInput(), (t, DesignSituation.EQU))[GeotechnicalChecks.Uplift]!.Governing;
+            var g = B4.Run(B4.Stb(), (t, DesignSituation.EQU))[GeotechnicalChecks.Uplift]!.Governing;
             Assert.Equal(200, g.Value("V_dst"), 9);
-            Assert.Equal(112.5, g.Value("G_stb+R_d"), 9);
+            Assert.Equal(0.9 * 112.5, g.Value("G_stb+R_d"), 9);   // R1-T3e: × γ_G,stb 0.9 (was 112.5 × γ_G 1.0)
             Assert.Equal(CheckStatus.Fail, g.Result.Status);
-            var anchored = B4.Run(new GeotechnicalInput { UpliftAdditionalResistanceKN = 100, UpliftAdditionalResistanceJustification = "test anchors", UpliftAdditionalResistanceProvenance = "anchor design calc AD-01" }, (t, DesignSituation.EQU))[GeotechnicalChecks.Uplift]!.Governing;
-            B3.U(anchored.Result.Utilization!.Value.Value, 200 / 212.5);
-            Assert.Equal(CheckStatus.Blocked, B4.Run(new GeotechnicalInput { UpliftAdditionalResistanceKN = 100 }, (t, DesignSituation.EQU))[GeotechnicalChecks.Uplift]!.Governing.Result.Status);
+            var anchored = B4.Run(B4.Stb(new GeotechnicalInput { UpliftAdditionalResistanceKN = 100, UpliftAdditionalResistanceJustification = "test anchors", UpliftAdditionalResistanceProvenance = "anchor design calc AD-01" }), (t, DesignSituation.EQU))[GeotechnicalChecks.Uplift]!.Governing;
+            B3.U(anchored.Result.Utilization!.Value.Value, 200 / (0.9 * 112.5 + 100));   // R1-T3e (was 200 / 212.5)
+            Assert.Equal(CheckStatus.Blocked, B4.Run(B4.Stb(new GeotechnicalInput { UpliftAdditionalResistanceKN = 100 }), (t, DesignSituation.EQU))[GeotechnicalChecks.Uplift]!.Governing.Result.Status);
             var w = FoundationLoadAccounting.Evaluate(B4.Wet());
-            var gw = B4.Run(new GeotechnicalInput(), (w, DesignSituation.EQU))[GeotechnicalChecks.Uplift]!.Governing;
+            var gw = B4.Run(B4.Stb(), (w, DesignSituation.EQU))[GeotechnicalChecks.Uplift]!.Governing;
             Assert.Equal(9.81 * 0.5 * 9, gw.Value("V_dst"), 9);
             Assert.Equal(CheckStatus.NotVerified, gw.Result.Status);
             // sliding on a no-compression case is blocked
@@ -458,22 +466,25 @@ namespace Ksd.Core.Tests
             Assert.False(l.IsValid);
             Assert.True(l.ActionsAccounted);
             Assert.Equal(ContactStatus.NoCompression, l.Contact!.Status);
-            var eq = Geo(GeotechnicalChecks.Overturning, new GeotechnicalInput(), l, DesignSituation.EQU);
+            var eq = Geo(GeotechnicalChecks.Overturning, B4.Stb(), l, DesignSituation.EQU);
             Assert.Equal(4, eq.Details.Count);
             var px = eq.Details.First(d => d.Location.Contains("x = +L/2"));
             Assert.Equal(0, px.Value("contact_valid"), 12);
             Assert.Equal(200 * 1.5 + 100, px.Value("E_dst"), 9);       // tension lever + concurrent moment, signs preserved
-            Assert.Equal(112.5 * 1.5, px.Value("E_stb"), 9);
+            Assert.Equal(0.9 * 112.5 * 1.5, px.Value("E_stb"), 9);            // R1-T3e: self-weight × γ_G,stb 0.9 (was × 1.0)
             Assert.Equal(CheckStatus.Fail, px.Result.Status);
             var mx = eq.Details.First(d => d.Location.Contains("x = −L/2"));
             Assert.Equal(200 * 1.5, mx.Value("E_dst"), 9);
-            Assert.Equal(112.5 * 1.5 + 100, mx.Value("E_stb"), 9);
-            var up = Geo(GeotechnicalChecks.Uplift, new GeotechnicalInput(), l, DesignSituation.EQU).Governing;
+            Assert.Equal(0.9 * 112.5 * 1.5 + 100, mx.Value("E_stb"), 9);      // R1-T3e (was 112.5 × 1.5 + 100)
+            var up = Geo(GeotechnicalChecks.Uplift, B4.Stb(), l, DesignSituation.EQU).Governing;
             Assert.Equal(200, up.Value("V_dst"), 9);
-            Assert.Equal(112.5, up.Value("G_stb+R_d"), 9);
+            Assert.Equal(0.9 * 112.5, up.Value("G_stb+R_d"), 9);               // R1-T3e (was 112.5)
             // factored weights are preserved: γG = 0.9 on the self-weight
             var lf = FoundationLoadAccounting.Evaluate(B3.Pad(3, 3, 0.5, 0.5, -50, gG: 0.9));
-            Assert.Equal(0.9 * 112.5, Geo(GeotechnicalChecks.Uplift, new GeotechnicalInput(), lf, DesignSituation.EQU).Governing.Value("G_stb+R_d"), 9);
+            Assert.Equal(0.9 * 112.5, Geo(GeotechnicalChecks.Uplift, B4.Stb(), lf, DesignSituation.EQU).Governing.Value("G_stb+R_d"), 9);
+            // R1-T3e: a combination factor already below γ_G,stb is kept, min(γ_G, γ_G,stb); γG = 0.8 on the self-weight
+            var l8 = FoundationLoadAccounting.Evaluate(B3.Pad(3, 3, 0.5, 0.5, -50, gG: 0.8));
+            Assert.Equal(0.8 * 112.5, Geo(GeotechnicalChecks.Uplift, B4.Stb(), l8, DesignSituation.EQU).Governing.Value("G_stb+R_d"), 9);
         }
 
         [Fact]
@@ -511,7 +522,7 @@ namespace Ksd.Core.Tests
             Assert.Contains("DECLARED", ok.Trace.First(t => t.Symbol == "R_p,d").Expression);
             Assert.Equal(CheckStatus.Blocked, B4.Gated(ok));                    // P12: declared inputs never become verified resistance
             var t = FoundationLoadAccounting.Evaluate(B3.Pad(3, 3, 0.5, 0.5, -200));
-            var u = new GeotechnicalInput { UpliftAdditionalResistanceKN = 100, UpliftAdditionalResistanceJustification = "anchors" };
+            var u = B4.Stb(new GeotechnicalInput { UpliftAdditionalResistanceKN = 100, UpliftAdditionalResistanceJustification = "anchors" });
             Assert.Contains("provenance", Geo(GeotechnicalChecks.Uplift, u, t, DesignSituation.EQU).Governing.Result.Reason);
             u.UpliftAdditionalResistanceProvenance = "AD-01";
             var uu = Geo(GeotechnicalChecks.Uplift, u, t, DesignSituation.EQU).Governing;

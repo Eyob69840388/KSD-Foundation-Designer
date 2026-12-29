@@ -422,8 +422,8 @@ namespace Ksd.Domain.CodeProfiles
             // ALG-C13: sliding resistance factors from the design approach (P12, PD-2).
             new CheckDefinition("GT02-SLIDING", "CES 158 §6.5.3 (FD-05 GT02; ALG-C13)", new[] { "P12" }, Adv01),
             // ALG-C14: EQU / UPL on the selected EQU combinations (FD-05 AC01); factors come from the imported combination.
-            new CheckDefinition("AC01-EQU-OVERTURNING", "CES 141 §6.4.2 (FD-05 AC01; ALG-C14)", Array.Empty<string>(), Adv01),
-            new CheckDefinition("AC01-UPL-UPLIFT", "CES 141 §6.4.2; CES 158 §2.4.7.4 (FD-05 AC01; ALG-C14)", Array.Empty<string>(), Adv01),
+            new CheckDefinition("AC01-EQU-OVERTURNING", "CES 141 §6.4.2; EN 1990 Table A1.2(A) (FD-05 AC01; ALG-C14; AUD-R1-005)", new[] { "P45", "P46" }, Adv01),
+            new CheckDefinition("AC01-UPL-UPLIFT", "CES 141 §6.4.2; CES 158 §2.4.7.4; EN 1990 Table A1.2(A) (FD-05 AC01; ALG-C14; AUD-R1-005)", new[] { "P45", "P46" }, Adv01),
             // FD-05 §5 RC04; §3 P07/P08 are the one-way shear constants; C_Rd,c = 0.18/γc requires P03.
             new CheckDefinition("RC04-ONE-WAY-SHEAR", "CES 149 §6.2.2 (FD-05 RC04)", new[] { "P03", "P07", "P08" }, Fd05),
             // FD-05 §5 RC06; §3 P09 punching C_Rd,c / k1 kept separate from one-way values; /γc requires P03.
@@ -549,9 +549,11 @@ namespace Ksd.Domain.CodeProfiles
     {
         public const string ProfileId = "ETH-EC-2015";
         private const string Ces149 = "CES 149:2015 (EN 1992-1-1:2004 adaptation)";
+        private const string En1990 = "EN 1990 Annex A1 (CES wording NOT CONFIRMED)";
+        private const string PVEqu = "PO decision 2026-12-29 19:35 (c): EN 1990 Table A1.2(A) recommended value; CES wording pending verification. Candidate values are informational only.";
         private const string Obs = "Observed in uncontrolled CES copy supplied by PO (SHA-256 recorded in issue #3); controlled verification C02-01 BLOCKED.";
 
-        public static CodeProfile Seed(string version = "0.2.2-draft") => new CodeProfile(ProfileId, version, "Ethiopia (first-generation Ethiopian Eurocode framework)", new[]
+        public static CodeProfile Seed(string version = "0.2.3-draft") => new CodeProfile(ProfileId, version, "Ethiopia (first-generation Ethiopian Eurocode framework)", new[]
         {
             new ParameterRecord("P01", "alpha_cc", 0.85, "-", Ces149, "§3.1.6(1) Note", SourceType.PublicObserved, Obs),
             new ParameterRecord("P02", "alpha_ct", 0.85, "-", Ces149, "§3.1.6(2) Note", SourceType.PublicObserved, Obs),
@@ -609,6 +611,11 @@ namespace Ksd.Domain.CodeProfiles
                 applicability: "RC12-SPACING: F01 bottom bars crossing the column zone (column face + d on each side); AUD-R1-018."),
             new ParameterRecord("P44", "s_max cap (main bars, concentrated load)", null, "mm", Ces149, "§9.3.1.1(3)", SourceType.PendingVerification, PV, candidateValues: new[] { 250.0 },
                 applicability: "RC12-SPACING: F01 bottom bars crossing the column zone (column face + d on each side); AUD-R1-018."),
+            // R1-T3e (AUD-R1-005, PO decision 2026-12-29 19:35 (c)): KSD's own stabilising factors in EQU and UPL
+            new ParameterRecord("P45", "gamma_G,stb (stabilising permanent actions, EQU/UPL)", null, "-", En1990, "Table A1.2(A)", SourceType.PendingVerification, PVEqu, candidateValues: new[] { 0.9 },
+                applicability: "AC01 EQU overturning and UPL uplift: foundation, backfill and stem weight on the stabilising side; AUD-R1-005."),
+            new ParameterRecord("P46", "gamma_Q,stb (stabilising variable actions, EQU/UPL)", null, "-", En1990, "Table A1.2(A)", SourceType.PendingVerification, PVEqu, candidateValues: new[] { 0.0 },
+                applicability: "AC01 EQU overturning and UPL uplift: surcharge on the stabilising side; AUD-R1-005."),
         }, SeedTables());
 
         /// <summary>
