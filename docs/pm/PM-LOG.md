@@ -13,6 +13,36 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-29 19:30 EAT: DR-13 and DR-14 accepted; CI-4 addition for AUD-R1-033
+
+**Accepted:**
+- DR-13 (`4b153c4`): option C is supported with conditions, and there is no blocker.
+- DR-14: AUD-R1-032 closed.
+- The CI-4 criteria are frozen at `7343bb6`. **DEV builds against them** (G1–G4, C1–C6, R1–R4, K1–K8, I1–I6).
+
+### CI-4 addition: AUD-R1-033 (a second ETABS instance, licence and memory)
+
+1. **Two modes:**
+   - **Parallel (default):** the copy is opened in a second ETABS instance while the engineer's stays open.
+   - **Sequential (fallback):** KSD first reads the live session read-only (path, selection, coordinates, lock state) and stores it. It then asks the engineer to save and close their own ETABS, waits until 0 live ETABS processes are owned by the engineer's session, and runs the copy extraction. The engineer reopens their model afterwards.
+   - KSD never closes the engineer's ETABS itself.
+2. **Choosing the mode:**
+   - automatic fallback to sequential when starting the second instance fails (licence refusal, start error or time-out); or
+   - when free memory is below 2.5 GB, KSD recommends sequential;
+   - either way, the engineer chooses in a dialog and the choice is recorded in the import summary.
+3. **Tests:** both modes with fakes, including a licence refusal and a time-out on start, with all I1–I6 invariants.
+4. **Native procedure:** both modes. The parallel mode on the owner's PC records licence behaviour and peak memory.
+
+### PO questions to be put to the owner (PM recommendations)
+
+- (a) the AUD-R1-018 values;
+- (b) confirming the PM edge-rule scope ruling;
+- (c) EQU/UPL stabilising factors (AUD-R1-005, remainder).
+
+Decisions to be recorded on the owner's reply.
+
+---
+
 ## 2026-12-29 19:20 EAT: Product Owner decision. Property (boundary) lines in the next version
 
 - **Boundary-line input and checks are deferred to R2.**
