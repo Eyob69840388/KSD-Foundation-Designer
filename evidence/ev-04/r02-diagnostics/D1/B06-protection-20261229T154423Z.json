@@ -1,0 +1,76 @@
+{
+  "session": "P0-01",
+  "verdict": "PASS",
+  "summary": "Fixture file unchanged; selected metadata unchanged; attached ETABS process identity unchanged. PASS covers: fixture file SHA-256 and length unchanged; selected metadata (model path, lock state, present units, program version) unchanged across two reads; the single attached ETABS process kept its identity (PID, start time, executable path). NOT covered: full in-memory model state; availability of analysis results; behaviour of API members other than those exercised.",
+  "declaredFixturePath": "C:\\KSD-11A\\R02\\D1\\B06-F01-EV04.EDB",
+  "adapter": "EtabsSourceReader (ETABSv1 1.0.0.0 from C:\\Program Files\\Computers and Structures\\ETABS 22\\ETABSv1.dll, x64, CLR 4.0.30319.42000; attach: GetObjectProcess (PID 3476, operator-selected); identity verified (window title names the model))",
+  "primaryReason": null,
+  "secondaryFindings": [],
+  "missingEvidence": [],
+  "claimScope": "PASS covers: fixture file SHA-256 and length unchanged; selected metadata (model path, lock state, present units, program version) unchanged across two reads; the single attached ETABS process kept its identity (PID, start time, executable path). NOT covered: full in-memory model state; availability of analysis results; behaviour of API members other than those exercised.",
+  "resultsAvailability": "NOT VERIFIED in P0-01: a locked model indicates an analysis was run, not that results are readable. Result availability is a P0-02 check (read a result table without changing output selections).",
+  "attachAttempted": true,
+  "attachResult": "OK(True)",
+  "declaredIdentity": {
+    "declaredPath": "C:\\KSD-11A\\R02\\D1\\B06-F01-EV04.EDB",
+    "canonicalPath": "C:\\KSD-11A\\R02\\D1\\B06-F01-EV04.EDB",
+    "method": "win32-file-id",
+    "volumeSerial": "<volume>",
+    "fileIndex": "0029000000023734"
+  },
+  "modelIdentity": {
+    "declaredPath": "C:\\KSD-11A\\R02\\D1\\B06-F01-EV04.EDB",
+    "canonicalPath": "C:\\KSD-11A\\R02\\D1\\B06-F01-EV04.EDB",
+    "method": "win32-file-id",
+    "volumeSerial": "<volume>",
+    "fileIndex": "0029000000023734"
+  },
+  "environment": {
+    "diagnosticObservation00": "initial (read-only): Results.Setup flags {case:Dead=on, case:Live=on, case:Modal=on, case:~LLRF=on, combo:ULS1=off, combo:SLS1=off, combo:ENV1=off}; display selection {unavailable (cases: FAIL[etabs-output-selection] LoadCase display selection read returned non-zero. (rc=1, retryable=False); combos: FAIL[etabs-output-selection] Combination display selection read returned non-zero. (rc=1, retryable=False))}; JointReact {rc 1, Results.JointReact(1) returned non-zero (results unavailable or nothing selected for output).}; run status {case Dead run status 4; case Live run status 4; case Modal run status 4; case ~LLRF run status 4}.",
+    "diagnosticObservation01": "after step 1 (probe): Results.Setup flags {case:Dead=on, case:Live=on, case:Modal=on, case:~LLRF=on, combo:ULS1=off, combo:SLS1=off, combo:ENV1=off}; display selection {unavailable (cases: FAIL[etabs-output-selection] LoadCase display selection read returned non-zero. (rc=1, retryable=False); combos: FAIL[etabs-output-selection] Combination display selection read returned non-zero. (rc=1, retryable=False))}; JointReact {rc 1, Results.JointReact(1) returned non-zero (results unavailable or nothing selected for output).}; run status {case Dead run status 4; case Live run status 4; case Modal run status 4; case ~LLRF run status 4}.",
+    "frameworkDescription": ".NET Framework 4.8.9139.0",
+    "machineName": "<machine>",
+    "origin": "live",
+    "osDescription": "Microsoft Windows 10.0.22621 ",
+    "outputSelectionDiagnostic": "steps=1; setCalls=0; observations=2; failure=none; restored=false (fresh disposable copy, close unsaved)",
+    "processArchitecture": "X64",
+    "toolVersion": "0.0.1.0",
+    "utcEnd": "2026-12-29T15:44:23.3799828Z",
+    "utcStart": "2026-12-29T15:44:23.1432979Z"
+  },
+  "fingerprintBefore": {
+    "path": "C:\\KSD-11A\\R02\\D1\\B06-F01-EV04.EDB",
+    "length": 171224,
+    "sha256": "aa11735fc242b01ea42af6559da146a67e2d6a005d62f28973e78ee011d2da60",
+    "lastWriteUtc": "2026-12-08T17:24:46.9396434Z"
+  },
+  "fingerprintAfter": {
+    "path": "C:\\KSD-11A\\R02\\D1\\B06-F01-EV04.EDB",
+    "length": 171224,
+    "sha256": "aa11735fc242b01ea42af6559da146a67e2d6a005d62f28973e78ee011d2da60",
+    "lastWriteUtc": "2026-12-08T17:24:46.9396434Z"
+  },
+  "identityBefore": {
+    "programName": "ETABS",
+    "programVersion": "22.7.0",
+    "versionNumber": 0,
+    "modelPath": "C:\\KSD-11A\\R02\\D1\\B06-F01-EV04.EDB",
+    "isLocked": true,
+    "presentUnits": "N_mm_C",
+    "capturedUtc": "2026-12-29T15:44:23.2766190Z",
+    "notes": []
+  },
+  "identityAfter": {
+    "programName": "ETABS",
+    "programVersion": "22.7.0",
+    "versionNumber": 0,
+    "modelPath": "C:\\KSD-11A\\R02\\D1\\B06-F01-EV04.EDB",
+    "isLocked": true,
+    "presentUnits": "N_mm_C",
+    "capturedUtc": "2026-12-29T15:44:23.3774713Z",
+    "notes": []
+  },
+  "processesBefore": [{"processId": 3476, "name": "ETABS", "identityKey": "3476|2026-12-29T15:43:37.2006130Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE", "identityComplete": true, "executablePath": "C:\\Program Files\\Computers and Structures\\ETABS 22\\ETABS.exe", "startTimeUtc": "2026-12-29T15:43:37.2006130Z"}],
+  "processesAfter": [{"processId": 3476, "name": "ETABS", "identityKey": "3476|2026-12-29T15:43:37.2006130Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE", "identityComplete": true, "executablePath": "C:\\Program Files\\Computers and Structures\\ETABS 22\\ETABS.exe", "startTimeUtc": "2026-12-29T15:43:37.2006130Z"}],
+  "log": ["Declared fixture identity: C:\\KSD-11A\\R02\\D1\\B06-F01-EV04.EDB [win32-file-id vol=<volume> idx=0029000000023734]", "ETABS processes before: 1 [3476|2026-12-29T15:43:37.2006130Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE]", "Operator-selected ETABS process: 3476|2026-12-29T15:43:37.2006130Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE.", "Fixture SHA-256 before: aa11735fc242b01ea42af6559da146a67e2d6a005d62f28973e78ee011d2da60", "Adapter after attach: EtabsSourceReader (ETABSv1 1.0.0.0 from C:\\Program Files\\Computers and Structures\\ETABS 22\\ETABSv1.dll, x64, CLR 4.0.30319.42000; attach: GetObjectProcess (PID 3476, operator-selected); identity verified (window title names the model))", "Attached model identity: C:\\KSD-11A\\R02\\D1\\B06-F01-EV04.EDB [win32-file-id vol=<volume> idx=0029000000023734]", "Supports read: 1 joints, 1 restrained.", "Combinations read: 3.", "EV-04C-R02 output-selection diagnostic: TEST-ONLY output-selection authorization for C:\\KSD-11A\\R02\\D1\\B06-F01-EV04.EDB (SHA-256 aa11735fc242b01ea42af6559da146a67e2d6a005d62f28973e78ee011d2da60).", "  [diagnostic] initial (read-only): Results.Setup flags {case:Dead=on, case:Live=on, case:Modal=on, case:~LLRF=on, combo:ULS1=off, combo:SLS1=off, combo:ENV1=off}; display selection {unavailable (cases: FAIL[etabs-output-selection] LoadCase display selection read returned non-zero. (rc=1, retryable=False); combos: FAIL[etabs-output-selection] Combination display selection read returned non-zero. (rc=1, retryable=False))}; JointReact {rc 1, Results.JointReact(1) returned non-zero (results unavailable or nothing selected for output).}; run status {case Dead run status 4; case Live run status 4; case Modal run status 4; case ~LLRF run status 4}.", "  [diagnostic] after step 1 (probe): Results.Setup flags {case:Dead=on, case:Live=on, case:Modal=on, case:~LLRF=on, combo:ULS1=off, combo:SLS1=off, combo:ENV1=off}; display selection {unavailable (cases: FAIL[etabs-output-selection] LoadCase display selection read returned non-zero. (rc=1, retryable=False); combos: FAIL[etabs-output-selection] Combination display selection read returned non-zero. (rc=1, retryable=False))}; JointReact {rc 1, Results.JointReact(1) returned non-zero (results unavailable or nothing selected for output).}; run status {case Dead run status 4; case Live run status 4; case Modal run status 4; case ~LLRF run status 4}.", "  [diagnostic] Diagnostic run: nothing was restored (fresh disposable copy, to be closed WITHOUT saving and discarded). No snapshot is produced.", "Detached (references released; ETABS and the model left open).", "Fixture SHA-256 after:  aa11735fc242b01ea42af6559da146a67e2d6a005d62f28973e78ee011d2da60", "ETABS processes after: 1 [3476|2026-12-29T15:43:37.2006130Z|C:\\PROGRAM FILES\\COMPUTERS AND STRUCTURES\\ETABS 22\\ETABS.EXE]"]
+}

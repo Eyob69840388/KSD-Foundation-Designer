@@ -1,0 +1,15 @@
+args: --fixture C:\KSD-11A\R02\D5b\B06-F01-EV04.EDB --out C:\KSD-11A\R02\out\D5b --etabs-pid 14472 --registered-sha256 AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60 --diagnose probe
+EV-04C-R02 diagnostic run (no snapshot; nothing restored; close the copy WITHOUT saving). Source-protection verdict: BLOCKED
+Fixture is not locked (not analysed); the P0-01 gate requires a locked, analysed fixture. Lock state was recorded, not changed.
+  Declared fixture identity: C:\KSD-11A\R02\D5b\B06-F01-EV04.EDB [win32-file-id vol=<volume> idx=00340000000161C2]
+  ETABS processes before: 1 [14472|2026-12-29T15:50:17.2989127Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE]
+  Operator-selected ETABS process: 14472|2026-12-29T15:50:17.2989127Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE.
+  Fixture SHA-256 before: aa11735fc242b01ea42af6559da146a67e2d6a005d62f28973e78ee011d2da60
+  Adapter after attach: EtabsSourceReader (ETABSv1 1.0.0.0 from C:\Program Files\Computers and Structures\ETABS 22\ETABSv1.dll, x64, CLR 4.0.30319.42000; attach: GetObjectProcess (PID 14472, operator-selected); identity verified (window title names the model))
+  Attached model identity: C:\KSD-11A\R02\D5b\B06-F01-EV04.EDB [win32-file-id vol=<volume> idx=00340000000161C2]
+  BLOCKED: Fixture is not locked (not analysed); the P0-01 gate requires a locked, analysed fixture. Lock state was recorded, not changed.
+  Detached (references released; ETABS and the model left open).
+  Fixture SHA-256 after:  aa11735fc242b01ea42af6559da146a67e2d6a005d62f28973e78ee011d2da60
+  ETABS processes after: 1 [14472|2026-12-29T15:50:17.2989127Z|C:\PROGRAM FILES\COMPUTERS AND STRUCTURES\ETABS 22\ETABS.EXE]
+Evidence: C:\KSD-11A\R02\out\D5b\B06-protection-20261229T155100Z.json
+exit 2

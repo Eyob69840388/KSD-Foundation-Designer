@@ -1,0 +1,86 @@
+2026-12-29T18:30:59.4404724+03:00 Pre-checks: head 9e8ecda6af4efd2b47de913f3b3aa84a79fa3a18, no evidence commit; 0 ETABS processes (all users); free memory 3.18 GB of 7.7 (limit 2.5, PM log 2026-12-29 18:20); only one Windows user signed in; owner confirmed no real project open; 3 untracked files in evidence/batch-06-live left in place.
+2026-12-29T18:30:59.5290912+03:00 P1 template copied in 39.6 ms; files 21; bytes 451029; EDB SHA-256 AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60
+2026-12-29T18:30:59.5317360+03:00 P2 master fixture SHA-256 at start 67DAA44F934441B3529016BAA45F1BACDE2014B25B19747E81AAC8A82CB4E59D
+2026-12-29T18:31:08.2657573+03:00 P1 observation: .Y, .Y$$, .Y_ and .Y_1 in the source folder carry LastWriteTime 2026-12-10 20:06:19, after I02 (2026-12-08); .EDB hash as expected.
+2026-12-29T18:31:21.6090971+03:00 P3 exits 0/0
+2026-12-29T18:32:13.9262378+03:00 P4 Passed!  - Failed:     0, Passed:   101, Skipped:     0, Total:   101, Duration: 519 ms - Ksd.P0.Tests.dll (net8.0) // Passed!  - Failed:     0, Passed:    31, Skipped:     0, Total:    31, Duration: 3 s - Ksd.Persistence.Tests.dll (net8.0) // Passed!  - Failed:     0, Passed:    67, Skipped:     0, Total:    67, Duration: 21 s - Ksd.Presentation.Tests.dll (net8.0) // Passed!  - Failed:     0, Passed:    30, Skipped:     0, Total:    30, Duration: 24 s - Ksd.Reporting.Tests.dll (net8.0) // Passed!  - Failed:     0, Passed:   345, Skipped:     0, Total:   345, Duration: 40 s - Ksd.Core.Tests.dll (net8.0) // exit 0
+2026-12-29T18:34:32.4942102+03:00 D0a PREP copy 23.8 ms; files 21; bytes 451029; EDB before AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; template EDB AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; ETABS processes 0; free memory 3.72 GB
+2026-12-29T18:34:55.2719899+03:00 D0a OPEN PID 4248; process start 2026-12-29T18:34:39.3352526+03:00; title names model at 2026-12-29T18:34:55.2564203+03:00; opening time 15.92 s (process start to title, 100 ms polling); title 'ETABS Ultimate 22.7.0 - B06-F01-EV04  '
+2026-12-29T18:35:04.2479921+03:00 METHOD: copies are opened from an Explorer window using Explorer's default open action on the .EDB row (background-control equivalent of a double-click).
+2026-12-29T18:35:34.4480901+03:00 D0a CLOSE requested (WM_CLOSE) for PID 4248 after waiting 30 s; free memory 3.15 GB
+2026-12-29T18:35:38.7479066+03:00 D0a CLOSE dialog title 'ETABS'; Pane:'Yes'; Pane:'No'; Pane:'Cancel'; Pane:'B06-F01-EV04 has changed.
+
+Save current changes?'
+2026-12-29T18:36:11.1372853+03:00 D0a CLOSE save prompt: No clicked
+2026-12-29T18:36:31.7744080+03:00 D0a FINISH EDB after close AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; ETABS processes 0; copy folder deleted; free memory 3.38 GB
+2026-12-29T18:36:34.8443243+03:00 D0b PREP copy 23.6 ms; files 21; bytes 451029; EDB before AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; template EDB AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; ETABS processes 0; free memory 3.37 GB
+2026-12-29T18:37:00.5419390+03:00 D0b OPEN PID 16872; process start 2026-12-29T18:36:43.7067694+03:00; title names model at 2026-12-29T18:37:00.5318884+03:00; opening time 16.83 s (process start to title, 100 ms polling); title 'ETABS Ultimate 22.7.0 - B06-F01-EV04  '
+2026-12-29T18:43:10.4861073+03:00 D0b ACTION Show Tables opened once (load cases 0 of 3, combos 0 of 3), Select Combos opened once (none highlighted), both cancelled with Escape. A pre-dialog background click on the Display menu was refused by the control tool and did not reach ETABS.
+2026-12-29T18:43:10.6243872+03:00 D0b CLOSE requested (WM_CLOSE) for PID 16872 after waiting 0 s; free memory 2.89 GB
+2026-12-29T18:43:14.7474263+03:00 D0b CLOSE dialog title 'ETABS'; Pane:'Yes'; Pane:'No'; Pane:'Cancel'; Pane:'B06-F01-EV04 has changed.
+
+Save current changes?'
+2026-12-29T18:43:15.0116469+03:00 D0b CLOSE save prompt: No clicked
+2026-12-29T18:43:25.2395198+03:00 D0b FINISH EDB after close AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; ETABS processes 0; copy folder deleted; free memory 3.36 GB
+2026-12-29T18:43:27.3134577+03:00 D1 PREP copy 21.7 ms; files 21; bytes 451029; EDB before AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; template EDB AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; ETABS processes 0; free memory 3.33 GB
+2026-12-29T18:43:51.1122720+03:00 D1 OPEN PID 3476; process start 2026-12-29T18:43:37.2006130+03:00; title names model at 2026-12-29T18:43:51.0943333+03:00; opening time 13.89 s (process start to title, 100 ms polling); title 'ETABS Ultimate 22.7.0 - B06-F01-EV04  '
+2026-12-29T18:44:23.5097748+03:00 D1 KSD exit 0; time 0.34 s; EDB before AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60 after AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; free memory 2.82 GB; responding True
+2026-12-29T18:44:53.1046485+03:00 D1 NOTE Show Tables before: cases 0 of 3, combos 0 of 3, nothing highlighted; after: cases 0 of 3, combos 0 of 3, nothing highlighted.
+2026-12-29T18:44:53.2350430+03:00 D1 CLOSE requested (WM_CLOSE) for PID 3476 after waiting 0 s; free memory 2.79 GB
+2026-12-29T18:44:57.3745268+03:00 D1 CLOSE dialog title 'ETABS'; Pane:'Yes'; Pane:'No'; Pane:'Cancel'; Pane:'B06-F01-EV04 has changed.
+
+Save current changes?'
+2026-12-29T18:44:57.6898404+03:00 D1 CLOSE save prompt: No clicked
+2026-12-29T18:45:05.8834061+03:00 D1 FINISH EDB after close AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; ETABS processes 0; copy folder deleted; free memory 3.26 GB
+2026-12-29T18:45:07.9609662+03:00 D2 PREP copy 21.4 ms; files 21; bytes 451029; EDB before AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; template EDB AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; ETABS processes 0; free memory 3.26 GB
+2026-12-29T18:45:32.2327492+03:00 D2 OPEN PID 16488; process start 2026-12-29T18:45:18.5059492+03:00; title names model at 2026-12-29T18:45:32.2231121+03:00; opening time 13.72 s (process start to title, 100 ms polling); title 'ETABS Ultimate 22.7.0 - B06-F01-EV04  '
+2026-12-29T18:46:03.5989162+03:00 D2 KSD exit 0; time 0.33 s; EDB before AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60 after AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; free memory 2.79 GB; responding True
+2026-12-29T18:46:22.4880210+03:00 D2 NOTE Show Tables before: cases 0 of 3, combos 0 of 3, nothing highlighted; after: cases 0 of 3, combos 1 of 3 (ULS1 highlighted).
+2026-12-29T18:46:22.6056470+03:00 D2 CLOSE requested (WM_CLOSE) for PID 16488 after waiting 0 s; free memory 2.78 GB
+2026-12-29T18:46:26.7449958+03:00 D2 CLOSE dialog title 'ETABS'; Pane:'Yes'; Pane:'No'; Pane:'Cancel'; Pane:'B06-F01-EV04 has changed.
+
+Save current changes?'
+2026-12-29T18:46:27.0176835+03:00 D2 CLOSE save prompt: No clicked
+2026-12-29T18:46:36.2357477+03:00 D2 FINISH EDB after close AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; ETABS processes 0; copy folder deleted; free memory 3.26 GB
+2026-12-29T18:46:38.3213407+03:00 D3 PREP copy 22.7 ms; files 21; bytes 451029; EDB before AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; template EDB AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; ETABS processes 0; free memory 3.23 GB
+2026-12-29T18:47:07.5915521+03:00 D3 OPEN PID 3636; process start 2026-12-29T18:46:53.7979885+03:00; title names model at 2026-12-29T18:47:07.5811947+03:00; opening time 13.78 s (process start to title, 100 ms polling); title 'ETABS Ultimate 22.7.0 - B06-F01-EV04  '
+2026-12-29T18:47:32.5685888+03:00 D3 KSD exit 0; time 0.33 s; EDB before AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60 after AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; free memory 2.82 GB; responding True
+2026-12-29T18:48:10.5122591+03:00 D3 NOTE Show Tables before: cases 0 of 3, combos 0 of 3, nothing highlighted; after: cases 0 of 3, combos 1 of 3 (ULS1 highlighted). Operator deviation: in the after-check the load-case dialog was still shown when the combo list was due (nothing highlighted, cancelled with Escape), so Show Tables was opened a second time to capture the combo list; no OK pressed.
+2026-12-29T18:48:10.6623656+03:00 D3 CLOSE requested (WM_CLOSE) for PID 3636 after waiting 0 s; free memory 2.77 GB
+2026-12-29T18:48:14.8098944+03:00 D3 CLOSE dialog title 'ETABS'; Pane:'Yes'; Pane:'No'; Pane:'Cancel'; Pane:'B06-F01-EV04 has changed.
+
+Save current changes?'
+2026-12-29T18:48:15.0773350+03:00 D3 CLOSE save prompt: No clicked
+2026-12-29T18:48:25.2722720+03:00 D3 FINISH EDB after close AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; ETABS processes 0; copy folder deleted; free memory 3.28 GB
+2026-12-29T18:48:27.3434110+03:00 D4 PREP copy 21.8 ms; files 21; bytes 451029; EDB before AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; template EDB AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; ETABS processes 0; free memory 3.28 GB
+2026-12-29T18:48:56.2197915+03:00 D4 OPEN PID 9480; process start 2026-12-29T18:48:42.3565012+03:00; title names model at 2026-12-29T18:48:56.2097232+03:00; opening time 13.85 s (process start to title, 100 ms polling); title 'ETABS Ultimate 22.7.0 - B06-F01-EV04  '
+2026-12-29T18:49:26.8623817+03:00 D4 KSD exit 0; time 0.31 s; EDB before AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60 after AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; free memory 2.84 GB; responding True
+2026-12-29T18:49:53.7392576+03:00 D4 NOTE Show Tables before: cases 0 of 3, combos 0 of 3, nothing highlighted; after: cases 1 of 3 (Dead highlighted), combos 0 of 3.
+2026-12-29T18:49:53.8680264+03:00 D4 CLOSE requested (WM_CLOSE) for PID 9480 after waiting 0 s; free memory 2.80 GB
+2026-12-29T18:49:58.0242750+03:00 D4 CLOSE dialog title 'ETABS'; Pane:'Yes'; Pane:'No'; Pane:'Cancel'; Pane:'B06-F01-EV04 has changed.
+
+Save current changes?'
+2026-12-29T18:49:58.2879160+03:00 D4 CLOSE save prompt: No clicked
+2026-12-29T18:50:07.4599863+03:00 D4 FINISH EDB after close AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; ETABS processes 0; copy folder deleted; free memory 3.26 GB
+2026-12-29T18:50:09.5124729+03:00 D5b PREP copy 6 ms; files 1; bytes 171224; EDB before AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; template EDB AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; ETABS processes 0; free memory 3.25 GB
+2026-12-29T18:50:31.0802959+03:00 D5b OPEN PID 14472; process start 2026-12-29T18:50:17.2989127+03:00; title names model at 2026-12-29T18:50:31.0684106+03:00; opening time 13.77 s (process start to title, 100 ms polling); title 'ETABS Ultimate 22.7.0 - B06-F01-EV04  '
+2026-12-29T18:51:00.4684375+03:00 D5b KSD exit 2; time 0.23 s; EDB before AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60 after AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; free memory 2.80 GB; responding True
+2026-12-29T18:51:16.2674855+03:00 D5b NOTE Model opened unlocked (open padlock icon; results commands in the Display menu greyed). Show Tables before and after: no ANALYSIS RESULTS group and no Select Load Cases / Select Combos buttons, so no case or combo counts exist to record. KSD probe stopped at the lock gate (verdict BLOCKED), no observations taken.
+2026-12-29T18:51:16.4029043+03:00 D5b CLOSE requested (WM_CLOSE) for PID 14472 after waiting 0 s; free memory 2.78 GB
+2026-12-29T18:51:20.5596259+03:00 D5b CLOSE dialog title 'ETABS'; Pane:'Yes'; Pane:'No'; Pane:'Cancel'; Pane:'B06-F01-EV04 has changed.
+
+Save current changes?'
+2026-12-29T18:51:20.8331078+03:00 D5b CLOSE save prompt: No clicked
+2026-12-29T18:51:30.0112567+03:00 D5b FINISH EDB after close AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; ETABS processes 0; copy folder deleted; free memory 3.23 GB
+2026-12-29T18:51:32.0862351+03:00 D6 PREP copy 24.6 ms; files 21; bytes 451029; EDB before AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; template EDB AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; ETABS processes 0; free memory 3.23 GB
+2026-12-29T18:51:55.9108142+03:00 D6 OPEN PID 10196; process start 2026-12-29T18:51:41.5470498+03:00; title names model at 2026-12-29T18:51:55.8997538+03:00; opening time 14.35 s (process start to title, 100 ms polling); title 'ETABS Ultimate 22.7.0 - B06-F01-EV04  '
+2026-12-29T18:52:05.9742711+03:00 D6 KSD exit 0; time 0.35 s; EDB before AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60 after AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; free memory 2.74 GB; responding True
+2026-12-29T18:52:45.0409056+03:00 D6 EXTRA read-only probe (not in the procedure; run after the extraction and the step 6 screenshots, because the --select-combos evidence does not record case run status): exit 0; EDB before AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60 after AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60
+2026-12-29T18:52:59.2942900+03:00 D6 NOTE No dialogs opened before the extraction. Show Tables after extraction: cases 3 of 3 (Dead, Live, Modal highlighted), combos 2 of 3 (SLS1, ULS1 highlighted).
+2026-12-29T18:52:59.4470501+03:00 D6 CLOSE requested (WM_CLOSE) for PID 10196 after waiting 0 s; free memory 2.74 GB
+2026-12-29T18:53:03.5799025+03:00 D6 CLOSE dialog title 'ETABS'; Pane:'Yes'; Pane:'No'; Pane:'Cancel'; Pane:'B06-F01-EV04 has changed.
+
+Save current changes?'
+2026-12-29T18:53:03.8197114+03:00 D6 CLOSE save prompt: No clicked
+2026-12-29T18:53:14.0431485+03:00 D6 FINISH EDB after close AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; ETABS processes 0; copy folder deleted; free memory 3.21 GB
+2026-12-29T18:53:14.0455124+03:00 P2 END master EDB 67DAA44F934441B3529016BAA45F1BACDE2014B25B19747E81AAC8A82CB4E59D; template source EDB AA11735FC242B01EA42AF6559DA146A67E2D6A005D62F28973E78EE011D2DA60; ETABS processes 0
