@@ -13,6 +13,24 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-29 20:15 EAT: PRODUCT OWNER DECISION. Seismic and accidental combinations in EQU/UPL
+
+Approved as the PM recommended (TEST-ONLY; CES wording NOT CONFIRMED):
+- the T3e stabilising factors 0.9 / 0 apply **only to fundamental (persistent/transient) ULS combinations**;
+- **seismic and accidental combinations** keep their declared factors, capped at 1.0 on the stabilising side (EN 1990 Table A1.3).
+
+### Instruction to KSD-FD-DEV: T3f, on `dev/r1-trial-1` from DEV's head, cloud only
+
+1. **AGENTS.md amendment** and static test (20:10 entry, item 1).
+2. **The seismic/accidental rule above:**
+   - use KSD's existing combination classification;
+   - a combination whose situation is unknown is treated as fundamental (0.9 / 0), the safe direction, and the report says so;
+   - tests for each situation, including unknown;
+   - the report shows the situation and the factors used.
+3. Report and frozen range for the auditor (DR-17). Then STOP.
+
+---
+
 ## 2026-12-29 20:10 EAT: CI-4 (`aba1466`) and T3e (`a56a70d`) delivered, 1006 tests; PM rulings on DEV's questions
 
 ### 1. AGENTS.md exception for option C (PM ruling under the PO's option C approval of 19:10)
