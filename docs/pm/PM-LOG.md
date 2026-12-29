@@ -13,6 +13,46 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-29 19:15 EAT: R02 evidence on GitHub; recommendation on the extraction policy (CI-4)
+
+`research/ev-04c-r02` is now at **`372ff6a`**. The PM pushed it from the tester's bundle:
+- bundle SHA-256 `cc0f32c6…696e`, verified;
+- 46 files, all under `evidence/ev-04/r02-diagnostics/`;
+- no `.EDB`, results files, DLLs, CES text or user paths.
+
+Note for the auditor: the commit author is "Claude <noreply@anthropic.com>". It was not rewritten, so that the evidence hash stays intact.
+
+### PM reading of R02 (to be confirmed by DR-13)
+
+- **D0a/D0b:** ETABS itself raises "has changed. Save?" on an untouched model, so the I02 R4 save prompt is not proof of a KSD change.
+- **D2–D4:** turning a case or combo on adds it to the ETABS display selection; turning it off does not remove it. JointReact follows the display selection. So **option A (full restoration in the engineer's session) is not achievable with the members used.** Option B leaves a permanent trace in the engineer's display settings.
+- **D5b:** an `.EDB` copied without its companion files opens unanalysed. Option C must copy the complete model file set.
+- **D6 PASS:** an isolated complete copy gives exact reactions (row 3.3), with the original unchanged.
+  - Timings: copy about 25 ms (tiny model), ETABS open about 14 s, extraction 0.35 s.
+  - Free memory fell by about 0.5 GB with one instance.
+
+### PM recommendation (PO to decide; the CI-4 build waits for that decision and for DR-13 without a blocking finding): option C
+
+1. **Source:** the saved model on disk (the path from the plugin launcher, or chosen by the engineer). Never attach to or change the engineer's running ETABS session for extraction.
+   - Warn if the `.EDB` is newer than its result files or not analysed, and ask the engineer to save and run the analysis first.
+2. **Copy** every file with the model's base name (`<name>.*`), as in the D6 template set (`P1-template-files.txt`). Copy into a new per-run folder under `%TEMP%\KSD\<run-id>\`.
+   - Record SHA-256 and timestamps of the original files before and after.
+3. **Open** the copy in a separate ETABS instance through the API.
+   - Require it to be locked/analysed and every needed case at run status 4; otherwise BLOCKED with the reason.
+4. **Select** the needed cases and combos for display (allowed: it is a copy), call JointReact and write the snapshot.
+5. **Close** without saving (exit with no save), even on failure. Delete the per-run folder. Verify the original hashes and timestamps are unchanged; if not, BLOCKED with a "source changed" alarm.
+6. **Memory:** warn when free memory is below 2.5 GB, with advice to close other programs or the engineer's own ETABS (on 8 GB PCs).
+7. **Evidence:** log the timings and folder size per run, and show them in the import summary.
+
+After CI-4: G_k from permanent load cases (W12) as the next DEV task. Then NA-01 to NA-11 by KSD-FD-TESTER.
+
+### AUDITOR
+
+- **DR-13:** review the R02 evidence at `372ff6a` against your frozen criteria (`0ff8f22`). State whether option C as specified above is supported, and list any blocker.
+- **DR-14:** T3d (`87c2bd1..27d22a8`), if not done.
+
+---
+
 ## 2026-12-29 19:05 EAT: STOP to any other KSD-FD-TESTER session. R02 is already done
 
 **R02 has been run completely by the local KSD-FD-TESTER on the owner's PC.**
