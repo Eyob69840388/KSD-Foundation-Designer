@@ -13,6 +13,15 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-30 00:30 EAT: T3h delivered (`3dff331`, report `6ca90c4`, 1046 tests); PM rulings
+
+- **B3 procedure:** amend `NATIVE-TEST-CI4.md` B3. Moving a point needs the engineer to unlock first, and unlocking deletes the result files at once. On a disposable copy only. The expected message stays R3 "not locked". It goes into the next DEV batch (documents only).
+- **Include box:** disable the box of a "Not importable" combination, with the reason as a tooltip, so it cannot be ticked. Next DEV batch; low priority (ticking already gives BLOCKED).
+- **Commit author "Claude" on `8f0dfba`:** accepted as a recurrence of AUD-R1-023, with no history rewrite. **KSD-FD-TESTER:** commit as `KSD-FD-TESTER` from now on.
+- **AUDITOR:** DR-19 (native evidence `8f0dfba`) and DR-20 (T3h, `8f0dfba..3dff331`) in one run.
+
+---
+
 ## 2026-12-30 00:10 EAT: native CI-4 test done; evidence pushed (`evidence/r1-ci4-native` @ `8f0dfba`); PM rulings; T3h
 
 - **Push:** from the tester's bundle (SHA-256 `e1362c6c…cbe24`, verified). No `src`/`tests`/`tools` changes. Only `evidence/`, the T3c TRIAL-GUIDE.md and the report.
