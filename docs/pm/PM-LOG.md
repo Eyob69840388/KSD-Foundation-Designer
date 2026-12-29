@@ -46,6 +46,24 @@ Note for the auditor: the commit author is "Claude <noreply@anthropic.com>". It 
 
 After CI-4: G_k from permanent load cases (W12) as the next DEV task. Then NA-01 to NA-11 by KSD-FD-TESTER.
 
+### Addendum 19:20 EAT: plugin workflow with option C (the owner's expected workflow)
+
+The owner's workflow stays:
+1. Analyse and save the model in ETABS.
+2. Select the support points.
+3. Run the KSD plugin from ETABS.
+4. Import, then design.
+
+Under option C:
+- **The live session is used only for read-only calls:**
+  - the model file path;
+  - the selected point objects and their names and coordinates;
+  - the lock and analysed state.
+- **No results setup and no display-selection change in the live session.**
+- **Reactions come from the disposable copy** (steps 2–5 above).
+- **Consistency check:** every selected point must exist in the copy with the same name and coordinates within 1 mm, and the live model must be locked/analysed. Otherwise: "Save and re-run the analysis first" (BLOCKED).
+- **Native test to add (NA):** reading the selection from the live session leaves the session unchanged. Check the display selection counts and the save prompt behaviour against the D0a baseline.
+
 ### AUDITOR
 
 - **DR-13:** review the R02 evidence at `372ff6a` against your frozen criteria (`0ff8f22`). State whether option C as specified above is supported, and list any blocker.
