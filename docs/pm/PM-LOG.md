@@ -13,6 +13,52 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-30 00:10 EAT: native CI-4 test done; evidence pushed (`evidence/r1-ci4-native` @ `8f0dfba`); PM rulings; T3h
+
+- **Push:** from the tester's bundle (SHA-256 `e1362c6c…cbe24`, verified). No `src`/`tests`/`tools` changes. Only `evidence/`, the T3c TRIAL-GUIDE.md and the report.
+- **Result:**
+  - imports work in **parallel and sequential** modes;
+  - the values are correct;
+  - the live display selection is unchanged (0/3 and 0/3; 56/56 and 60/60 in the large model);
+  - the originals' contents are unchanged;
+  - "positively identified" was logged in both modes;
+  - **no licence prompt with two ETABS instances** (bears on AUD-R1-033);
+  - lowest free memory 1.67 GB in parallel mode;
+  - the large model (125 MB, 61 cases, 5 supports) imported in 22 s.
+- **Part B (T3c):** done. 115 WPF/Presentation tests; trial package rebuilt; hashes equal the tested build.
+
+### PM rulings on the three rows that fail "as written" (procedure defects, not product defects)
+
+- **N6:** the repository value test predates CI-5 (it does not acknowledge ENV1). The tester's separate value check matched.
+  - KSD-FD-DEV: update the test to acknowledge ENV1 as CI-5 requires. No other change.
+- **N8:** ETABS itself re-stamps four `.Y*` files on close, and writes an `.ebk` backup on open, with identical contents. A no-plugin control run reproduces it.
+  - **Amended criterion:** the content hashes (SHA-256) of all originals are unchanged.
+  - Timestamp changes are acceptable only on files that the no-plugin control run also changes.
+  - KSD's own SOURCE CHANGED check during import is unaffected (it runs before any ETABS close).
+  - Amend `NATIVE-TEST-CI4.md`.
+- **B5:** fixture defect: point 2 of B06 is not a restrained joint. The multi-support case is covered by row L (5 real supports).
+  - Amend the procedure to use two restrained joints, or reference row L.
+
+### T3h: instruction to KSD-FD-DEV (cloud only, from `dacf49c`; then merge in `8f0dfba` docs)
+
+1. Base on `dacf49c`; also bring in the T3c TRIAL-GUIDE.md change from `8f0dfba` (fast-forward or cherry-pick; keep the evidence branch as it is).
+2. **N6:** update the test (acknowledge ENV1).
+3. **Wrong label:** a combination with more than one result row per support must show "Not importable: n rows per support (R1 allows one)", not "Importable". Test with a fixture like row L.
+4. **Misleading text:** a BLOCKED import must not say "Reactions read from a disposable copy". Say "No reactions imported: <reason>" and keep the run details.
+5. **NATIVE-TEST-CI4.md:** the N8 and B5 amendments above.
+6. Report and frozen range for the auditor. Then STOP.
+
+### AUDITOR
+
+- **DR-19:** review the native evidence `8f0dfba` against `NATIVE-TEST-CI4.md` and your §7 criteria, with the PM rulings above. State the status of AUD-R1-003, 008, 009 and 033.
+- **DR-20:** review T3h when it lands.
+
+### Process note (owner to confirm)
+
+For row L, the tester used a copy of a real model found in the owner's Telegram downloads ("wubshet", 125 MB). The brief said "if the owner provides one". It was a disposable copy, and no name, reactions or images were committed. But the choice should have been the owner's. **From now on, KSD-FD-TESTER uses only models the owner names.**
+
+---
+
 ## 2026-12-29 23:00 EAT: DR-17/DR-18 accepted (`532bd54`). CI-4 fit for the native test; TESTER brief (step 4)
 
 - **Results:** T3f accepted. T3g closes AUD-R1-034, 035 and 036. The `--fixture` mode is gated. 1040 tests at `435d054`.
