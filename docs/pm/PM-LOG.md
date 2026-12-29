@@ -13,6 +13,21 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-29 20:30 EAT: T3f delivered (`40918a6`, report `0a143ae`, 1021 tests); PM ruling on accidental combinations
+
+- **Accidental combinations:** no new class in R1. They map as EQU and get 0.9 / 0, which is the stricter side, so no PO decision is needed.
+  - Backlog for R2: an accidental class with the 1.0 cap.
+  - The report already shows the situation used.
+- **AUDITOR:** one combined delta review of `c1430e2..40918a6`, covering:
+  - CI-4 (`aba1466`) against the frozen criteria `7343bb6`, with your own G2.3 mutation and static scan;
+  - T3e (`a56a70d`) against your 288-footing probe; close AUD-R1-005 if it passes;
+  - T3f (`40918a6`): the AGENTS.md exception text, the static test and the seismic rule.
+
+  Record it as DR-15/16/17. State whether CI-4 is fit for the native test.
+- **Native CI-4 test:** after that review, by KSD-FD-TESTER, per `docs/dev/CI-4/NATIVE-TEST-CI4.md` (both modes, licence behaviour, a model over 50 MB).
+
+---
+
 ## 2026-12-29 20:15 EAT: PRODUCT OWNER DECISION. Seismic and accidental combinations in EQU/UPL
 
 Approved as the PM recommended (TEST-ONLY; CES wording NOT CONFIRMED):
