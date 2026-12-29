@@ -1,0 +1,2 @@
+  Failed Ksd.P0.Tests.CI4_IsolatedCopyTests.C3_a_copy_that_differs_from_its_original_is_blocked_before_any_instance_starts [9 ms]
+Failed!  - Failed:     1, Passed:   225, Skipped:     0, Total:   226, Duration: 5 s - Ksd.P0.Tests.dll (net8.0)

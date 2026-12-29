@@ -1,0 +1,6 @@
+baseline: [('Ksd.P0.Tests', ('0', '226'), [], []), ('Ksd.Presentation.Tests', ('0', '8'), [], [])]
+M02 plug-in Main reads results on the live session (Get only): [('Ksd.P0.Tests', ('1', '225'), [], ['Ksd.P0.Tests.EtabsPluginLauncherAuditTests.Plugin_uses_only_the_contract_and_read_only_live_members_each_tagged_unverified']), ('Ksd.Presentation.Tests', ('0', '8'), [], [])]
+M03 plug-in clears the live selection: [('Ksd.P0.Tests', ('1', '225'), [], ['Ksd.P0.Tests.EtabsPluginLauncherAuditTests.Plugin_uses_only_the_contract_and_read_only_live_members_each_tagged_unverified']), ('Ksd.Presentation.Tests', ('0', '8'), [], [])]
+M07 G3 prefix check without separator: [('Ksd.P0.Tests', ('0', '226'), [], []), ('Ksd.Presentation.Tests', ('0', '8'), [], [])]
+M13 copy hash check (C3) disabled: [('Ksd.P0.Tests', ('0', '226'), [], []), ('Ksd.Presentation.Tests', ('0', '8'), [], [])]
+done

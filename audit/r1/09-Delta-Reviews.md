@@ -881,3 +881,160 @@ Not covered by R02. These are conditions for CI-4, set as frozen criteria in `13
 ### Verdict
 
 R02 evidence accepted: D0a–D4 DONE, D5b DONE (one item substituted), D6 **PASS**. It supports the PO's option C decision; no blocking finding for the CI-4 build.
+
+## DR-15: `dev/r1-trial-1` c1430e2..aba1466 (R1-CI4, option C, isolated-copy extraction); 58d0fe9 adds DEV's report text only
+
+**Basis:**
+- `pm/log` entries of 2026-12-29: 19:10 (PO decision, option C), 19:15 (steps 1–7) with the 19:20 addendum, 19:30 (parallel and sequential modes, AUD-R1-033), 20:10 (AGENTS.md exception);
+- the auditor's frozen criteria `13-CI4-Frozen-References.md` (`7343bb6`), committed while DEV's head was `c1430e2`.
+
+The PC was not used and ETABS was not run. Every CSI call in this delta is `[UNVERIFIED-API]` and has been compiled only against the stub.
+
+### Where each test ran
+
+| Run | Where | Result |
+|---|---|---|
+| Five test projects at aba1466 | Cloud Linux (auditor) | **1000 / 0 / 0** (Core 582, P0 226, Persistence 31, Presentation 114, Reporting 47) |
+| Auditor mutation set (23 mutants) | Cloud Linux | `evidence/dr15/ci4-mutation-results-*.txt` |
+| Auditor probe (5 tests, partial class over DEV's fakes) | Cloud Linux | `evidence/dr15/AuditorCI4Probe.cs`, `ci4-probe-*.txt` |
+| Static scan (src, tools) | Cloud Linux | Below |
+| Real-API build, plug-in loaded in ETABS, native CI-4 procedure | — | **NOT RUN** (KSD-FD-TESTER, after the PM's order) |
+
+### Frozen criteria
+
+| ID | Result | Evidence |
+|---|---|---|
+| G1 allowlist | **Met for the live session through the plug-in** | `ILiveModelReads` has exactly 6 reads (`GetModelFilename`, `GetModelIsLocked`, `GetPresentUnits`, `Analyze.GetCaseStatus`, `SelectObj.GetSelected`, `PointObj.GetCoordCartesian`). `cPlugin` touches the live `SapModel` only through these reads, plus `GetModelFilename` in `Main` |
+| G2.1 type separation | Met | `IsolatedCopyExtraction` receives a `LiveSelection` (data), never the live interface; DEV's reflection test pins this |
+| G2.2 guard test | Met | Recording proxy over every live read, on the happy path and on 9 injected read failures × 2 modes |
+| G2.3 mutation | Met | M01 (a Set inside the wrapper), M02 (a `Results.Setup` Get in `Main`), M03 (`ClearSelection` in `Main`), M04 (a Set member on the interface) and M05 (a Set site back in the attached reader) are each killed by DEV's tests. M02/M03 survived my first, filtered run only because the filter left out `EtabsPluginLauncherAuditTests`; the full P0 suite kills them |
+| G2.4 static scan | Met, with one observation | Set*/OpenFile/ApplicationStart/ApplicationExit exist only in `EtabsIsolatedCopySession.cs`. `.Kill` exists only in `IsolatedCopyFiles.cs`, by PID. The plug-in has no stored model reference besides the wrapper's. No production project references research or probe tooling. Observation O-1 below |
+| G3 own instance, path check, own-PID end | **Not met: AUD-R1-034 (HIGH)** | The path check exists and is mutation-tested (M06 killed). The own-PID end refuses the live PID (M08 killed). But see AUD-R1-034: an instance that is, or may be, the live one is still given `OpenFile` and `ApplicationExit(false)` |
+| G4 Set path unreachable for an attached session | Met | `EtabsSourceReader.GrantOutputSelection` always refuses. `Ksd.Etabs.Extract` refuses `--select-*` / `--diagnose` (exit 64). M05 killed |
+| C1 file set | Met | `<name>.*` in the top folder, case-insensitive, exact base name (`B06-F01-EV04-old.EDB` and `Other.EDB` excluded in the tests) |
+| C2 hash every original | Met | SHA-256, length and time of every file, before the copy |
+| C3 copy = original | Met; test gap | The whole check is mutation-tested (M13b killed). Disabling only the hash half survives (M13), because the test corrupts by appending bytes, so a same-length corruption is untested. AUD-R1-035 |
+| C4 run folder | Met | New, non-empty, validated run-id; an existing folder is refused; `DeleteFolder` deletes only a direct child of `%TEMP%\KSD` (tested against the root, `..`, a nested folder and the parent) |
+| C5 timestamp warning advisory | Met | Compares the `.EDB` with the **newest** `.Y*` file, so it does not fire on B06 (`.Y` 12-10 > `.EDB` 12-08). Wording "may"; never the gate |
+| C6 missing companion | Met | The copy opens unlocked, giving BLOCKED R1 (M17 killed) |
+| R1 / R2 copy gate | Met (M17, M18 killed) | R2 is stricter than frozen: **every** case in the model must be finished, not only those the combinations need (observation O-2) |
+| R3 live locked | Met (M19 killed) | — |
+| R4 no RunAnalysis / unlock | Met | Static scan: no `RunAnalysis`, `SetModelIsLocked` or `SetRunCaseFlag` anywhere |
+| K1–K8 | Met | DEV's K1–K8 tests match the frozen cases. Tolerance mutants at 0.5 mm (M14) and 2 mm (M15) and the Z-ignored mutant (M21) are each killed. K8 re-reads the copy's units and lock |
+| §5 happy path | Met | Probe P4: raw rows for point 1 only. SLS1 (−50, 1500, −150) and ULS1 (−75, 2100, −225); the case Dead is not imported. ENV1 is kept in the raw snapshot typed Envelope and refused by `ReactionImport` (unchanged rule). Provenance = the original path |
+| F1–F16, I1–I6 | Met on the fake paths, except AUD-R1-034 | Removing the close (M09), the delete (M10), the re-verification (M11) or the timestamp in it (M12), letting a forced end still import (M20), or leaving a late start open (M23) is each killed. M07 (path prefix without separator) survives: AUD-R1-035 |
+| M1 memory | Met (M16 killed at exactly 2.5 GB) | Warning only; KSD recommends sequential in a dialog (19:30) |
+| M2 summary / provenance | Met | Run-id, mode and choice, file count, bytes, four timings, memory before/after, original `.EDB` hash. Snapshot identity = the original path, with the note "read from a disposable copy" |
+| §7 native procedure | Met, two corrections | n = 2, the D1 baseline on the engineer model, save prompt not a criterion, two processes then one, licence and memory, > 50 MB model: all present. Corrections in AUD-R1-036 |
+| 19:20 boundary disclosure | Met | `ReportBuilder.BoundaryLimitation` and TRIAL-GUIDE.md |
+
+### AUD-R1-034 (HIGH): an instance that may be the engineer's own ETABS is still opened into and exited
+
+Auditor probe on DEV's fakes, `evidence/dr15/ci4-probe-results-aba1466.txt`:
+
+| Probe | Set-up | Observed | Required (frozen G1, G3, I6) |
+|---|---|---|---|
+| P1 | The started instance reports the **live PID** | BLOCKED correctly before `OpenFile`, but the cleanup then calls `CloseWithoutSaving`, which is `ApplicationExit(false)` | No `ApplicationExit` on the live session. That call closes the engineer's ETABS **without saving**, so unsaved work is lost |
+| P2 | The started instance's PID could **not** be identified (`ProcessId` null) | `OpenFile`, the reads, then `ApplicationExit(false)`; verdict PASS | No `OpenFile` into an instance not shown to be new. If it were the live one, `OpenFile` replaces the engineer's open model |
+| P3 | PID unknown, and the instance reports the **original** model (the signature of having reached the live session) | BLOCKED by G3, then `ApplicationExit(false)` | No exit of an unidentified instance |
+
+**Cause.**
+- `EtabsIsolatedCopySession.Start` takes the PID as "the one ETABS process that appeared"; otherwise the PID is null.
+- `IsolatedCopyExtraction` checks the PID against the live PID only when both are known. The `finally` closes any session.
+- `CreateObjectProgID` + `ApplicationStart` are expected to create a new instance, but this is `[UNVERIFIED-API]`. DEV's own live-PID check shows that the case was anticipated; its cleanup then does the harmful thing.
+
+**Severity.** HIGH under frozen §9: a G1 violation (`ApplicationExit` and `OpenFile` on the live session) is reachable in production whenever the launcher reaches the live instance or cannot name the new PID. It does not block the native CI-4 test, whose engineer models are disposable copies; that test is where the real behaviour will be seen.
+
+**Required correction:**
+- Before `OpenFile`, require a positively new instance: exactly one new ETABS PID, different from the live PID, started after the run began.
+- Otherwise end BLOCKED **without** `OpenFile` and **without** `ApplicationExit`: release the COM references only, and tell the engineer which PID to check.
+- In the cleanup, call `ApplicationExit(false)` only for such a positively identified instance.
+- Add tests P1–P3, which fail at aba1466.
+
+### AUD-R1-035 (LOW): two test gaps in the cleanup and copy checks
+
+- **M13:** the copy-hash half of C3 can be removed without any test failing. Add a same-length corruption.
+- **M07:** the G3 prefix check without its trailing separator survives. Add a sibling folder whose name extends the run folder's (`<run>` vs `<run>0`). The code is correct today.
+
+### AUD-R1-036 (LOW): two corrections to `NATIVE-TEST-CI4.md`
+
+1. **N5.** The "R02 probe" must be run with the R02 extractor build (`research/ev-04c-r02`, extractor SHA-256 `4290E3EA…5A08`). At aba1466 the CI-4 tool refuses `--diagnose` with exit 64. The step should name the build and its path.
+2. **B3.** Moving a point in an analysed (locked) model makes ETABS unlock it first. The likely result is then BLOCKED by R3 ("not locked"), not the point-mismatch message. The step should accept either and record which one appears. It should also record whether ETABS changed any file on disk when it unlocked (the H0 comparison).
+
+### Observations (not findings)
+
+- **O-1.** The Batch 06 `--fixture` mode stays in the shipped `Ksd.Etabs.Extract`. It attaches to a running ETABS (`GetObject`/`GetObjectProcess`) and calls `Results.JointReact`, with no Set. The UI no longer uses it. Recommendation: gate it as TEST-ONLY (environment variable), so that it cannot be pointed at an engineer's session.
+- **O-2.** R2/R3 require every case in the model to be finished. A model with an optional case never run (for example a pushover case) is blocked. This is the safe direction; the PM may narrow it to the needed cases later.
+- **O-3.** In parallel mode the engineer's ETABS stays open on the original files. Whether it rewrites any companion file during a run (`.ebk`, `.$et`, `.LOG`) is unknown. If it does, the I3 re-verification will report "SOURCE CHANGED" with no fault in KSD. The native runs N and B will show it.
+- **O-4.** The PM ruling of 20:10 item 1 (the AGENTS.md exception and a static test that these members are unreachable from the live-session code) is not in this range. It is DEV's next step.
+
+### Verdict
+
+**CI-4 is not yet accepted.** The design follows the frozen criteria closely, and 20 of 23 auditor mutants are killed (M07 and M13 survive; M22 did not compile). But AUD-R1-034 (HIGH) must be fixed and re-reviewed before CI-4 is used on a real engineer's session. The native CI-4 test may proceed on disposable engineer copies, with the AUD-R1-036 corrections.
+
+---
+
+## DR-16: `dev/r1-trial-1` 58d0fe9..a56a70d (R1-T3e, AUD-R1-005 EQU/UPL); e33a17a adds DEV's report text only
+
+**Basis:** `pm/log` 2026-12-29 19:35 (PO decision (c)) and 20:10 (item 2 confirmed; item 3, seismic/accidental, pending). Oracle: the auditor's 288-footing EQU/UPL probe (`probe-gt`, 045b7dd, register addendum 12), unchanged except for the new rule (`probe-dr16`).
+
+### Where each test ran
+
+| Run | Where | Result |
+|---|---|---|
+| Five test projects at a56a70d | Cloud Linux (auditor) | **1006 / 0 / 0** (Core 588, P0 226, Persistence 31, Presentation 114, Reporting 47); equals the PM's count |
+| `probe-dr16` at a56a70d and at 58d0fe9; `probe-gt` at 58d0fe9 | Cloud Linux | `evidence/dr16/` |
+| Mutation of the stabilising rule | Cloud Linux | `evidence/dr16/t3e-mutation-results-a56a70d.txt` |
+
+### What changed
+
+- EQU overturning and UPL uplift apply KSD's own factors to the stabilising actions that KSD adds:
+  - foundation, backfill and stem weight × min(γ_G of the combination, P45 = 0.9);
+  - surcharge × min(γ_Q, P46 = 0).
+- The structural action and the water uplift keep the combination's factors. The destabilising side is unchanged.
+- P45 and P46 are PendingVerification with candidates 0.9 and 0. The seed profile therefore BLOCKS EQU/UPL, and the TEST-ONLY profile uses the candidates. Seed version 0.2.3-draft.
+- The trace shows γ_G,stb and γ_Q,stb and each term's factor. The report shows E_dst / E_stb and V_dst / G_stb+R_d.
+
+### Oracle (same seed, the same 600 footings and 288 high-factor cases as at 045b7dd)
+
+| Check | a56a70d vs new rule | 58d0fe9 vs new rule | 58d0fe9 vs old rule |
+|---|---|---|---|
+| EQU overturning | **2400/2400** (4.4e-16) | 836/2400 | 2400/2400 |
+| UPL uplift | **600/600** (4.0e-16) | 269/600 | 600/600 |
+| GT01 SLS, GT01 ULS, GT02 | identical to 58d0fe9 | — | — |
+
+- **Overturning U** rises up to **1.86 times** and crosses 1.0 in **5** footings, as predicted in addendum 12.
+- **Uplift U** rises in 331 footings (up to 1.86 times) and crosses 1.0 in 12.
+- **Trace.** γ_G,stb = 0.9 and γ_Q,stb = 0 are shown in 600/600 footings. EQU/UPL have no PASS in the TEST-ONLY profile (NotVerified at best).
+- **GT01 SLS and GT02 drained.** My 045b7dd-era oracle now disagrees on these (0/600 and 236/400). It does so identically before and after T3e, so this is outside the delta. The likely cause is the later stem-weight declaration (CI-10), which my old oracle lacks. To be re-baselined in a later review; not a finding.
+
+### Changed expected values
+
+Seven Batch04 assertions, each with a reason:
+- self-weight × 0.9 in E_stb and G_stb+R_d (was × 1.0);
+- the anchored-uplift U is 200 / (0.9·112.5 + 100);
+- one new case: a combination factor of 0.8 is kept (min rule);
+- the seed version moves 0.2.2 → 0.2.3-draft.
+
+All are correct. No test weakened and no tolerance changed.
+
+### Mutation
+
+| Mutant | Result |
+|---|---|
+| T1: permanent keeps the combination factor | Fails 3 of DEV's 6 T3e tests |
+| T2: surcharge keeps its factor | Fails 2 |
+| T3: always 0.9, raising a lower factor | Fails 1 |
+| T4: destabilising side also reduced | Survives, but it is equivalent: KSD's added weights and surcharge always act downward inside the base, so they are never on the destabilising side |
+
+### Findings and observations
+
+- **AUD-R1-005 CLOSED** (a56a70d). Values TEST-ONLY until the CES wording is confirmed.
+- **Observation:** the rule is applied to every combination that reaches EQU/UPL, **seismic included**. The PM recommendation of 20:10 item 3 (fundamental combinations only; seismic/accidental keep their factors, capped at 1.0) waits for the PO. DEV is to change it after the PO answers; re-check then.
+- No new finding.
+
+### Verdict
+
+T3e accepted.
+
+*Not reviewed in DR-15/16: DEV's later T3f (`40918a6`, report `0a143ae`, the AGENTS.md exception and the seismic EQU/UPL rule). It is outside the ranges of the PM's 20:10 order.*

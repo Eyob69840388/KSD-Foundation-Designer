@@ -725,3 +725,46 @@ No new finding.
 | AUD-R1-033 | **OPEN** | — | New (MEDIUM) |
 | AUD-R1-003 (HIGH) | **OPEN** | — | R02 D6 PASS (NA-02 part, research path). NA-01 needs n = 2; NA-03 to NA-11 wait for CI-4 |
 | AUD-R1-005, -008, -009, -013, -019 | **OPEN** | — | Unchanged |
+
+## Addendum 21: DR-15 (CI-4, c1430e2..aba1466) and DR-16 (T3e, 58d0fe9..a56a70d)
+
+| ID | Sev. | Kind | Title | R1 blocking |
+|---|---|---|---|---|
+| AUD-R1-034 | HIGH | V (verified on fakes) | An ETABS instance that is, or cannot be shown not to be, the engineer's live session still receives `OpenFile` and, in cleanup, `ApplicationExit(false)` | Yes, for CI-4 use on a real engineer session. Not for the native CI-4 test on disposable engineer copies |
+| AUD-R1-035 | LOW | T (test gap) | C3 same-length corruption and the G3 sibling-prefix case are untested (mutants M13, M07 survive) | No |
+| AUD-R1-036 | LOW | D (procedure) | `NATIVE-TEST-CI4.md`: N5 does not name the R02 extractor build; B3's expected message is probably R3 "not locked" | No; fix before the native run |
+
+### AUD-R1-034: possible live instance opened into and exited (HIGH)
+
+- **Evidence:** auditor probe `evidence/dr15/AuditorCI4Probe.cs` at aba1466, over DEV's fakes.
+  - P1 (the started instance has the live PID): BLOCKED, then `CloseWithoutSaving` → `ApplicationExit(false)`.
+  - P2 (PID unknown): `OpenFile` and the full read, then exit; verdict PASS.
+  - P3 (PID unknown, the instance shows the original model): BLOCKED, then exit.
+- **Rule broken:** frozen G1 (no `OpenFile` / `ApplicationExit` on the live session), G3 and I6; PM 20:10 item 1 (these members only on the instance KSD itself started).
+- **Effect, if the unverified `CreateObjectProgID` + `ApplicationStart` ever reaches the live instance or the new PID cannot be named:** the engineer's open model is replaced, or their ETABS is closed without saving.
+- **Correction:**
+  - Require a positively new PID (exactly one new ETABS process, not the live PID) before `OpenFile`.
+  - Otherwise BLOCK, releasing the references without exiting.
+  - Exit only an identified own instance.
+  - Add tests P1–P3.
+
+### AUD-R1-035: test gaps (LOW)
+
+- Add a same-length copy corruption (C3).
+- Add a sibling run folder whose name extends the current one (G3).
+- The code is correct today.
+
+### AUD-R1-036: native procedure corrections (LOW)
+
+- **N5:** name the R02 extractor build (research/ev-04c-r02, SHA-256 4290E3EA…5A08). The CI-4 tool refuses `--diagnose`.
+- **B3:** accept R3 "not locked" or the point mismatch, and record which appears. Record whether unlocking changed any engineer file.
+
+### Status after DR-15 / DR-16
+
+| ID | Status | Commit | Basis |
+|---|---|---|---|
+| AUD-R1-005 | **CLOSED** | a56a70d | 288-footing probe re-run with the PO rule: EQU 2400/2400, UPL 600/600. Overturning up to 1.86× and 5 crossings, as predicted. GT01/GT02 unchanged. Mutation kills 3 of 4 (the 4th equivalent). TEST-ONLY values; the seismic/accidental scope waits for the PO (PM 20:10 item 3) |
+| AUD-R1-034 | **OPEN** | — | New (HIGH) |
+| AUD-R1-035, -036 | **OPEN** | — | New (LOW) |
+| AUD-R1-033 | **OPEN** | — | Parallel and sequential modes implemented and tested on fakes (licence refusal, start time-out). Native evidence still required |
+| AUD-R1-003 (HIGH), -008, -009, -013, -019 | **OPEN** | — | Unchanged |

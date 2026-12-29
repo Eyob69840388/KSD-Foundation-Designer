@@ -33,3 +33,4 @@
 - 2026-12-21 14:04Z: DR-12 references frozen at ce7ecbb (T3a 19 cases, T3b 12 cases, R02/NA criteria). Waiting for DEV T3a–T3c.
 - 2026-12-21 14:42Z: DR-12 closed at 87c2bd1 (T3a, T3b). 866/866 Linux. AUD-R1-018 CLOSED; AUD-R1-032 (LOW) new. T3c and the PC trial-package check NOT RUN (PM 17:10). STOPPED.
 - 2026-12-29: CI-4 criteria frozen at 7343bb6 (DEV head c1430e2). DR-14 closed at 27d22a8 (T3d): 874/874 Linux, AUD-R1-032 CLOSED. DR-13 on R02 evidence 372ff6a: D6 PASS, option C supported with conditions, no blocker; AUD-R1-033 (MEDIUM) new. No PC use. STOPPED.
+- 2026-12-29: DR-15 (CI-4 aba1466) against the 7343bb6 freeze: 1000/1000 Linux, 20 of 23 mutants killed. AUD-R1-034 (HIGH: possible live instance opened into and exited), AUD-R1-035 and -036 (LOW) new; CI-4 not yet accepted. DR-16 (T3e a56a70d): AUD-R1-005 CLOSED. No PC use. STOPPED.

@@ -1,0 +1,7 @@
+Failed Ksd.P0.Tests.CI4_IsolatedCopyTests.AUD_P1_an_instance_with_the_live_pid_is_never_exited [163 ms]
+CloseWithoutSaving (ApplicationExit(false)) was called on the live-PID instance: close | CloseCalls=1
+Failed Ksd.P0.Tests.CI4_IsolatedCopyTests.AUD_P2_an_unidentified_instance_gets_no_OpenFile [96 ms]
+OpenFile was called on an instance whose PID is unknown: open,identify,status,supports,combos,select,reactions,identify,close | CloseCalls=1 verdict Pass
+Failed Ksd.P0.Tests.CI4_IsolatedCopyTests.AUD_P3_unidentified_instance_showing_the_original_model_is_not_exited [31 ms]
+ApplicationExit(false) called on an unidentified instance that holds the original model: open,identify,close | CloseCalls=1
+Failed!  - Failed:     3, Passed:     2, Skipped:     0, Total:     5, Duration: 227 ms - Ksd.P0.Tests.dll (net8.0)

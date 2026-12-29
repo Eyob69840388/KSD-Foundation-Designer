@@ -1,0 +1,5 @@
+baseline (('0', '6'), [], [])
+T1 permanent stabilising keeps the combination factor (no min with 0.9) (('3', '3'), [], ['Ksd.Core.Tests.R1T3e_StabilisingFactorTests.Weight_already_in_the_structural_action_is_taken_as_the_combination_gives_it', 'Ksd.Core.Tests.R1T3e_StabilisingFactorTests.Stabilising_weight_takes_0_9_surcharge_0_and_the_structural_action_and_water_are_unchanged', 'Ksd.Core.Tests.R1T3e_StabilisingFactorTests.The_auditors_288_footing_set_now_uses_0_9_and_0_on_the_stabilising_side'])
+T2 surcharge stabilising keeps the combination factor (no min with 0) (('2', '4'), [], ['Ksd.Core.Tests.R1T3e_StabilisingFactorTests.Stabilising_weight_takes_0_9_surcharge_0_and_the_structural_action_and_water_are_unchanged', 'Ksd.Core.Tests.R1T3e_StabilisingFactorTests.The_auditors_288_footing_set_now_uses_0_9_and_0_on_the_stabilising_side'])
+T3 permanent always 0.9 (raises a lower combination factor) (('1', '5'), [], ['Ksd.Core.Tests.R1T3e_StabilisingFactorTests.A_lower_declared_factor_is_kept_and_without_factors_EQU_and_UPL_are_blocked'])
+T4 destabilising side also reduced (('0', '6'), [], [])
