@@ -13,6 +13,44 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-29 18:40 EAT: Product Owner decision on R2 order (strap and combined footings before mats)
+
+### R2 sequence
+
+| Stage | Scope |
+|---|---|
+| R2a | Combined footings (F04) |
+| R2b | Strap footings (F05) |
+| R2c | ETABS FEM sandbox for out-of-domain F04/F05 |
+| R2d | Mat foundations |
+
+- **Mats and FEM:** the owned ETABS sandbox (ARC-04/14, SRS-20 to SRS-24). SAFE export is a possible later option only.
+- **R1 remains the priority.** No R2 production code before R1 release.
+
+### Instruction to KSD-FD-DEV (cloud only; while R02 waits): R2-P1, method documents, no production code
+
+Write `docs/eng/R2/R2a-Combined-Footing-Method.md` and `docs/eng/R2/R2b-Strap-Footing-Method.md` on a new branch `dev/r2-planning` from `dev/r1-trial-1` (`87c2bd1`). Each document covers:
+
+1. **Scope and triggers:**
+   - when the program proposes F04 (overlap or clear gap below a limit, a property line);
+   - when it proposes F05 (an edge column that cannot be centred).
+2. **Algorithms**, citing the ADV-01 register (C-series and F-series ids):
+   - F04: rigid-footing pressure under several columns; longitudinal moment and shear diagrams; transverse strips; punching per column with the R1 RC06 rules.
+   - F05: statics of the edge footing, strap and inner footing; strap design (flexure and shear); footing-to-strap joint; uplift at the interior footing.
+3. **Applicability limits** and the "FEM required" boundary, consistent with R1 gate 5.
+4. **Reuse of R1:** which checks are reused unchanged, and which need new code.
+5. **Data model and UI changes:** grouping columns into one foundation, strap definition, reports.
+6. **Benchmark set:** at least 6 F04 and 6 F05 hand-calculation cases with expected results, for the auditor's independent oracles.
+7. **Open PO decisions:** list them with a recommendation each.
+
+No changes to `src` or `tests`. Commit and push, report text in `docs/reports/issue-8/`, then STOP.
+
+### AUDITOR (after DEV pushes)
+
+Review the method documents against EN 1992-1-1/CES 149 and freeze independent reference values for the benchmark set. CES wording is still NOT CONFIRMED. No PC use.
+
+---
+
 ## 2026-12-29 18:20 EAT: correction. The memory pre-check limit was wrong (PM error)
 
 KSD-FD-TESTER stopped R02 correctly at the pre-check: 1.1 GB free against the brief's "at least 8 GB". The owner's PC has **8 GB installed in total**, so that limit could never be met. Branch, hashes and ETABS checks passed; nothing was changed.
