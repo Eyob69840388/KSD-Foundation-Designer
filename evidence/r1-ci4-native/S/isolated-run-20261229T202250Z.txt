@@ -1,0 +1,15 @@
+Live session (read only by the plug-in): C:\KSD-CI4\engineer-S\B06-F01-EV04.EDB; locked; units N_mm_C; 1 selected point(s): 1.
+Mode: Sequential (sequential: recommended by KSD at 2.41 GB free memory; chosen by the engineer).
+Sequential mode: no ETABS of yours is open (waited 25235 ms).
+Copied 21 files (451,029 bytes) to C:\Users\<user>\AppData\Local\Temp\KSD\20261229T202250Z-20eff62c in 21 ms; every copy hash equals its original.
+Copy instance positively identified: new PID 13068 (live PID 16536; it did not exist before the start).
+Consistency: 1 selected point(s) found in the copy within 1 mm.
+Read 4 reaction rows (3 combination(s), 0 case(s)) in 174 ms.
+Verdict: PASS
+Reactions read from a disposable copy (run 20261229T202250Z-20eff62c); the live ETABS session was only read.
+Mode: sequential (sequential: recommended by KSD at 2.41 GB free memory; chosen by the engineer). Original model: C:\KSD-CI4\engineer-S\B06-F01-EV04.EDB, .EDB SHA-256 aa11735fc242b01ea42af6559da146a67e2d6a005d62f28973e78ee011d2da60.
+Copy: 21 files, 451,029 bytes, 21 ms. ETABS open: 14369 ms. Extraction: 174 ms. Close: 692 ms. Total: 40537 ms.
+Free memory before / after: 2.40 GB / 2.31 GB.
+Selected points: 1.
+Copy closed without saving: yes. Temporary folder deleted: yes. Original model files unchanged: yes.
+Warning: Free memory is 2.40 GB, below 2.5 GB. A second ETABS instance needs about 0.5 GB. Close other programs, or use the sequential mode (save and close your own ETABS while KSD reads the copy).

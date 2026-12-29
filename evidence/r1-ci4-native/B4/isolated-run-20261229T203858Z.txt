@@ -1,0 +1,7 @@
+Verdict: BLOCKED - No point is selected in ETABS: select the support points, then run the plug-in again.
+Reactions read from a disposable copy (run 20261229T203858Z-73520c4b); the live ETABS session was only read.
+Mode: parallel (parallel: chosen by the engineer although free memory was 2.02 GB, below 2.5 GB). Original model: C:\KSD-CI4\engineer-B4\B06-F01-EV04.EDB, .EDB SHA-256 .
+Copy: 0 files, 0 bytes, 0 ms. ETABS open: 0 ms. Extraction: 0 ms. Close: 0 ms. Total: 1 ms.
+Free memory before / after: unknown / 2.02 GB.
+Selected points: .
+Copy closed without saving: NO. Temporary folder deleted: yes. Original model files unchanged: yes.

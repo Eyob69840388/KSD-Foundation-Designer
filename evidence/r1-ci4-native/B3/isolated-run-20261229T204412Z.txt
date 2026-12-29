@@ -1,0 +1,7 @@
+Verdict: BLOCKED - The live model is not locked (not analysed, or changed since the analysis). Save the model and re-run the analysis in ETABS first, then select the points and import again.
+Reactions read from a disposable copy (run 20261229T204412Z-f20f4c9b); the live ETABS session was only read.
+Mode: parallel (parallel: chosen by the engineer although free memory was 2.39 GB, below 2.5 GB). Original model: C:\KSD-CI4\engineer-B3\B06-F01-EV04.EDB, .EDB SHA-256 .
+Copy: 0 files, 0 bytes, 0 ms. ETABS open: 0 ms. Extraction: 0 ms. Close: 0 ms. Total: 3 ms.
+Free memory before / after: unknown / 2.38 GB.
+Selected points: 1.
+Copy closed without saving: NO. Temporary folder deleted: yes. Original model files unchanged: yes.

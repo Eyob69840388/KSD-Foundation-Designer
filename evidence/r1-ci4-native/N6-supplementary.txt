@@ -1,0 +1,14 @@
+SUPPLEMENTARY CHECK BY THE TESTER (not a repository test). Same mapping as Live_snapshots_match_fixture_equilibrium_when_present, plus the CI-5 acknowledgement of ENV1.
+isolated-reactions-20261229T201519Z.json: origin live; complete without acknowledgement False, with acknowledgement True
+  ULS1: Fx 75.0000 kN, Fz -2100.0000 kN, Mx 0.0000, My 270.0000 kNm; expected 75/-2100/0/270 within 0.01: True
+  SLS1: Fx 50.0000 kN, Fz -1500.0000 kN, Mx 0.0000, My 180.0000 kNm; expected 50/-1500/0/180 within 0.01: True
+  ENV1 mapped on purpose -> complete False: Blocked [ENV1]: Combination type Envelope (raw 1) does not give concurrent reactions; only linear-additive combinations are imported. R1 imports only linear-additive combinations with one concurrent result row per support. Response-spectrum (RSA) results, envelopes, SRSS/absolute/range combinations and multi-step (time-history, staged, nonlinear) output are not concurrent and are unsupported in R1.
+isolated-reactions-20261229T202013Z.json: origin live; complete without acknowledgement False, with acknowledgement True
+  ULS1: Fx 75.0000 kN, Fz -2100.0000 kN, Mx 0.0000, My 270.0000 kNm; expected 75/-2100/0/270 within 0.01: True
+  SLS1: Fx 50.0000 kN, Fz -1500.0000 kN, Mx 0.0000, My 180.0000 kNm; expected 50/-1500/0/180 within 0.01: True
+  ENV1 mapped on purpose -> complete False: Blocked [ENV1]: Combination type Envelope (raw 1) does not give concurrent reactions; only linear-additive combinations are imported. R1 imports only linear-additive combinations with one concurrent result row per support. Response-spectrum (RSA) results, envelopes, SRSS/absolute/range combinations and multi-step (time-history, staged, nonlinear) output are not concurrent and are unsupported in R1.
+isolated-reactions-20261229T202250Z.json: origin live; complete without acknowledgement False, with acknowledgement True
+  ULS1: Fx 75.0000 kN, Fz -2100.0000 kN, Mx 0.0000, My 270.0000 kNm; expected 75/-2100/0/270 within 0.01: True
+  SLS1: Fx 50.0000 kN, Fz -1500.0000 kN, Mx 0.0000, My 180.0000 kNm; expected 50/-1500/0/180 within 0.01: True
+  ENV1 mapped on purpose -> complete False: Blocked [ENV1]: Combination type Envelope (raw 1) does not give concurrent reactions; only linear-additive combinations are imported. R1 imports only linear-additive combinations with one concurrent result row per support. Response-spectrum (RSA) results, envelopes, SRSS/absolute/range combinations and multi-step (time-history, staged, nonlinear) output are not concurrent and are unsupported in R1.
+ALL MATCH

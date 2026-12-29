@@ -1,0 +1,13 @@
+Live session (read only by the plug-in): C:\KSD-CI4\engineer-L\L-model.EDB; locked; units N_mm_C; 5 selected point(s): 64, 69, 70, 71, 72.
+Mode: Parallel (parallel (default)).
+Copied 23 files (131,642,927 bytes) to C:\Users\<user>\AppData\Local\Temp\KSD\20261229T204851Z-24e6e4b8 in 76 ms; every copy hash equals its original.
+Copy instance positively identified: new PID 10252 (live PID 3540; it did not exist before the start).
+Consistency: 5 selected point(s) found in the copy within 1 mm.
+Read 535 reaction rows (60 combination(s), 0 case(s)) in 251 ms.
+Verdict: PASS
+Reactions read from a disposable copy (run 20261229T204851Z-24e6e4b8); the live ETABS session was only read.
+Mode: parallel (parallel (default)). Original model: C:\KSD-CI4\engineer-L\L-model.EDB, .EDB SHA-256 b8319fa4d84c81f273d34af7cb7f05b8c520da7c376151b46bccc1d2c29aec19.
+Copy: 23 files, 131,642,927 bytes, 76 ms. ETABS open: 15479 ms. Extraction: 251 ms. Close: 979 ms. Total: 21746 ms.
+Free memory before / after: 2.55 GB / 2.54 GB.
+Selected points: 64, 69, 70, 71, 72.
+Copy closed without saving: yes. Temporary folder deleted: yes. Original model files unchanged: yes.

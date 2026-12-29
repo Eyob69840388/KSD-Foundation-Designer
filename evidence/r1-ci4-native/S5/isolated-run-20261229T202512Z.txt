@@ -1,0 +1,10 @@
+Live session (read only by the plug-in): C:\KSD-CI4\engineer-S\B06-F01-EV04.EDB; locked; units N_mm_C; 1 selected point(s): 1.
+Mode: Sequential (sequential: recommended by KSD at 2.45 GB free memory; chosen by the engineer).
+Verdict: BLOCKED - Sequential mode: 1 ETABS window(s) of yours are still open after 10 min. Save and close your ETABS, then import again. KSD never closes it.
+Reactions read from a disposable copy (run 20261229T202512Z-fbe37b08); the live ETABS session was only read.
+Mode: sequential (sequential: recommended by KSD at 2.45 GB free memory; chosen by the engineer). Original model: C:\KSD-CI4\engineer-S\B06-F01-EV04.EDB, .EDB SHA-256 .
+Copy: 0 files, 0 bytes, 0 ms. ETABS open: 0 ms. Extraction: 0 ms. Close: 0 ms. Total: 600708 ms.
+Free memory before / after: 2.44 GB / 2.64 GB.
+Selected points: 1.
+Copy closed without saving: NO. Temporary folder deleted: yes. Original model files unchanged: yes.
+Warning: Free memory is 2.44 GB, below 2.5 GB. A second ETABS instance needs about 0.5 GB. Close other programs, or use the sequential mode (save and close your own ETABS while KSD reads the copy).

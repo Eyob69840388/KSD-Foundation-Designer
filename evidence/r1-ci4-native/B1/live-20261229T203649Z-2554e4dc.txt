@@ -1,0 +1,11 @@
+ksd.live-selection/1
+modelPath	C:\KSD-CI4\engineer-B1\B06-F01-EV04.EDB
+livePid	18868
+locked	false
+presentUnits	N_mm_C
+readUtc	2026-12-29T20:36:49.1103367Z
+case	Dead	1
+case	Live	1
+case	Modal	1
+case	~LLRF	1
+point	1	0	0	0

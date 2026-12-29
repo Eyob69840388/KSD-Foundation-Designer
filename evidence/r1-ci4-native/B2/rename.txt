@@ -1,0 +1,1 @@
+﻿B2 set-up: the 10 .Y* files were renamed with the prefix HELD_ while the engineer ETABS was open (Windows allowed it), and renamed back after the import.

@@ -1,0 +1,12 @@
+Live session (read only by the plug-in): C:\KSD-CI4\engineer-B5\B06-F01-EV04.EDB; locked; units N_mm_C; 2 selected point(s): 1, 2.
+Mode: Parallel (parallel: chosen by the engineer although free memory was 2.20 GB, below 2.5 GB).
+Copied 21 files (451,029 bytes) to C:\Users\<user>\AppData\Local\Temp\KSD\20261229T204051Z-3ca821a6 in 19 ms; every copy hash equals its original.
+Copy instance positively identified: new PID 19216 (live PID 6396; it did not exist before the start).
+Verdict: BLOCKED - The selection does not match the saved model: point 2 is not a restrained joint of the saved model. Save the model and re-run the analysis in ETABS first, then select the points and import again.
+Reactions read from a disposable copy (run 20261229T204051Z-3ca821a6); the live ETABS session was only read.
+Mode: parallel (parallel: chosen by the engineer although free memory was 2.20 GB, below 2.5 GB). Original model: C:\KSD-CI4\engineer-B5\B06-F01-EV04.EDB, .EDB SHA-256 aa11735fc242b01ea42af6559da146a67e2d6a005d62f28973e78ee011d2da60.
+Copy: 21 files, 451,029 bytes, 19 ms. ETABS open: 14417 ms. Extraction: 0 ms. Close: 685 ms. Total: 15240 ms.
+Free memory before / after: 2.18 GB / 1.91 GB.
+Selected points: 1, 2.
+Copy closed without saving: yes. Temporary folder deleted: yes. Original model files unchanged: yes.
+Warning: Free memory is 2.18 GB, below 2.5 GB. A second ETABS instance needs about 0.5 GB. Close other programs, or use the sequential mode (save and close your own ETABS while KSD reads the copy).

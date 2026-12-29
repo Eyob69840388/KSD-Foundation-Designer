@@ -1,0 +1,9 @@
+backup: 80 files
+no CSI DLL and no model file in the package
+=> TRIAL-GUIDE.md
+=> App\Ksd.Infrastructure.Local.dll
+=> App\Ksd.Infrastructure.Local.pdb
+=> Plugin\Ksd.Etabs.Plugin.shell.txt
+=> Plugin\KsdEtabsPlugin.dll
+=> Plugin\KsdEtabsPlugin.pdb
+installed: 87 files; hash mismatches 0

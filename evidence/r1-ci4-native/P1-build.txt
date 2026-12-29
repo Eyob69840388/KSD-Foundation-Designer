@@ -1,0 +1,61 @@
+=== dotnet build tools/Ksd.Etabs.Extract -c Release (real ETABSv1.dll)
+  Determining projects to restore...
+  Restored C:\KSD-11A-work\ci4\src\Ksd.Infrastructure.Local\Ksd.Infrastructure.Local.csproj (in 2.72 sec).
+  Restored C:\KSD-11A-work\ci4\src\Ksd.Infrastructure.Etabs\Ksd.Infrastructure.Etabs.csproj (in 2.72 sec).
+  Restored C:\KSD-11A-work\ci4\src\Ksd.Application\Ksd.Application.csproj (in 2.72 sec).
+  Restored C:\KSD-11A-work\ci4\src\Ksd.Abstractions\Ksd.Abstractions.csproj (in 2.72 sec).
+  Restored C:\KSD-11A-work\ci4\tools\Ksd.Etabs.Extract\Ksd.Etabs.Extract.csproj (in 2.72 sec).
+  Ksd.Abstractions -> C:\KSD-11A-work\ci4\src\Ksd.Abstractions\bin\Release\netstandard2.0\Ksd.Abstractions.dll
+  Ksd.Infrastructure.Etabs: compiling against C:\Program Files\Computers and Structures\ETABS 22\ETABSv1.dll.
+  Ksd.Infrastructure.Local -> C:\KSD-11A-work\ci4\src\Ksd.Infrastructure.Local\bin\Release\netstandard2.0\Ksd.Infrastructure.Local.dll
+  Ksd.Infrastructure.Etabs -> C:\KSD-11A-work\ci4\src\Ksd.Infrastructure.Etabs\bin\Release\net48\Ksd.Infrastructure.Etabs.dll
+  Ksd.Application -> C:\KSD-11A-work\ci4\src\Ksd.Application\bin\Release\netstandard2.0\Ksd.Application.dll
+  Ksd.Etabs.Extract -> C:\KSD-11A-work\ci4\tools\Ksd.Etabs.Extract\bin\Release\net48\Ksd.Etabs.Extract.exe
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:06.23
+exit 0
+=== dotnet build tools/Ksd.Etabs.Plugin -c Release (real ETABSv1.dll)
+  Determining projects to restore...
+  Restored C:\KSD-11A-work\ci4\tools\Ksd.Etabs.Plugin\Ksd.Etabs.Plugin.csproj (in 231 ms).
+  Ksd.Etabs.Plugin: compiling cPlugin against C:\Program Files\Computers and Structures\ETABS 22\ETABSv1.dll.
+  Ksd.Etabs.Plugin -> C:\KSD-11A-work\ci4\tools\Ksd.Etabs.Plugin\bin\Release\net48\KsdEtabsPlugin.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.98
+exit 0
+=== dotnet build src/Ksd.App.Wpf -c Release (real ETABSv1.dll)
+  Determining projects to restore...
+  Restored C:\KSD-11A-work\ci4\src\Ksd.Reporting\Ksd.Reporting.csproj (in 249 ms).
+  Restored C:\KSD-11A-work\ci4\src\Ksd.Persistence\Ksd.Persistence.csproj (in 249 ms).
+  Restored C:\KSD-11A-work\ci4\src\Ksd.Engineering\Ksd.Engineering.csproj (in 249 ms).
+  Restored C:\KSD-11A-work\ci4\src\Ksd.Domain\Ksd.Domain.csproj (in 249 ms).
+  Restored C:\KSD-11A-work\ci4\src\Ksd.Integration\Ksd.Integration.csproj (in 249 ms).
+  Restored C:\KSD-11A-work\ci4\src\Ksd.Reporting.Documents\Ksd.Reporting.Documents.csproj (in 249 ms).
+  Restored C:\KSD-11A-work\ci4\src\Ksd.Presentation\Ksd.Presentation.csproj (in 249 ms).
+  Restored C:\KSD-11A-work\ci4\src\Ksd.App.Wpf\Ksd.App.Wpf.csproj (in 261 ms).
+  3 of 11 projects are up-to-date for restore.
+  Ksd.Abstractions -> C:\KSD-11A-work\ci4\src\Ksd.Abstractions\bin\Release\netstandard2.0\Ksd.Abstractions.dll
+  Ksd.Domain -> C:\KSD-11A-work\ci4\src\Ksd.Domain\bin\Release\netstandard2.0\Ksd.Domain.dll
+  Ksd.Application -> C:\KSD-11A-work\ci4\src\Ksd.Application\bin\Release\netstandard2.0\Ksd.Application.dll
+  Ksd.Infrastructure.Local -> C:\KSD-11A-work\ci4\src\Ksd.Infrastructure.Local\bin\Release\netstandard2.0\Ksd.Infrastructure.Local.dll
+  Ksd.Engineering -> C:\KSD-11A-work\ci4\src\Ksd.Engineering\bin\Release\netstandard2.0\Ksd.Engineering.dll
+  Ksd.Persistence -> C:\KSD-11A-work\ci4\src\Ksd.Persistence\bin\Release\netstandard2.0\Ksd.Persistence.dll
+  Ksd.Integration -> C:\KSD-11A-work\ci4\src\Ksd.Integration\bin\Release\netstandard2.0\Ksd.Integration.dll
+  Ksd.Presentation -> C:\KSD-11A-work\ci4\src\Ksd.Presentation\bin\Release\netstandard2.0\Ksd.Presentation.dll
+  Ksd.Reporting -> C:\KSD-11A-work\ci4\src\Ksd.Reporting\bin\Release\netstandard2.0\Ksd.Reporting.dll
+  Ksd.Reporting.Documents -> C:\KSD-11A-work\ci4\src\Ksd.Reporting.Documents\bin\Release\netstandard2.0\Ksd.Reporting.Documents.dll
+  Ksd.App.Wpf -> C:\KSD-11A-work\ci4\src\Ksd.App.Wpf\bin\Release\net48\KsdFoundationDesigner.exe
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:05.43
+exit 0
