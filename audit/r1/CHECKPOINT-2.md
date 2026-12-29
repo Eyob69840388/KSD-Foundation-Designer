@@ -35,3 +35,4 @@
 - 2026-12-29: CI-4 criteria frozen at 7343bb6 (DEV head c1430e2). DR-14 closed at 27d22a8 (T3d): 874/874 Linux, AUD-R1-032 CLOSED. DR-13 on R02 evidence 372ff6a: D6 PASS, option C supported with conditions, no blocker; AUD-R1-033 (MEDIUM) new. No PC use. STOPPED.
 - 2026-12-29: DR-15 (CI-4 aba1466) against the 7343bb6 freeze: 1000/1000 Linux, 20 of 23 mutants killed. AUD-R1-034 (HIGH: possible live instance opened into and exited), AUD-R1-035 and -036 (LOW) new; CI-4 not yet accepted. DR-16 (T3e a56a70d): AUD-R1-005 CLOSED. No PC use. STOPPED.
 - 2026-12-29: DR-17 (T3f 40918a6) accepted, no new finding. DR-18 (T3g 435d054): 1040/1040 Linux, AUD-R1-034/035/036 CLOSED, --fixture gated. CI-4 accepted on cloud evidence and fit for the native test (not production). STOPPED.
+- 2026-12-30: DR-19 native CI-4 evidence 8f0dfba: all §7 criteria PASS with the PM 00:10 rulings. AUD-R1-003, 008, 033 CLOSED; 009 OPEN (LOW). DR-20 (T3h) waits for DEV.

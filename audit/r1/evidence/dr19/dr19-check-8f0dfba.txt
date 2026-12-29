@@ -1,0 +1,47 @@
+## Hash files: H0 against each H1 (content = SHA-256 and length)
+A H1-before-close.txt: files 21->21; content changed []; gone []; new []; time only []
+A H1.txt: files 21->21; content changed []; gone []; new []; time only ['Y', 'Y$$', 'Y_', 'Y_1']
+B H1-before-close.txt: files 21->21; content changed []; gone []; new []; time only []
+B H1.txt: files 21->21; content changed []; gone []; new []; time only ['Y', 'Y$$', 'Y_', 'Y_1']
+B1 H1-before-close.txt: files 1->2; content changed []; gone []; new ['ebk']; time only []
+B1 H1.txt: files 1->2; content changed []; gone []; new ['ebk']; time only []
+B2 H1-before-close.txt: files 21->21; content changed []; gone []; new []; time only []
+B2 H1.txt: files 21->21; content changed []; gone []; new []; time only ['Y', 'Y$$', 'Y_', 'Y_1']
+B3 H1-before-close.txt: files 21->6; content changed []; gone ['K_0', 'K_I', 'K_J', 'K_M', 'msh', 'Y', 'Y$$', 'Y_', 'Y_1', 'Y00', 'Y01', 'Y02', 'Y03', 'Y04', 'Y05']; new []; time only []
+B3 H1.txt: files 21->6; content changed []; gone ['K_0', 'K_I', 'K_J', 'K_M', 'msh', 'Y', 'Y$$', 'Y_', 'Y_1', 'Y00', 'Y01', 'Y02', 'Y03', 'Y04', 'Y05']; new []; time only []
+B3 H1after-unlock.txt: files 21->6; content changed []; gone ['K_0', 'K_I', 'K_J', 'K_M', 'msh', 'Y', 'Y$$', 'Y_', 'Y_1', 'Y00', 'Y01', 'Y02', 'Y03', 'Y04', 'Y05']; new []; time only []
+B4 H1-before-close.txt: files 21->21; content changed []; gone []; new []; time only []
+B4 H1.txt: files 21->21; content changed []; gone []; new []; time only ['Y', 'Y$$', 'Y_', 'Y_1']
+B5 H1-before-close.txt: files 21->21; content changed []; gone []; new []; time only []
+B5 H1.txt: files 21->21; content changed []; gone []; new []; time only ['Y', 'Y$$', 'Y_', 'Y_1']
+C0 H1-before-close.txt: files 21->21; content changed []; gone []; new []; time only []
+C0 H1.txt: files 21->21; content changed []; gone []; new []; time only ['Y', 'Y$$', 'Y_', 'Y_1']
+L H1-before-close.txt: files 23->24; content changed []; gone []; new ['ebk']; time only []
+L H1.txt: files 23->24; content changed []; gone []; new ['ebk']; time only ['Y', 'Y$$', 'Y_', 'Y_1']
+S H1-after-first-close.txt: files 21->21; content changed []; gone []; new []; time only ['Y', 'Y$$', 'Y_', 'Y_1']
+S H1-before-close.txt: files 21->21; content changed []; gone []; new []; time only ['Y', 'Y$$', 'Y_', 'Y_1']
+S H1.txt: files 21->21; content changed []; gone []; new []; time only ['Y', 'Y$$', 'Y_', 'Y_1']
+
+## Reactions against the EV-04 I02 row 8 extraction of the same fixture
+A/isolated-reactions-20261229T201519Z.json: max |diff| over [('1', 'SLS1', 'Single Value'), ('1', 'ULS1', 'Single Value')] = 0.0; extra rows [('1', 'ENV1', 'Max'), ('1', 'ENV1', 'Min')]; copy PID 8656 != live PID 14184: True; closed without saving True; forced end False; folder deleted True; .EDB hash before = after True
+B/isolated-reactions-20261229T202013Z.json: max |diff| over [('1', 'SLS1', 'Single Value'), ('1', 'ULS1', 'Single Value')] = 0.0; extra rows [('1', 'ENV1', 'Max'), ('1', 'ENV1', 'Min')]; copy PID 4948 != live PID 2472: True; closed without saving True; forced end False; folder deleted True; .EDB hash before = after True
+S/isolated-reactions-20261229T202250Z.json: max |diff| over [('1', 'SLS1', 'Single Value'), ('1', 'ULS1', 'Single Value')] = 0.0; extra rows [('1', 'ENV1', 'Max'), ('1', 'ENV1', 'Min')]; copy PID 13068 != live PID 16536: True; closed without saving True; forced end False; folder deleted True; .EDB hash before = after True
+
+## Samples: window titles, ETABS processes, free memory (model names of row L masked)
+A/samples.csv: samples 252; max ETABS 2; min free 1.91 GB; licence in any title: False; titles {'ETABS': 282, 'ETABS Ultimate 22.7.0 - <model>': 261, 'ETABS Ultimate 22.7.0 - (Untitled)': 1}
+B/samples.csv: samples 206; max ETABS 2; min free 1.96 GB; licence in any title: False; titles {'ETABS': 206, 'ETABS Ultimate 22.7.0 - <model>': 214, 'ETABS Ultimate 22.7.0 - (Untitled)': 2, 'Choose Tables for Display': 11}
+B5/samples.csv: samples 259; max ETABS 2; min free 1.67 GB; licence in any title: False; titles {'ETABS Ultimate 22.7.0 - <model>': 268, 'Plugin Warning': 11, 'ETABS': 220, 'ETABS Ultimate 22.7.0 - (Untitled)': 1}
+L/samples.csv: samples 421; max ETABS 2; min free 2.07 GB; licence in any title: False; titles {'ETABS Ultimate 22.7.0 - <model>': 434, 'Choose Tables for Display': 14, 'Plugin Warning': 10, 'ETABS': 318, 'ETABS Ultimate 22.7.0 - (Untitled)': 2}
+S/samples.csv: samples 306; max ETABS 1; min free 2.29 GB; licence in any title: False; titles {'ETABS Ultimate 22.7.0 - <model>': 226, 'Choose Tables': 1, 'Choose Tables for Display': 10, 'Plugin Warning': 11, 'ETABS': 191, '': 50, 'ETABS Ultimate 22.7.0 - (Untitled)': 2}
+
+## Positive identification lines
+A/isolated-run-20261229T201519Z.txt: Copy instance positively identified: new PID 8656 (live PID 14184; it did not exist before the start). | Verdict: PASS
+B/isolated-run-20261229T202013Z.txt: Copy instance positively identified: new PID 4948 (live PID 2472; it did not exist before the start). | Verdict: PASS
+B1/isolated-run-20261229T203708Z.txt: - | Verdict: BLOCKED - The live model is not locked (not analysed, or changed since the analysis). Save the model 
+B2/isolated-run-20261229T204602Z.txt: Copy instance positively identified: new PID 12572 (live PID 9368; it did not exist before the start). | Verdict: BLOCKED - The copy opened unlocked: not analysed (a companion result file may be missing, or the resu
+B3/isolated-run-20261229T204412Z.txt: - | Verdict: BLOCKED - The live model is not locked (not analysed, or changed since the analysis). Save the model 
+B4/isolated-run-20261229T203858Z.txt: - | Verdict: BLOCKED - No point is selected in ETABS: select the support points, then run the plug-in again.
+B5/isolated-run-20261229T204051Z.txt: Copy instance positively identified: new PID 19216 (live PID 6396; it did not exist before the start). | Verdict: BLOCKED - The selection does not match the saved model: point 2 is not a restrained joint of the save
+L/isolated-run-20261229T204851Z.txt: Copy instance positively identified: new PID 10252 (live PID 3540; it did not exist before the start). | Verdict: PASS
+S/isolated-run-20261229T202250Z.txt: Copy instance positively identified: new PID 13068 (live PID 16536; it did not exist before the start). | Verdict: PASS
+S5/isolated-run-20261229T202512Z.txt: - | Verdict: BLOCKED - Sequential mode: 1 ETABS window(s) of yours are still open after 10 min. Save and close you

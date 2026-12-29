@@ -1103,3 +1103,66 @@ PM log 2026-12-29 20:50. Re-review of CI-4 against the frozen criteria (7343bb6)
 - Two DR-15 observations remain for the native run: O-2 (R2 requires every case to be finished) and O-3 (companion files and "SOURCE CHANGED" in parallel mode).
 
 **Verdict:** **CI-4 accepted on cloud evidence, and fit for the native CI-4 test**, on disposable engineer copies, per `NATIVE-TEST-CI4.md` at 435d054. This is not production authorization. Real-API acceptance depends on the native run.
+
+## DR-19: native CI-4 evidence, `evidence/r1-ci4-native` @ 8f0dfba (code 435d054), with the PM rulings of 2026-12-30 00:10
+
+Review of committed evidence only: no PC use, no ETABS. The tests themselves ran on the owner's Windows PC (KSD-FD-TESTER, 2026-12-29 23:00–23:55 EAT). **NOT FOR CONSTRUCTION.**
+
+The auditor's own checks are reproducible with `evidence/dr19/dr19-check.py` (output `dr19-check-8f0dfba.txt`). They re-derive every hash comparison, every reaction value, every PID and every window title from the raw files, not from the README.
+
+| §7 criterion (13-CI4-Frozen-References.md) | Evidence | Auditor verdict |
+|---|---|---|
+| 1. Fresh full copies; hash all files before and after | P3/P4; H0/H1 in every run | **PASS.** Opened with the Windows default open action from a script, not a physical double-click; this is the same shell verb, a recorded deviation, accepted |
+| 2. Before import: 0/3 cases, 0/3 combos | `screens/B-N0…`; A in the log (the screenshot belongs to the abandoned attempt and is excluded) | **PASS** |
+| 3. After import: the same counts; R02 probe gives the D1 state | `screens/A-N4…`, `B-N4…` (seen: 0 of 3, 0 of 3); `A/N5`, `B/N5` | **PASS, n = 2.** R02 build SHA-256 `4290…5A08` in both console files; the README's "5F08" is a typo. Cases on, combos off, display read rc 1, JointReact rc 1 |
+| 4. Save prompt recorded, not used as a criterion | N7 | **PASS** |
+| 5. 2 ETABS processes during the run, 1 after; run folder gone | samples (max 2; 1 in sequential), N3, JSON `tempFolderDeleted` | **PASS** |
+| 6. Values ULS1 75/−2100/270, SLS1 50/−1500/180 | Reactions JSON for A, B, S | **PASS.** All three runs are **bit-identical** to the EV-04 I02 row 8 extraction of the same fixture (max diff 0.0 N and N·mm) |
+| 7a. `.EDB` alone gives BLOCKED R3 | B1 | **PASS** |
+| 7b. Copy without `.Y*` gives BLOCKED R1/R2 | B2 | **PASS.** "The copy opened unlocked"; copy closed without saving; files restored and equal to H0 |
+| 7c. Point moved without saving | B3 | **PASS** with the R3 message. `GetCoordCartesian` **does** read the unsaved position (X = 10 mm). The move needs an unlock first, and ETABS deletes 15 result files on unlock, before KSD runs (the hash file is taken 71 s before the import) |
+| 8. n = 2 | A and B | **PASS** |
+| 9. Licence and memory with two instances | 5 two-instance runs (A, B, B2, B5, L) | **PASS.** No licence window in any sampled title. Peak about 1.1 GB for two instances; lowest free 1.67 GB |
+| 10. Model > 50 MB | Row L: 131.6 MB, 23 files, 5 supports, 61 cases | **Recorded:** 21.75 s in total, 535 rows. Owner's data is not committed (name scan clean) |
+
+**PM rulings of 00:10:**
+- **N6: agreed.** The repository test predates CI-5 and stops at the unacknowledged ENV1; it compared no number. The tester's separate check and the auditor's independent comparison above both match. Values: PASS. The test fix is T3h item 2.
+- **N8: agreed, with the amended criterion.**
+  - Content (SHA-256 and length) of every original is unchanged in every run (A, B, B2, B4, B5, S, L, and control C0).
+  - The only time-stamp changes are on `.Y`, `.Y$$`, `.Y_` and `.Y_1`, which C0 (no plug-in, no KSD) also changes.
+  - One addition for the procedure amendment: a **new `.ebk`** appears in B1 and L. ETABS writes it on open, before the plug-in runs, with content identical to the `.EDB` (B1: created 60 s before the import; L: same SHA-256 as the `.EDB`). The amended wording covers time stamps only; it should name the `.ebk` too.
+- **B5: agreed** (fixture defect: point 2 is the free column top at Z = 3000; row L covers multiple supports). Separately, the B5 message advises "re-run the analysis", which does not help when a free joint is selected. This is not in the T3h list (observation O-6).
+
+**NA status (07-Native-ETABS-Acceptance.md):**
+
+| Item | Status |
+|---|---|
+| NA-01 | D1 state repeated n = 2 (N5). D3 is superseded: the output-selection transaction is not in the product |
+| NA-02 | Done (DR-13) |
+| NA-03 | **PASS** |
+| NA-04 | **PASS** (B1, B2, B3; boundary disclosure DR-15) |
+| NA-05 | Multiple supports PASS (L); a rotated-axes refusal on Windows is **NOT RUN** |
+| NA-06 | Envelope and the multi-row linear-additive case are refused natively; RSA and nonlinear **NOT RUN** natively |
+| NA-07 | Units other than N-mm **NOT RUN** |
+| NA-08 | Superseded by positive identification: the attach path is not used; `--fixture` is TEST-ONLY |
+| NA-09 | Package: no CSI DLL; the extractor is the CI-4 build (SHA-256 `db57…`, not the R02 `4290…`); static audit on source (DR-18). A binary audit of the package is **NOT RUN** |
+| NA-10 | **PASS** |
+| NA-11 | Import to footing proposal shown; design and report from a native import, and import from the package folder, **NOT RUN** |
+
+**Finding status:**
+
+| Finding | Status | Reason |
+|---|---|---|
+| **AUD-R1-003 (HIGH)** | **CLOSED** at 435d054 and 8f0dfba | Live-session protection is established natively for the isolated-copy path: no Set on the live session; display selection unchanged (0/3 and 0/3; 56/56 and 60/60 in L); D1 state after the import (n = 2); originals unchanged in content; positive identification in every run. The research output-selection transaction is unreachable in shipped code (`GrantOutputSelection` returns null). |
+| **AUD-R1-008 (MEDIUM)** | **CLOSED** | The self-attested authorization has no effect in shipped code (`GrantOutputSelection` always refuses; `--diagnose` gives exit 64; `--fixture` is TEST-ONLY). The R02 build that honours it is research-only and not in the trial package. |
+| **AUD-R1-009** | **OPEN**, downgraded **MEDIUM → LOW** | Gaps 1 (n = 2), 2 (implemented option C), 3 (staleness) and 5 (two processes) are closed natively. Gap 4 remains: rotated-axes refusal, RSA/nonlinear refusal and kN-m units on Windows (NA-05/06/07). It blocks production, not the trial. |
+| **AUD-R1-033 (MEDIUM)** | **CLOSED** | Five two-instance runs with no licence window; memory recorded (lowest 1.67 GB); positive identification in both modes; sequential fallback works (S, and S5 never closes ETABS). Residual: one PC and one licence; TRIAL-GUIDE should say what to do if a licence prompt appears (O-7). |
+
+**Observations (no severity; for the PM):**
+- **O-5:** the README says the user profile was redacted, but one Windows profile folder name remains in `trial-1/T3c-ui-start.txt` line 13. It is not the owner's name; the PM decides whether to redact.
+- **O-6:** the B5 advice "re-run the analysis" is wrong for a free joint; "select support joints only" would help. Not in T3h.
+- **O-7:** TRIAL-GUIDE has no line on a licence prompt for the second instance (answer: use sequential). Also, its ETABS launch line sets `KSD_ALLOW_TEST_PROFILE=1` for ETABS, which also opens the `--fixture` gate for the extractor it starts. That mode is read-only (no Set reachable), but the variable is needed only by the app.
+- **O-8 (AUD-R1-023 class):** commit 8f0dfba is authored as an AI assistant identity with an AI co-author trailer, not a KSD role. It contains no model identifier.
+- **Tester findings 3, 4 and 7** are already in T3h (items 3, 4) or are ETABS behaviour (7). Finding 5 (unlock deletes the result files) is ETABS behaviour, now warned in TRIAL-GUIDE.
+
+**Verdict:** the native CI-4 evidence supports CI-4 for the trial on Windows. PASS on all §7 criteria, with the 00:10 rulings. AUD-R1-003, 008 and 033 are CLOSED; AUD-R1-009 stays OPEN (LOW). This is not production authorization.

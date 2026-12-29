@@ -780,3 +780,15 @@ No new finding.
 - **DR-17 (T3f):** no new finding. The seismic cap and the unknown-situation rule are verified by probe-dr17 (EQU 2400/2400, UPL 600/600); 7/7 mutants killed.
 - **Open:** AUD-R1-003 (HIGH), 008, 009, 013, 019, 033.
 - **CI-4:** accepted on cloud evidence and fit for the native test. Real-API acceptance is NOT RUN.
+
+## Addendum 23 (2026-12-30): DR-19, native CI-4 evidence (8f0dfba, code 435d054)
+
+| ID | Status | Evidence |
+|---|---|---|
+| AUD-R1-003 (HIGH) | **CLOSED** | `09-Delta-Reviews.md` DR-19. Live-session protection established natively on the isolated-copy path (display selection unchanged, D1 state n = 2, originals unchanged in content, positive identification) |
+| AUD-R1-008 | **CLOSED** | The authorization is unreachable in shipped code; the R02 build is not in the trial package |
+| AUD-R1-009 | **OPEN, MEDIUM → LOW** | Only gap 4 remains: rotated axes, RSA/nonlinear, kN-m natively (NA-05/06/07). Blocks production, not the trial |
+| AUD-R1-033 | **CLOSED** | Five two-instance runs, no licence window, memory recorded, sequential fallback works |
+
+- **Observations:** O-5 (one unredacted profile folder name), O-6 (B5 advice), O-7 (TRIAL-GUIDE licence line and the `--fixture` gate opened by the ETABS launch line), O-8 (AUD-R1-023 class: commit identity).
+- **Open:** AUD-R1-009 (LOW), 013, 019.
