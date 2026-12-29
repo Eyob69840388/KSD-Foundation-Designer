@@ -1038,3 +1038,68 @@ All are correct. No test weakened and no tolerance changed.
 T3e accepted.
 
 *Not reviewed in DR-15/16: DEV's later T3f (`40918a6`, report `0a143ae`, the AGENTS.md exception and the seismic EQU/UPL rule). It is outside the ranges of the PM's 20:10 order.*
+
+## DR-17: `dev/r1-trial-1` e33a17a..40918a6 (R1-T3f: AGENTS.md exception for the copy instance; seismic/accidental EQU/UPL rule); 0a143ae adds DEV's report text only
+
+PM log 2026-12-29 20:10 item 1, 20:15 (PO decision), 20:30 and 20:50. Cloud Linux only, no PC use. **NOT FOR CONSTRUCTION.**
+
+| Item | Where | Result |
+|---|---|---|
+| Five test projects at 40918a6 | Cloud Linux (auditor) | **1021 / 0 / 0 (Core 599, P0 230, Persistence 31, Presentation 114, Reporting 47); equals DEV's 1021** |
+| AGENTS.md exception text | Reading | PASS. It is limited to the instance KSD started, after G3, with one code site; the general prohibition stays. T3g adds the "positively identified" rule (20:50). |
+| `T3f_AgentsExceptionTests` | Reading, plus auditor static scan | PASS. Its regex finds the three calls only in `EtabsIsolatedCopySession.cs`, `ApplicationExit` only with `false`, and none in the plug-in, the live interface, the attached reader or the orchestrator. The plug-in project references no KSD assembly. A path check sits before `OpenFile`, and G3 before any Set or Results call. |
+| Seismic rule: probe-dr17 (300 of 600 EQU combinations declared seismic; same seed as DR-16) | Cloud Linux | **EQU 2400/2400, UPL 600/600.** The trace carries the situation code and the oracle factors in 600 of 600 (0.9 / 0 fundamental; min(γ, 1.0) seismic). GT01 SLS (0/600) and GT02 drained (236/400) disagree exactly as at 58d0fe9 and a56a70d (pre-existing, CI-10 stem weight; not a T3f effect). |
+| T3f mutation (7 mutants: seismic as fundamental, cap 1.1, unknown situation dropped from EQU or UPL, seismic surcharge 0, trace code lost, seismic blocked without P45/P46) | Cloud Linux | **7 of 7 killed** by DEV's tests |
+
+**Unknown situation:** checked as fundamental (0.9 / 0), and the trace shows code 9. This is the safe direction, as instructed.
+
+**Accidental combinations:** there is no class in R1. They map as EQU and take 0.9 / 0 (PM 20:30: stricter; the 1.0-cap class goes to the R2 backlog). No finding.
+
+**Verdict:** T3f accepted. **No new finding.**
+
+## DR-18: `dev/r1-trial-1` 0a143ae..435d054 (R1-T3g: AUD-R1-034, -035, -036, `--fixture` gate); dacf49c adds DEV's report text only
+
+PM log 2026-12-29 20:50. Re-review of CI-4 against the frozen criteria (7343bb6) and the DR-15 findings. Cloud Linux only, no PC use. **NOT FOR CONSTRUCTION.**
+
+| Item | Where | Result |
+|---|---|---|
+| Five test projects at 435d054 | Cloud Linux (auditor) | **1040 / 0 / 0** (Core 599, P0 248, Persistence 31, Presentation 115, Reporting 47); equals DEV's 1040 |
+| Auditor probe from DR-15 (P1–P5, renamed so it runs next to DEV's copy) | Cloud Linux | **5 / 5 PASS** (P1–P3 failed at aba1466) |
+| DEV's adoption of P1–P3 (`T3g_Aud034Tests`) | Reading | Same scenarios. The assertions are stricter than mine: BLOCKED with the PM's message, `Calls == ["release"]`, no forced end, no snapshot, folder deleted, originals untouched |
+| CI-4 mutation (35 mutants: the DR-15 set re-targeted, plus 12 new on identification, release and the gate) | Cloud Linux | **34 killed, 1 equivalent** (details below) |
+| Static scan (src, tools) | Cloud Linux | PASS (details below) |
+| `NATIVE-TEST-CI4.md` N5 and B3 | Reading | PASS. N5 names the R02 extractor (`research/ev-04c-r02` 372ff6a); its SHA-256 equals the one in the R02 evidence. B3 expects R3 "not locked"; a point-mismatch block is also accepted, and the operator records which one appeared |
+| Real ETABS API, plug-in, native test | — | **NOT RUN** (KSD-FD-TESTER, after this review) |
+
+**Static scan details:**
+- `OpenFile`, `ApplicationStart` and `ApplicationExit` appear only in `EtabsIsolatedCopySession.cs`, and there is no `ApplicationExit` on a start failure.
+- `Kill` appears only in `EndProcess(pid)`, which refuses a process that is not ETABS. All `GetProcessesByName` uses are listings.
+- The plug-in has no Set or Results call.
+
+**AUD-R1-034 (HIGH): CLOSED.**
+- **Before `OpenFile`,** the orchestrator lists the ETABS PIDs, starts the instance, and requires all of the following:
+  - the PID is known;
+  - the live PID is known;
+  - they differ;
+  - the PID did not exist before the start;
+  - it is the only new ETABS PID.
+- **Otherwise:** BLOCKED with "Copy instance could not be identified; nothing was opened; close any extra ETABS yourself". `ReleaseWithoutExit` is called and nothing is opened.
+- **Exit and forced end:** `CloseCopy` (`ApplicationExit(false)`, then the forced end by PID) runs only when `identified` is true.
+- **Start failures and late starts:** a start failure releases without exit, and so does a late start after the time-out.
+- **Mutation:** every relaxation of an identification condition is killed (N1, N3–N8), as are exiting an unidentified session (N2), skipping the release (N9), exiting a late start (M23′) and opening before identification (N12).
+- **Equivalent mutant M08′:** dropping `livePid.HasValue` from the forced-end guard survives, but it is equivalent. `CloseCopy` is reached only when `identified` is true, which already requires a known live PID different from the copy PID, and `ProcessId` is get-only. The guard is defence in depth.
+
+**AUD-R1-035 (LOW): CLOSED.** There are new tests for a same-length one-byte corruption (C3) and for a sibling folder `run-x2` (G3). M13 (the hash half of C3) and M07 (prefix without separator), which survived in DR-15, are now killed.
+
+**AUD-R1-036 (LOW): CLOSED.** N5 and B3 are corrected as above.
+
+**`--fixture` gate (DR-15 observation O-1): DONE.**
+- The tool refuses `--fixture` with exit 64 unless `KSD_ALLOW_TEST_PROFILE=1`, which is the same switch as the app's TEST-ONLY profile (a test pins them equal). The check happens before anything attaches.
+- Mutants N10 (gate always open) and N11 (tool skips the gate) are killed.
+
+**Residual notes (not findings):**
+- The identification relies on process listings that are [UNVERIFIED-API] on real Windows/ETABS (COM out-of-process start, `ApplicationStart` behaviour). The native test must show the positive-identification log line in both modes.
+- If identification fails, a KSD-started instance may be left running, and the engineer is told to close it; this is the PM's accepted trade-off.
+- Two DR-15 observations remain for the native run: O-2 (R2 requires every case to be finished) and O-3 (companion files and "SOURCE CHANGED" in parallel mode).
+
+**Verdict:** **CI-4 accepted on cloud evidence, and fit for the native CI-4 test**, on disposable engineer copies, per `NATIVE-TEST-CI4.md` at 435d054. This is not production authorization. Real-API acceptance depends on the native run.

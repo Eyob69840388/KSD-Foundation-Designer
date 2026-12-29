@@ -768,3 +768,15 @@ No new finding.
 | AUD-R1-035, -036 | **OPEN** | — | New (LOW) |
 | AUD-R1-033 | **OPEN** | — | Parallel and sequential modes implemented and tested on fakes (licence refusal, start time-out). Native evidence still required |
 | AUD-R1-003 (HIGH), -008, -009, -013, -019 | **OPEN** | — | Unchanged |
+
+## Addendum 22 (2026-12-29): DR-17 (T3f 40918a6) and DR-18 (T3g 435d054)
+
+| ID | Status | Closed at | Evidence |
+|---|---|---|---|
+| AUD-R1-034 | **CLOSED** | 435d054 | `09-Delta-Reviews.md` DR-18. Positive identification is required before `OpenFile`; an unidentified instance is released without exit. Auditor probe 5/5; mutants N1–N12 and M23′ killed; M08′ equivalent. |
+| AUD-R1-035 | **CLOSED** | 435d054 | Same-length C3 and sibling-folder G3 tests; M13 and M07 now killed |
+| AUD-R1-036 | **CLOSED** | 435d054 | N5 names the R02 extractor (SHA-256 matches the R02 evidence); B3 expects R3 |
+
+- **DR-17 (T3f):** no new finding. The seismic cap and the unknown-situation rule are verified by probe-dr17 (EQU 2400/2400, UPL 600/600); 7/7 mutants killed.
+- **Open:** AUD-R1-003 (HIGH), 008, 009, 013, 019, 033.
+- **CI-4:** accepted on cloud evidence and fit for the native test. Real-API acceptance is NOT RUN.
