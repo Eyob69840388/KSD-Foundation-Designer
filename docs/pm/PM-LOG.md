@@ -13,6 +13,16 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-29 18:45 EAT: Product Owner decision. Finish R1 first; R2-P1 deferred
+
+- **R2-P1 (the method documents in the 18:40 entry) is DEFERRED until R1 is released.** Do not start it.
+- The R2 order itself (F04, F05, sandbox, mat) stands.
+- **KSD-FD-DEV:** T3d only (2026-12-22 09:00 entry), cloud only. Then STOP.
+- **KSD-FD-AUDITOR:** DR-14 (T3d) only. Then review the R02 evidence (DR-13) when KSD-FD-TESTER pushes it.
+- **KSD-FD-TESTER:** R02 as soon as the PC has ≥ 2.5 GB free (18:20 entry).
+
+---
+
 ## 2026-12-29 18:40 EAT: Product Owner decision on R2 order (strap and combined footings before mats)
 
 ### R2 sequence
