@@ -68,14 +68,10 @@
   - B3 doc updated; AUD-R1-037 test added.
 - **Observation:** the O-5 redaction of `evidence/r1-ci4-native/trial-1/T3c-ui-start.txt` changed one line, but also converted the file from CRLF to LF (AUD-R1-010 class: evidence line endings). The content is otherwise identical.
 
-**Pending:** the mutation run of `evidence/dr21/t3i-mutants.py` (8 mutants I1–I8, P0 and Presentation suites). It was started in `/home/user/wt-t3im`, which will not exist in a new container. To re-run:
-
-```
-git worktree add /home/user/wt-t3im 9ed58fd
-python3 -I audit/r1/evidence/dr21/t3i-mutants.py <out.txt>
-```
-
-(the script has `W="/home/user/wt-t3im"` hard-coded). Expect I1–I7 killed. I8 (tooltip not bound in `Views.cs`, WPF) is probably not caught by a Linux test; if it survives, that is a LOW test gap or an observation.
+**Mutation run: done after this note was first written.** The results are in `evidence/dr21/t3i-mutation-summary-9ed58fd.txt`: **7 of 8 killed**.
+- **I4 survives:** the "not importable (n rows per support)" reason in the excluded-combinations list of the import is not asserted by any test. This is a wording gap, an **observation** under §9, not a finding.
+- **I8** (tooltip binding in `Views.cs`) **is** killed by a Presentation test.
+- No re-run is needed.
 
 **Then:** write the DR-21 section and the register addendum (close 037).
 

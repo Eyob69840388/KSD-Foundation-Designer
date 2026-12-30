@@ -1,0 +1,10 @@
+baseline: [('Ksd.P0.Tests', ('0', '256'), []), ('Ksd.Presentation.Tests', ('0', '118'), [])]
+I1 multi-row can be ticked                         KILLED [0, 1]
+I2 setter ignores CanInclude                       KILLED [0, 1]
+I3 tooltip message empty for multi-row             KILLED [0, 1]
+I4 excluded reason generic for multi-row           SURVIVED [0, 0]
+I5 free joint message reverts                      KILLED [3, 0]
+I6 free joint not blocked                          KILLED [3, 0]
+I7 app passes the TEST-ONLY switch to the tool     KILLED [1, 0]
+I8 tooltip not bound                               KILLED [0, 1]
+done
