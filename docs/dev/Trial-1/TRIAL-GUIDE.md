@@ -97,7 +97,7 @@ $env:KSD_EXTRACT_TOOL="$PWD\Extract\Ksd.Etabs.Extract.exe"; Start-Process "C:\Pr
 
    Do **not** add `KSD_ALLOW_TEST_PROFILE` to this line. It is for the program of section 2 only. The KSD started from ETABS therefore has no TEST-ONLY profile: use it to import and save the project, then open the saved project in the program started as in section 2 to design it.
 
-2. Open the disposable copy. It must be **analysed, saved and locked**, and **every load case must be finished**.
+2. Open the disposable copy. It must be **analysed, saved and locked**, and **every load case must be finished**. You can import right after **File > Save**: ETABS then reports a temporary `.$et` file, and KSD reads the saved `.EDB` beside it. If the `.EDB` is missing or older, KSD asks you to save the model as `.EDB` and run the analysis.
 3. Select the support joints only. A joint that is not a support stops the import.
 4. Click **Tools > myKsdEtabsPlugin**. KSD starts.
 5. In KSD, open **1 Import** and click **Extract from ETABS (read-only)…**.
@@ -112,6 +112,7 @@ $env:KSD_EXTRACT_TOOL="$PWD\Extract\Ksd.Etabs.Extract.exe"; Start-Process "C:\Pr
 - **Do not unlock a model that you want to keep.** ETABS deletes the result files at once, also when you do not save.
 - ETABS asks "Save current changes?" when you close, even when nothing changed. For a disposable copy, answer **No**.
 - A combination with two result rows per support (Max and Min, usual with wind and earthquake) shows "Not importable: 2 rows per support (R1 allows one)". Its Include box is disabled; point at the box to see why.
+- R1 imports results of **linear** analyses only. A combination that contains a nonlinear case (nonlinear static, P-Delta as a nonlinear case, staged construction, nonlinear time history) shows "Not importable: nonlinear results are outside R1", also when it has only its final state.
 - If an import is BLOCKED, the red text starts with "No reactions imported:" and the reason.
 
 ## Limitation in this version

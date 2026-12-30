@@ -206,7 +206,8 @@ namespace Ksd.Application
                 ", \"restraints\": [" + string.Join(", ", x.Restraints.Select(r => r ? "true" : "false")) + "], \"localAxesRotated\": " + B(x.LocalAxesRotated) + "}")));
             sb.Append("\n  ],\n  \"combinations\": [");
             sb.Append(string.Join(",", s.Combinations.OrderBy(x => x.Name, StringComparer.Ordinal).Select(x =>
-                "\n    {\"name\": " + S(x.Name) + ", \"type\": " + S(x.Type.ToString()) + ", \"rawType\": " + S(x.RawType) + "}")));
+                "\n    {\"name\": " + S(x.Name) + ", \"type\": " + S(x.Type.ToString()) + ", \"rawType\": " + S(x.RawType) +
+                (x.LinearOnly.HasValue ? ", \"linearOnly\": " + B(x.LinearOnly.Value) + ", \"linearityNote\": " + S(x.LinearityNote) : "") + "}")));   // R1-T3j
             sb.Append("\n  ],\n  \"reactions\": [");
             sb.Append(string.Join(",", s.Rows.OrderBy(x => x.SupportName, StringComparer.Ordinal).ThenBy(x => x.LoadCase, StringComparer.Ordinal)
                 .ThenBy(x => x.StepType, StringComparer.Ordinal).ThenBy(x => x.StepNum ?? 0).Select(x =>

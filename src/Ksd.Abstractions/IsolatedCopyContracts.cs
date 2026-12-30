@@ -63,6 +63,10 @@ namespace Ksd.Abstractions
         OperationResult<IReadOnlyList<CaseRunStatus>> ReadCaseStatus();
         OperationResult<IReadOnlyList<SourceSupport>> ReadSupports();
         OperationResult<IReadOnlyList<SourceCombination>> ReadCombinations();
+        /// <summary>R1-T3j: every load case of the copy with its analysis type (read only).</summary>
+        OperationResult<IReadOnlyList<SourceLoadCase>> ReadLoadCaseTypes();
+        /// <summary>R1-T3j: the items (cases and nested combinations) of one combination of the copy (read only).</summary>
+        OperationResult<IReadOnlyList<SourceComboItem>> ReadCombinationItems(string combination);
         /// <summary>Selects exactly these cases and combinations for output on the copy (this also adds them to the copy's display
         /// selection, EV-04C-R02 D2 to D4). Allowed only because the session holds a disposable copy.</summary>
         OperationResult<bool> SelectForOutput(IReadOnlyCollection<string> cases, IReadOnlyCollection<string> combinations);

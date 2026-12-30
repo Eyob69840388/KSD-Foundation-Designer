@@ -39,7 +39,12 @@ namespace Ksd.Presentation
                     s.GetProperty("x").GetDouble(), s.GetProperty("y").GetDouble(), s.GetProperty("z").GetDouble(),
                     s.GetProperty("restraints").EnumerateArray().Select(b => b.GetBoolean()).ToArray(), Nb(s.GetProperty("localAxesRotated")))).ToArray();
                 var com = r.GetProperty("combinations").EnumerateArray().Select(c => new SourceCombination(c.GetProperty("name").GetString()!,
-                    (SourceComboType)Enum.Parse(typeof(SourceComboType), c.GetProperty("type").GetString()!), c.GetProperty("rawType").GetString() ?? "")).ToArray();
+                    (SourceComboType)Enum.Parse(typeof(SourceComboType), c.GetProperty("type").GetString()!), c.GetProperty("rawType").GetString() ?? "")
+                {
+                    // R1-T3j: absent in older snapshots (null = not determined)
+                    LinearOnly = c.TryGetProperty("linearOnly", out var lo) && lo.ValueKind != JsonValueKind.Null ? lo.GetBoolean() : (bool?)null,
+                    LinearityNote = c.TryGetProperty("linearityNote", out var ln) ? ln.GetString() ?? "" : "",
+                }).ToArray();
                 var rows = r.GetProperty("reactions").EnumerateArray().Select(x => new SourceReactionRow(x.GetProperty("support").GetString()!,
                     x.GetProperty("case").GetString()!, x.GetProperty("stepType").GetString() ?? "", Nd(x.GetProperty("stepNum")),
                     x.GetProperty("F1").GetDouble(), x.GetProperty("F2").GetDouble(), x.GetProperty("F3").GetDouble(),
@@ -88,6 +93,8 @@ namespace Ksd.Presentation
         public int RowsFound { get; internal set; }
         /// <summary>R1-T3h: the largest number of result rows of this combination for one support (Max/Min, steps). R1 imports one.</summary>
         public int MaxRowsPerSupport { get; internal set; }
+        /// <summary>R1-T3j ruling 1: the reason a nonlinear (or undetermined) combination is outside R1; empty when linear.</summary>
+        public string NonlinearReason { get; internal set; } = "";
         public string Availability { get; internal set; } = "";
         /// <summary>
         /// Only concurrent (linear additive) combinations can be included (R1 gate, unchanged). Batch 11A-C1 U-2: a refused tick no longer
@@ -106,11 +113,12 @@ namespace Ksd.Presentation
             }
         }
         /// <summary>R1-T3i (PM log 2026-12-30 00:30): a "Not importable" combination (more than one result row per support) cannot be ticked either.</summary>
-        public bool CanInclude => Concurrent && MaxRowsPerSupport <= 1;
+        public bool CanInclude => Concurrent && NonlinearReason.Length == 0 && MaxRowsPerSupport <= 1;
         /// <summary>Batch 11A-C1 U-2 (Windows rerun): the check box of a refused row is disabled, so the explanation is shown from the start
         /// rather than only after a tick attempt the operator can no longer make. R1-T3i: also the tooltip of the disabled box.</summary>
         public string IncludeMessage => !Concurrent
             ? $"{Name} cannot be included: {Type} results (ETABS type {RawType}) are not concurrent (signs and simultaneity are lost). R1 accepts linear additive combinations only."
+            : NonlinearReason.Length > 0 ? $"{Name} cannot be included: {NonlinearReason}"
             : MaxRowsPerSupport > 1
             ? $"{Name} cannot be included: {MaxRowsPerSupport} result rows per support (Max/Min or steps) are not one concurrent set of reactions. R1 allows one row per support."
             : "";
@@ -122,6 +130,7 @@ namespace Ksd.Presentation
         public double UpliftFactor { get => _u; set => Set(ref _u, value); }
         public string ConfirmedBy { get => _confirmedBy; set => Set(ref _confirmedBy, value ?? ""); }
         public string R1Status => !Concurrent ? "Not concurrent: unsupported in R1"
+            : NonlinearReason.Length > 0 ? "Not importable: nonlinear results are outside R1"   // R1-T3j ruling 1
             : RowsFound == 0 ? "No result rows: not selected for output or not analysed"
             : MaxRowsPerSupport > 1 ? $"Not importable: {MaxRowsPerSupport} rows per support (R1 allows one)"   // R1-T3h (PM log 2026-12-30 00:10, item 3)
             : "Importable (engineer confirmation required)";
@@ -279,6 +288,7 @@ namespace Ksd.Presentation
                 {
                     Name = c.Name, Type = c.Type, RawType = c.RawType, Proposed = SituationProposal.Propose(c.Name), RowsFound = rows,
                     MaxRowsPerSupport = rows == 0 ? 0 : s.Rows.Where(r => r.LoadCase == c.Name).GroupBy(r => r.SupportName).Max(g => g.Count()),
+                    NonlinearReason = ReactionImport.NonlinearRefusal(c, s) is string nl ? nl.Substring("Not importable: ".Length) : "",
                     Availability = rows == 0 ? "no rows" : $"{rows} row(s) for {s.Rows.Where(r => r.LoadCase == c.Name).Select(r => r.SupportName).Distinct().Count()} support(s)",
                 };
                 row.Situation = row.Proposed;   // advisory only: the engineer must still confirm
@@ -354,7 +364,7 @@ namespace Ksd.Presentation
             var maps = Combinations.Where(c => c.Include).Select(c => new CombinationMapping(c.Name, c.Situation!.Value, c.PermanentFactor, c.SurchargeFactor, c.UpliftFactor, c.ConfirmedBy, c.SlsType)).ToArray();
             var ack = UnmappedCombinations.Count == 0 ? null : new UnmappedAcknowledgement(UnmappedCombinations, _ackBy, _ackUtc);
             var imported = new List<string>(); var excluded = new List<string>(); var blocked = new List<string>(); var made = new List<string>();
-            foreach (var c in Combinations.Where(c => !c.Include)) excluded.Add($"{c.Name}: {(!c.Concurrent ? "not concurrent (" + c.Type + ")" : c.MaxRowsPerSupport > 1 ? $"not importable ({c.MaxRowsPerSupport} rows per support)" : "not included by the engineer")}");
+            foreach (var c in Combinations.Where(c => !c.Include)) excluded.Add($"{c.Name}: {(!c.Concurrent ? "not concurrent (" + c.Type + ")" : c.NonlinearReason.Length > 0 ? "not importable (" + c.NonlinearReason + ")" : c.MaxRowsPerSupport > 1 ? $"not importable ({c.MaxRowsPerSupport} rows per support)" : "not included by the engineer")}");
             var s = ws.Document.Settings;
             var recs = new List<FoundationRecord>();
             foreach (var d in Definitions)

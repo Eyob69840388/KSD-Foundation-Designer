@@ -73,6 +73,9 @@ namespace Ksd.Application
         public const double MemoryWarningGb = 2.5;
         /// <summary>Largest coordinate difference between a live point and the copy's joint (m).</summary>
         public const double PointToleranceM = 0.001;
+        /// <summary>R1-T3j ruling 2: ETABS's temporary model file, reported as the model path right after File > Save.</summary>
+        public const string TempExtension = ".$et";
+        public const string SaveAsEdb = "Save the model as .EDB (File > Save) and run the analysis, then import.";
         public const string SaveAndRerun = "Save the model and re-run the analysis in ETABS first, then select the points and import again.";
         public const string MemoryAdvice = "A second ETABS instance needs about 0.5 GB. Close other programs, or use the sequential mode (save and close your own ETABS while KSD reads the copy).";
 
@@ -119,6 +122,14 @@ namespace Ksd.Application
                 if (live == null) throw new Blocked("No live selection from the ETABS plug-in. Select the support points in ETABS, then start KSD from the plug-in.");
                 if (live.Errors.Count > 0) throw new Blocked("The plug-in could not read the live session: " + string.Join("; ", live.Errors) + ".");
                 string original = live.ModelPath ?? "";
+                // R1-T3j ruling 2: right after File > Save, ETABS reports its temporary file <name>.$et; KSD uses the saved <name>.EDB beside it
+                // (checked below: it must exist and be saved at or after the .$et). The .$et is never opened or used as the model.
+                string? tempReported = null;
+                if (original.EndsWith(TempExtension, StringComparison.OrdinalIgnoreCase) && Path.IsPathRooted(original))
+                {
+                    tempReported = original;
+                    original = Path.Combine(Path.GetDirectoryName(original) ?? "", Path.GetFileNameWithoutExtension(original) + ".EDB");
+                }
                 run.OriginalModelPath = original; run.LiveProcessId = live.LiveProcessId;
                 if (original.Length == 0) throw new Blocked("The live model has no file name (never saved). " + SaveAndRerun);
                 if (!Path.IsPathRooted(original) || !original.EndsWith(".edb", StringComparison.OrdinalIgnoreCase)) throw new Blocked($"The live model path is not an absolute .EDB path: {original}.");
@@ -159,9 +170,21 @@ namespace Ksd.Application
 
                 // ---- 2. the complete file set of the saved model, every file fingerprinted before anything else (C1, C2)
                 var set = Ok(_files.ListModelFileSet(original), "Listing the model files");
-                if (!set.Any(f => string.Equals(f, original, StringComparison.OrdinalIgnoreCase)))
-                    throw new Blocked($"The model file {original} was not found among its files. " + SaveAndRerun);
+                var edbInSet = set.FirstOrDefault(f => string.Equals(f, original, StringComparison.OrdinalIgnoreCase));
+                if (edbInSet == null)
+                    throw new Blocked(tempReported != null
+                        ? $"ETABS reports the temporary file {tempReported}, and no saved model {Path.GetFileName(original)} is beside it. {SaveAsEdb}"
+                        : $"The model file {original} was not found among its files. " + SaveAndRerun);
+                if (tempReported != null) { original = edbInSet; run.OriginalModelPath = original; }   // the exact name on disk
                 before = FingerprintAll(set);
+                if (tempReported != null)
+                {
+                    var tempKey = Key(tempReported);
+                    var edbTime = before[Key(original)].LastWriteUtc;
+                    if (before.TryGetValue(tempKey, out var tempFp) && edbTime < tempFp.LastWriteUtc)
+                        throw new Blocked($"ETABS reports the temporary file {tempReported}, which is newer than the saved model {Path.GetFileName(original)} ({tempFp.LastWriteUtc:u} > {edbTime:u}). {SaveAsEdb}");
+                    log.Add($"The live session reports the temporary file {Path.GetFileName(tempReported)} (after File > Save); KSD uses the saved model {original}, saved {edbTime:u}{(before.ContainsKey(tempKey) ? $", not older than the .$et ({before[tempKey].LastWriteUtc:u})" : "")}.");
+                }
                 run.OriginalEdbSha256 = before[Key(original)].Sha256;
                 var results = set.Where(IsResultFile).ToArray();
                 // C5: advisory only, never the gate (the copy's lock state decides, C6)
@@ -237,6 +260,12 @@ namespace Ksd.Application
 
                 // ---- 4. selection for output and JointReact, on the verified copy only
                 var combos = Ok(session.ReadCombinations(), "Reading the combinations of the copy");
+                // R1-T3j ruling 1: R1 imports results of linear analyses only; mark every combination that contains a nonlinear case
+                var caseTypes = Ok(session.ReadLoadCaseTypes(), "Reading the load case types of the copy");
+                MarkLinearity(session, combos, caseTypes);
+                var nonlinearCases = caseTypes.Where(c => c.Kind != SourceCaseKind.Linear).Select(c => $"{c.Name} ({c.RawType})").ToArray();
+                log.Add(nonlinearCases.Length == 0 ? $"Load case types: all {caseTypes.Count} linear."
+                    : $"Load case types: not linear (outside R1): {string.Join(", ", nonlinearCases)}. Combinations containing them: {string.Join(", ", combos.Where(c => c.LinearOnly == false).Select(c => c.Name).OrderBy(n => n, StringComparer.Ordinal).DefaultIfEmpty("none"))}.");
                 var wantCases = (o.Cases ?? Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToArray();
                 var unknownCases = wantCases.Where(c => !status.Any(s => s.Name == c)).ToArray();
                 if (unknownCases.Length > 0) throw new Blocked("Requested load cases not in the model: " + string.Join(", ", unknownCases) + ".");
@@ -323,6 +352,51 @@ namespace Ksd.Application
             }
             log.Add($"Verdict: {EvidenceJson.VerdictText(res.Verdict)}{(res.Reason != null ? " - " + res.Reason : "")}");
             return res;
+        }
+
+        /// <summary>
+        /// R1-T3j: sets <see cref="SourceCombination.LinearOnly"/> for every combination, expanding nested combinations. A case that is not
+        /// linear, a case of unknown type, an item that is neither a case nor a combination, a cycle, or items that cannot be read make the
+        /// combination not importable (the safe side).
+        /// </summary>
+        private static void MarkLinearity(IIsolatedEtabsSession session, IReadOnlyList<SourceCombination> combos, IReadOnlyList<SourceLoadCase> cases)
+        {
+            var kind = cases.GroupBy(c => c.Name, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+            var byName = combos.ToDictionary(c => c.Name, StringComparer.Ordinal);
+            var memo = new Dictionary<string, (List<string> Bad, List<string> Linear)>(StringComparer.Ordinal);
+            (List<string> Bad, List<string> Linear) Expand(string combo, HashSet<string> path)
+            {
+                if (memo.TryGetValue(combo, out var done)) return done;
+                var bad = new List<string>(); var lin = new List<string>();
+                if (!path.Add(combo)) { bad.Add($"combination {combo} contains itself"); return (bad, lin); }
+                OperationResult<IReadOnlyList<SourceComboItem>> items;
+                try { items = session.ReadCombinationItems(combo); }
+                catch (Exception ex) { items = OperationResult<IReadOnlyList<SourceComboItem>>.Failure($"{ex.GetType().Name}: {ex.Message}", "isolated-combo-items"); }
+                if (!items.IsSuccess || items.Value == null) bad.Add($"the cases of {combo} could not be read ({items.Diagnostic})");
+                else if (items.Value.Count == 0) bad.Add($"{combo} has no cases");
+                else foreach (var it in items.Value)
+                {
+                    if (it.IsCombination)
+                    {
+                        if (!byName.ContainsKey(it.Name)) { bad.Add($"nested combination {it.Name} is unknown"); continue; }
+                        var sub = Expand(it.Name, path); bad.AddRange(sub.Bad); lin.AddRange(sub.Linear);
+                    }
+                    else if (!kind.TryGetValue(it.Name, out var c)) bad.Add($"{it.Name} (type not read)");
+                    else if (c.Kind == SourceCaseKind.Nonlinear) bad.Add($"{c.Name} ({c.RawType})");
+                    else if (c.Kind == SourceCaseKind.Unknown) bad.Add($"{c.Name} (type {c.RawType} not known to be linear)");
+                    else lin.Add(c.Name);
+                }
+                path.Remove(combo);
+                var r = (bad.Distinct().ToList(), lin.Distinct().ToList());
+                memo[combo] = r;
+                return r;
+            }
+            foreach (var c in combos)
+            {
+                var (bad, lin) = Expand(c.Name, new HashSet<string>(StringComparer.Ordinal));
+                c.LinearOnly = bad.Count == 0;
+                c.LinearityNote = bad.Count == 0 ? "linear cases: " + string.Join(", ", lin) : "nonlinear results are outside R1: " + string.Join("; ", bad);
+            }
         }
 
         public const string UnidentifiedMessage = "Copy instance could not be identified; nothing was opened; close any extra ETABS yourself";

@@ -148,8 +148,18 @@ namespace Ksd.Integration.Import
         public const double ElevationToleranceM = 0.001;
         /// <summary>Batch 06 follow-up 1: explicit R1 restriction shown with every non-concurrent rejection.</summary>
         public const string UnsupportedNotice =
-            "R1 imports only linear-additive combinations with one concurrent result row per support. Response-spectrum (RSA) results, " +
-            "envelopes, SRSS/absolute/range combinations and multi-step (time-history, staged, nonlinear) output are not concurrent and are unsupported in R1.";
+            "R1 imports only linear-additive combinations of linear load cases, with one concurrent result row per support. Response-spectrum (RSA) results, " +
+            "envelopes, SRSS/absolute/range combinations and multi-step (time-history, staged) output are not concurrent and are unsupported in R1. " +
+            "Results of nonlinear analyses (nonlinear static including P-Delta and staged construction, nonlinear time history), also final-state only, are outside R1.";
+
+        /// <summary>R1-T3j (PM log 2026-12-30 19:20, ruling 1): why a combination's analysis type keeps it out of R1, or null when it may be imported.</summary>
+        public static string? NonlinearRefusal(SourceCombination c, ReactionSnapshot snap)
+        {
+            if (c.LinearOnly == false) return "Not importable: nonlinear results are outside R1 (" + c.LinearityNote + ").";
+            if (c.LinearOnly == null && snap.IsolatedRun != null)
+                return "Not importable: the analysis type of its load cases was not determined; nonlinear results are outside R1. Import again.";
+            return null;
+        }
 
         public static FootingImport Map(ReactionSnapshot snap, FootingSourceDefinition def, IReadOnlyList<CombinationMapping> mappings)
         {
@@ -202,6 +212,7 @@ namespace Ksd.Integration.Import
                 var c = snap.Combinations.FirstOrDefault(x => x.Name == map.Name);
                 if (c == null) { Bad("Combination not found in the source model."); continue; }
                 if (c.Type != SourceComboType.LinearAdditive) { Bad($"Combination type {c.Type} (raw {c.RawType}) does not give concurrent reactions; only linear-additive combinations are imported. " + UnsupportedNotice); continue; }
+                if (NonlinearRefusal(c, snap) is string nl) { Bad(nl + " " + UnsupportedNotice); continue; }   // R1-T3j ruling 1
                 if (!Fin(map.PermanentFactor) || !Fin(map.SurchargeFactor) || !Fin(map.UpliftFactor) || map.PermanentFactor < 0 || map.SurchargeFactor < 0 || map.UpliftFactor < 0)
                 { Bad("Permanent, surcharge and uplift factors must be finite and non-negative."); continue; }
                 var acts = new List<PointAction>();

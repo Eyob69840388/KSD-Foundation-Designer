@@ -30,6 +30,7 @@
 
 | Step | Action | Record |
 |---|---|---|
+| P0 | **ETABS settings backup (PM log 2026-12-30 19:20, ruling 3), before any ETABS session.** With ETABS closed, copy `ETABS.ini` and the plug-in list (the files the T-009 tester backed up; record their paths) to the evidence folder outside the repository. **At the end** of the session, with ETABS closed, compare both with the backup and restore any that changed | Paths, SHA-256 before and after; "restored" or "unchanged" for each. Never commit `ETABS.ini` |
 | P1 | Build against the real API: `dotnet build tools/Ksd.Etabs.Extract -c Release -p:EtabsApiDll="C:\Program Files\Computers and Structures\ETABS 22\ETABSv1.dll"`, then the same for `tools/Ksd.Etabs.Plugin` and `src/Ksd.App.Wpf` | 0 errors; warnings listed |
 | P2 | Run the tests: `dotnet test KSD.FoundationDesigner.sln -c Release` | Totals per project. They must equal the DEV report (§8: the same count, 0 failures) |
 | P3 | Template: keep the B06 fixture folder (21 files, as in R02 `P1-template-files.txt`) in `C:\KSD-CI4\template\`. Never open it | Hash list T0 |
@@ -77,6 +78,17 @@ Each run uses a fresh engineer copy.
 | B4 | Select nothing; run the plug-in, import | BLOCKED "…select the support points…" |
 | B5 | **Two restrained joints (R1-T3h, PM log 2026-12-30 00:10).** Point 2 of the B06 fixture is not a restrained joint, so B06 cannot be used. Select two joints that are both supports in a disposable model that has them. If no such model is available, mark B5 "covered by row L" (row L selects several real supports) and record that | PASS, with rows for both points. The summary lists 2 points. With the B06 fixture, points 1 and 2 give BLOCKED because point 2 is not a support: that is the expected result for that set-up, not a B5 PASS |
 
+## T. R1-T3j re-test (PM log 2026-12-30 19:20)
+
+Disposable copies only, after P0. Build at the T3j commit or later.
+
+| Run | Set-up | Expected |
+|---|---|---|
+| T1 | **Save → import (ruling 2).** Fresh engineer copy (analysed, locked). Open it, select point 1, then **File > Save** with no other change. Run the plug-in, import | Record the `modelPath` in `live-*.txt` (expected `…\B06-F01-EV04.$et`). PASS, with the log line "The live session reports the temporary file B06-F01-EV04.$et (after File > Save); KSD uses the saved model …\B06-F01-EV04.EDB …". The values as in N6. The `.$et` is not opened: the copy instance shows the `.EDB` copy. If ETABS reports the model unlocked after the save, the expected result is BLOCKED by R3; record it |
+| T2 | **Save → import, second run.** Repeat T1 on another fresh copy | As T1 |
+| T3 | **Nonlinear refusal (ruling 1).** The T-009 9B set-up: a nonlinear static case `NLSTAT` (P-Delta, final state only) in combination `NLS1`, and `NLMULTI` (several states) in `NLM1`. Import | `NLS1` and `NLM1`: "Not importable: nonlinear results are outside R1", the Include box disabled, the reason as its tooltip. `isolated-run-*.txt` lists "Load case types: not linear (outside R1): NLMULTI (…), NLSTAT (…)". Record the type names ETABS gives. ULS1 and SLS1 still import with the N6 values |
+| T4 | **New API members (UNVERIFIED).** From T1 to T3 | `LoadCases.GetTypeOAPI` and `RespCombo.GetCaseList` worked: no "type rc=…" or "could not be read" in the log; record the reported type names of every case |
+
 ## L. Larger model (§7.10, if available)
 
 Use one model larger than 50 MB, as a disposable copy only. Run N0 to N3 and N8, in the parallel mode. Record the file count, the folder size, the copy, open, extraction and close times, and the lowest free memory.
@@ -85,7 +97,7 @@ Use one model larger than 50 MB, as a disposable copy only. Run N0 to N3 and N8,
 
 | Step | PASS / FAIL / BLOCKED / NOT RUN | Evidence file | Note |
 |---|---|---|---|
-| P1 to P5; N0 to N8 (runs A and B); S0 to S5; B1 to B5; L | | | |
+| P0 to P5; N0 to N8 (runs A and B); S0 to S5; B1 to B5; T1 to T4; L | | | |
 
 Also return:
 - licence behaviour and the lowest free memory for both modes (§7.9);

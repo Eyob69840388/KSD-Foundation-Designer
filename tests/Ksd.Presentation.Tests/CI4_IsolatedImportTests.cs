@@ -23,6 +23,8 @@ namespace Ksd.Presentation.Tests
                 Mode = ExtractionMode.Sequential, ModeChoice = "sequential: recommended by KSD at 1.10 GB free memory; chosen by the engineer",
                 OriginalEdbSha256 = "ab12", CopyForcedEnd = false,
             };
+            // R1-T3j: an isolated-copy snapshot carries the linearity of each combination (without it, its combinations are not importable)
+            foreach (var c in s.Combinations) { c.LinearOnly = true; c.LinearityNote = "linear cases: Dead, Live"; }
             return ReactionSnapshotJson.Serialize(s);
         }
 

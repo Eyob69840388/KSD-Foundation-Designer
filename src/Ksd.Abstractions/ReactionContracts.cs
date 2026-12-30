@@ -37,6 +37,49 @@ namespace Ksd.Abstractions
         public string Name { get; }
         public SourceComboType Type { get; }
         public string RawType { get; }
+        /// <summary>
+        /// R1-T3j (PM log 2026-12-30 19:20, ruling 1): true when every load case in the combination (nested combinations expanded) is of a
+        /// linear analysis type; false when one is nonlinear or its type could not be determined; null when the source did not determine it
+        /// (snapshots older than T3j, fixtures).
+        /// </summary>
+        public bool? LinearOnly { get; set; }
+        /// <summary>Why <see cref="LinearOnly"/> is false (the nonlinear cases, or what could not be read); for a linear combination, its cases.</summary>
+        public string LinearityNote { get; set; } = "";
+    }
+
+    /// <summary>R1-T3j: analysis kind of a load case. Only <see cref="Linear"/> results are importable in R1.</summary>
+    public enum SourceCaseKind { Linear, Nonlinear, Unknown }
+
+    /// <summary>R1-T3j: a load case of the source model and its analysis type (the CSI enum name, e.g. LinearStatic, NonlinearStatic).</summary>
+    public sealed class SourceLoadCase
+    {
+        public SourceLoadCase(string name, string rawType) { Name = name ?? ""; RawType = rawType ?? ""; Kind = Classify(RawType); }
+        public string Name { get; }
+        public string RawType { get; }
+        public SourceCaseKind Kind { get; }
+
+        /// <summary>
+        /// Linear: LinearStatic, LinearStaticMultiStep, LinearHistory, LinearDynamic, Modal (Eigen/Ritz), ResponseSpectrum, Buckling, HyperStatic.
+        /// Nonlinear: any type whose name contains "Nonlinear", and staged construction (a nonlinear static analysis in ETABS).
+        /// Anything else is Unknown, which R1 treats as not importable (the safe side).
+        /// </summary>
+        public static SourceCaseKind Classify(string rawType)
+        {
+            var t = (rawType ?? "").Trim();
+            if (t.IndexOf("Nonlinear", StringComparison.OrdinalIgnoreCase) >= 0 || t.IndexOf("Staged", StringComparison.OrdinalIgnoreCase) >= 0) return SourceCaseKind.Nonlinear;
+            if (t.StartsWith("Linear", StringComparison.OrdinalIgnoreCase) || t.StartsWith("Modal", StringComparison.OrdinalIgnoreCase)
+                || t.Equals("ResponseSpectrum", StringComparison.OrdinalIgnoreCase) || t.Equals("Buckling", StringComparison.OrdinalIgnoreCase)
+                || t.Equals("HyperStatic", StringComparison.OrdinalIgnoreCase)) return SourceCaseKind.Linear;
+            return SourceCaseKind.Unknown;
+        }
+    }
+
+    /// <summary>R1-T3j: one item of a combination: a load case, or a nested combination.</summary>
+    public sealed class SourceComboItem
+    {
+        public SourceComboItem(string name, bool isCombination) { Name = name ?? ""; IsCombination = isCombination; }
+        public string Name { get; }
+        public bool IsCombination { get; }
     }
 
     /// <summary>

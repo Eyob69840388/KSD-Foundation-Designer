@@ -100,6 +100,25 @@ namespace Ksd.P0.Tests
             public OperationResult<IReadOnlyList<SourceCombination>> ReadCombinations() => Step<IReadOnlyList<SourceCombination>>("combos", () =>
                 new[] { new SourceCombination("ULS1", SourceComboType.LinearAdditive, "0"), new SourceCombination("SLS1", SourceComboType.LinearAdditive, "0"), new SourceCombination("ENV1", SourceComboType.Envelope, "1") });
 
+            // R1-T3j: case types and combination items (ENV1 = ULS1 + SLS1, nested). Tests change these to add nonlinear content.
+            public Dictionary<string, string> CaseTypes = new Dictionary<string, string>
+                { ["Dead"] = "LinearStatic", ["Live"] = "LinearStatic", ["Modal"] = "Modal", ["~LLRF"] = "Modal" };
+            public Dictionary<string, SourceComboItem[]> ComboItems = new Dictionary<string, SourceComboItem[]>
+            {
+                ["ULS1"] = new[] { new SourceComboItem("Dead", false), new SourceComboItem("Live", false) },
+                ["SLS1"] = new[] { new SourceComboItem("Dead", false), new SourceComboItem("Live", false) },
+                ["ENV1"] = new[] { new SourceComboItem("ULS1", true), new SourceComboItem("SLS1", true) },
+            };
+            public List<string> ItemCalls = new List<string>(); public HashSet<string> FailItems = new HashSet<string>();
+            public OperationResult<IReadOnlyList<SourceLoadCase>> ReadLoadCaseTypes() => Step<IReadOnlyList<SourceLoadCase>>("casetypes", () =>
+                CaseTypes.Select(kv => new SourceLoadCase(kv.Key, kv.Value)).ToArray());
+            public OperationResult<IReadOnlyList<SourceComboItem>> ReadCombinationItems(string combination)
+            {
+                ItemCalls.Add(combination);
+                if (FailItems.Contains(combination)) return OperationResult<IReadOnlyList<SourceComboItem>>.Failure("injected GetCaseList failure", "test", apiReturnCode: 1);
+                return OperationResult<IReadOnlyList<SourceComboItem>>.Success(ComboItems.TryGetValue(combination, out var it) ? it : new SourceComboItem[0]);
+            }
+
             public OperationResult<bool> SelectForOutput(IReadOnlyCollection<string> cases, IReadOnlyCollection<string> combinations) => Step("select", () =>
             {
                 foreach (var c in cases.Concat(combinations)) Selected.Add(c);
@@ -225,7 +244,7 @@ namespace Ksd.P0.Tests
             var (r, l) = Run(Live());
             Assert.True(r.Verdict == Verdict.Pass, r.Reason);
             var s = l.Session;
-            Assert.Equal(new[] { "open", "identify", "status", "supports", "combos", "select", "reactions", "identify", "close" }, s.Calls);
+            Assert.Equal(new[] { "open", "identify", "status", "supports", "combos", "casetypes", "select", "reactions", "identify", "close" }, s.Calls);   // R1-T3j: + casetypes
             Assert.True(s.Closed);
             // the copy, not the original, was opened, in its own per-run folder under the KSD temp root
             Assert.NotEqual(_model, s.Opened);
@@ -410,7 +429,7 @@ namespace Ksd.P0.Tests
 
         // ------------------------------------------------------------------ injected failures at every step
         public static IEnumerable<object[]> SessionSteps() =>
-            new[] { "open", "identify", "status", "supports", "combos", "select", "reactions" }.SelectMany(s => new[] { new object[] { s, false }, new object[] { s, true } });
+            new[] { "open", "identify", "status", "supports", "combos", "casetypes", "select", "reactions" }.SelectMany(s => new[] { new object[] { s, false }, new object[] { s, true } });
 
         [Theory]
         [MemberData(nameof(SessionSteps))]
@@ -624,6 +643,7 @@ namespace Ksd.P0.Tests
                 "_model.File.OpenFile", "_model.GetVersion", "_model.GetModelFilename", "_model.GetModelIsLocked", "_model.GetPresentUnits",
                 "_model.Analyze.GetCaseStatus", "_model.PointObj.GetNameList", "_model.PointObj.GetRestraint", "_model.PointObj.GetCoordCartesian",
                 "_model.PointObj.GetLocalAxes", "_model.RespCombo.GetNameList", "_model.RespCombo.GetTypeOAPI",
+                "_model.RespCombo.GetCaseList", "_model.LoadCases.GetNameList", "_model.LoadCases.GetTypeOAPI",   // R1-T3j, read only
                 "_model.Results.Setup.SetCaseSelectedForOutput", "_model.Results.Setup.SetComboSelectedForOutput", "_model.Results.JointReact",
             };
             var used = Regex.Matches(code, @"\b(helper|app|_app|_model)\s*\.\s*([A-Za-z_]\w*(?:\s*\.\s*[A-Za-z_]\w*)*)").Cast<Match>()
@@ -631,7 +651,7 @@ namespace Ksd.P0.Tests
             var outside = used.Except(allowed).ToArray();
             Assert.True(outside.Length == 0, "outside the allowlist: " + string.Join(", ", outside));
             var raw = Code(Site).Split('\n');
-            var untagged = raw.Where(l => Regex.IsMatch(l, @"\b(helper|app|_app|_model)\s*\.\s*(CreateObjectProgID|ApplicationStart|ApplicationExit|SapModel|File|GetVersion|GetModelFilename|GetModelIsLocked|GetPresentUnits|Analyze|PointObj|RespCombo|Results)\b|new\s+Helper\s*\("))
+            var untagged = raw.Where(l => Regex.IsMatch(l, @"\b(helper|app|_app|_model)\s*\.\s*(CreateObjectProgID|ApplicationStart|ApplicationExit|SapModel|File|GetVersion|GetModelFilename|GetModelIsLocked|GetPresentUnits|Analyze|PointObj|RespCombo|Results|LoadCases)\b|new\s+Helper\s*\("))
                 .Where(l => !l.Contains("[UNVERIFIED-API]")).ToArray();
             Assert.True(untagged.Length == 0, "untagged: " + string.Join(" | ", untagged.Select(l => l.Trim())));
         }

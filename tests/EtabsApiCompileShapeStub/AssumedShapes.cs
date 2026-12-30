@@ -52,7 +52,18 @@ namespace ETABSv1
     public interface cLoadCases
     {
         int GetNameList(ref int NumberNames, ref string[] MyName);
+        int GetTypeOAPI(string Name, ref eLoadCaseType CaseType, ref int SubType);   // R1-T3j
     }
+
+    /// <summary>R1-T3j: assumed CSI load case types (names as in the public OAPI documentation; values unverified).</summary>
+    public enum eLoadCaseType
+    {
+        LinearStatic = 1, NonlinearStatic = 2, Modal = 3, ResponseSpectrum = 4, LinearHistory = 5, NonlinearHistory = 6, LinearDynamic = 7,
+        NonlinearDynamic = 8, MovingLoad = 9, Buckling = 10, SteadyState = 11, PowerSpectralDensity = 12, LinearStaticMultiStep = 13, HyperStatic = 14,
+    }
+
+    /// <summary>R1-T3j: item type of a combination (assumed).</summary>
+    public enum eCNameType { LoadCase = 0, LoadCombo = 1 }
 
     public interface cAnalyze
     {
@@ -73,6 +84,7 @@ namespace ETABSv1
     {
         int GetNameList(ref int NumberNames, ref string[] MyName);
         int GetTypeOAPI(string Name, ref int ComboType);
+        int GetCaseList(string Name, ref int NumberItems, ref eCNameType[] CNameType, ref string[] CName, ref double[] SF);   // R1-T3j
     }
 
     public interface cAnalysisResults

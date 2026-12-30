@@ -178,6 +178,43 @@ namespace Ksd.Infrastructure.Etabs
             catch (Exception ex) { return OperationResult<IReadOnlyList<SourceCombination>>.Failure($"{ex.GetType().Name}: {ex.Message}", "isolated-combos"); }
         }
 
+        /// <summary>R1-T3j: the analysis type of every load case (read only; the enum name is classified by <see cref="SourceLoadCase.Classify"/>).</summary>
+        public OperationResult<IReadOnlyList<SourceLoadCase>> ReadLoadCaseTypes()
+        {
+            if (_model == null) return NotOpen<IReadOnlyList<SourceLoadCase>>("isolated-case-types");
+            try
+            {
+                int n = 0; string[] names = new string[0];
+                int rc = _model.LoadCases.GetNameList(ref n, ref names);                           // [UNVERIFIED-API]
+                if (rc != 0) return OperationResult<IReadOnlyList<SourceLoadCase>>.Failure("LoadCases.GetNameList returned non-zero.", "isolated-case-types", apiReturnCode: rc);
+                var list = new List<SourceLoadCase>();
+                for (int i = 0; i < n; i++)
+                {
+                    eLoadCaseType t = default; int sub = 0;
+                    rc = _model.LoadCases.GetTypeOAPI(names[i], ref t, ref sub);                   // [UNVERIFIED-API] read-only
+                    list.Add(new SourceLoadCase(names[i], rc != 0 ? "rc=" + rc : t.ToString()));   // unreadable -> Unknown -> not importable
+                }
+                return OperationResult<IReadOnlyList<SourceLoadCase>>.Success(list);
+            }
+            catch (Exception ex) { return OperationResult<IReadOnlyList<SourceLoadCase>>.Failure($"{ex.GetType().Name}: {ex.Message}", "isolated-case-types"); }
+        }
+
+        /// <summary>R1-T3j: the cases and nested combinations of one combination (read only; scale factors are not used).</summary>
+        public OperationResult<IReadOnlyList<SourceComboItem>> ReadCombinationItems(string combination)
+        {
+            if (_model == null) return NotOpen<IReadOnlyList<SourceComboItem>>("isolated-combo-items");
+            try
+            {
+                int n = 0; eCNameType[] types = new eCNameType[0]; string[] names = new string[0]; double[] sf = new double[0];
+                int rc = _model.RespCombo.GetCaseList(combination, ref n, ref types, ref names, ref sf);   // [UNVERIFIED-API] read-only
+                if (rc != 0) return OperationResult<IReadOnlyList<SourceComboItem>>.Failure("RespCombo.GetCaseList returned non-zero.", "isolated-combo-items", apiReturnCode: rc);
+                var list = new List<SourceComboItem>();
+                for (int i = 0; i < n; i++) list.Add(new SourceComboItem(names[i], types[i] == eCNameType.LoadCombo));
+                return OperationResult<IReadOnlyList<SourceComboItem>>.Success(list);
+            }
+            catch (Exception ex) { return OperationResult<IReadOnlyList<SourceComboItem>>.Failure($"{ex.GetType().Name}: {ex.Message}", "isolated-combo-items"); }
+        }
+
         public OperationResult<bool> SelectForOutput(IReadOnlyCollection<string> cases, IReadOnlyCollection<string> combinations)
         {
             if (_model == null) return NotOpen<bool>("isolated-select");
