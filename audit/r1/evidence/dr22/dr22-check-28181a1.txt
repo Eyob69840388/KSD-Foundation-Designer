@@ -1,0 +1,30 @@
+## Hash files: H0 against each H1 (content = SHA-256 and length)
+9A H1.txt: files 21->21; content changed []; gone []; new []; time only ['Y', 'Y$$', 'Y_', 'Y_1']
+9B H1-before-close.txt: files 25->25; content changed ['ebk']; gone []; new []; time only []
+9B H1-resume.txt: files 25->25; content changed []; gone []; new []; time only []
+9B H1.txt: files 25->25; content changed ['ebk']; gone []; new []; time only ['Y', 'Y$$', 'Y_', 'Y_1']
+9C H1-before-close.txt: files 21->21; content changed []; gone []; new []; time only []
+9C H1-opened-before-KSD.txt: files 21->21; content changed ['$et', 'EDB', 'ico', 'msh']; gone []; new []; time only ['Y', 'Y$$', 'Y_', 'Y_1']
+9C H1-resume.txt: files 21->21; content changed ['$et', 'ebk', 'EDB', 'ico', 'msh']; gone []; new []; time only ['Y', 'Y$$', 'Y_', 'Y_1']
+9C H1.txt: files 21->21; content changed []; gone []; new []; time only ['Y', 'Y$$', 'Y_', 'Y_1']
+9D H1-before-close.txt: files 20->21; content changed []; gone []; new ['ebk']; time only []
+9D H1.txt: files 20->21; content changed []; gone []; new ['ebk']; time only ['Y', 'Y$$', 'Y_', 'Y_1']
+9E H1-before-close.txt: files 21->21; content changed []; gone []; new []; time only []
+9E H1.txt: files 21->21; content changed []; gone []; new []; time only ['Y', 'Y$$', 'Y_', 'Y_1']
+
+## Reactions against the EV-04 I02 row 8 extraction of the same fixture
+9B/isolated-reactions-20261230T154423Z.json: max |diff| over [('1', 'SLS1', 'Single Value'), ('1', 'ULS1', 'Single Value')] = 0.0; extra rows [('1', 'ENV1', 'Max'), ('1', 'ENV1', 'Min'), ('1', 'NLM1', 'Max'), ('1', 'NLM1', 'Min'), ('1', 'NLS1', 'Single Value'), ('1', 'RSA1', 'Max'), ('1', 'RSA1', 'Min')]; copy PID 6464 != live PID 9468: True; closed without saving True; forced end False; folder deleted True; .EDB hash before = after True
+9D/isolated-reactions-20261230T160152Z.json: max |diff| over [('1', 'SLS1', 'Single Value'), ('1', 'ULS1', 'Single Value')] = 1.4551915228366852e-11; extra rows [('1', 'ENV1', 'Max'), ('1', 'ENV1', 'Min')]; copy PID 20904 != live PID 6692: True; closed without saving True; forced end False; folder deleted True; .EDB hash before = after True
+9E/isolated-reactions-20261230T155900Z.json: max |diff| over [('1', 'SLS1', 'Single Value'), ('1', 'ULS1', 'Single Value')] = 0.0; extra rows [('1', 'ENV1', 'Max'), ('1', 'ENV1', 'Min')]; copy PID 17392 != live PID 15028: True; closed without saving True; forced end False; folder deleted True; .EDB hash before = after True
+
+## Samples: window titles, ETABS processes, free memory (model names of row L masked)
+9B/samples.csv: samples 221; max ETABS 2; min free 1.23 GB; licence in any title: False; titles {'ETABS': 249, 'ETABS Ultimate 22.7.0 - <model>': 232, 'ETABS Ultimate 22.7.0 - (Untitled)': 1}
+9C/samples.csv: samples 174; max ETABS 1; min free 1.79 GB; licence in any title: False; titles {'ETABS Ultimate 22.7.0 - <model>': 174, 'Plugin Warning': 28, 'ETABS': 134}
+9D/samples.csv: samples 222; max ETABS 2; min free 1.4 GB; licence in any title: False; titles {'ETABS Ultimate 22.7.0 - <model>': 234, 'Plugin Warning': 17, 'ETABS': 219, 'ETABS Ultimate 22.7.0 - (Untitled)': 2}
+9E/samples.csv: samples 279; max ETABS 2; min free 1.41 GB; licence in any title: False; titles {'ETABS Ultimate 22.7.0 - <model>': 289, 'Plugin Warning': 17, 'ETABS': 245, 'ETABS Ultimate 22.7.0 - (Untitled)': 2}
+
+## Positive identification lines
+9B/isolated-run-20261230T154423Z.txt: Copy instance positively identified: new PID 6464 (live PID 9468; it did not exist before the start). | Verdict: PASS
+9C/isolated-run-20261230T155117Z.txt: - | Verdict: BLOCKED - The live model path is not an absolute .EDB path: C:\KSD-CI4\engineer-9C\B06-F01-EV04.$et.
+9D/isolated-run-20261230T160152Z.txt: Copy instance positively identified: new PID 20904 (live PID 6692; it did not exist before the start). | Verdict: PASS
+9E/isolated-run-20261230T155900Z.txt: Copy instance positively identified: new PID 17392 (live PID 15028; it did not exist before the start). | Verdict: PASS

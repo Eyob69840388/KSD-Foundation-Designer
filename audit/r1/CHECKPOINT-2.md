@@ -37,3 +37,4 @@
 - 2026-12-29: DR-17 (T3f 40918a6) accepted, no new finding. DR-18 (T3g 435d054): 1040/1040 Linux, AUD-R1-034/035/036 CLOSED, --fixture gated. CI-4 accepted on cloud evidence and fit for the native test (not production). STOPPED.
 - 2026-12-30: DR-19 native CI-4 evidence 8f0dfba: all §7 criteria PASS with the PM 00:10 rulings. AUD-R1-003, 008, 033 CLOSED; 009 OPEN (LOW). DR-20 (T3h) waits for DEV.
 - 2026-12-30: DR-20 T3h 3dff331 accepted: 1046/1046 Linux, 8/9 mutants, N6 fix verified on native snapshots. AUD-R1-037 (LOW, test gap) new. Open: 009 (LOW), 013, 019, 037. STOPPED.
+- 2026-12-30: HANDOVER.md written. DR-21 regression 1052/1052 (mutation pending), DR-22 checks done (write-up pending), DR-23 waits for T3j.
