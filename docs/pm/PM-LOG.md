@@ -13,6 +13,16 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-30 06:50 EAT: T3i delivered (`9ed58fd`, report `0594c20`, 1052 tests)
+
+- **Accepted for audit**, including DEV's extra one-line hardening: the app strips `KSD_ALLOW_TEST_PROFILE` from the extraction tool's environment, so `--fixture` stays locked. It is the safe direction; the auditor verifies it.
+- **AUDITOR:** DR-21 on `6ca90c4..9ed58fd`.
+- **KSD-FD-TESTER, after T-009 in the same session (Part B):**
+  - rebuild `KSD-Trial-1` from `0594c20` (Release build, WPF/Presentation tests, package, hashes, start test);
+  - keep the previous package as a backup folder.
+
+---
+
 ## 2026-12-30 06:45 EAT: PM ruling for T-009 (a), rotated support axes
 
 ETABS 22.7 offers no joint local-axes assignment, either through the API or in the Assign > Joint menu.
