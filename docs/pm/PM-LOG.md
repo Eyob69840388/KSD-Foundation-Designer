@@ -13,6 +13,20 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-30 06:45 EAT: PM ruling for T-009 (a), rotated support axes
+
+ETABS 22.7 offers no joint local-axes assignment, either through the API or in the Assign > Joint menu.
+
+- **Time-box:** the model text-file route (export to .e2k, edit and import, on a disposable copy only) gets at most 15 minutes.
+- **If ETABS rejects it or offers no such keyword:** record T-009 (a) as **NOT APPLICABLE on ETABS 22.7**. Attach the evidence (menu screenshot, API member list, e2k attempt).
+- **KSD's refusal of rotated axes stays covered by its unit tests.** The auditor confirms that coverage in the review.
+- **Do not edit any binary model file.**
+- **Continue with (b) and (c).**
+
+**Note for the evidence:** setting units and saving through the API unlocked the copy. Analyse last, as the tester did.
+
+---
+
 ## 2026-12-30 05:20 EAT: DR-19/DR-20 accepted (`a9c34b9`, `02ccf6c`). AUD-R1-003 (HIGH), 008 and 033 CLOSED; path to the R1 release
 
 **Open findings:**
