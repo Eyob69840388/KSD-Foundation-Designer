@@ -13,6 +13,50 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-30 19:20 EAT: T-009 done; evidence pushed (`evidence/r1-009-native` @ `28181a1`); PM rulings; T3j
+
+- **Push:** from the tester's bundle (SHA-256 `fe9a69fc…b095`, verified). Evidence, report and TRIAL-GUIDE only; no `src`/`tests`/`tools` changes. Author KSD-FD-TESTER.
+- **Results:**
+  - (a) rotated support axes: NOT APPLICABLE on ETABS 22.7 (no GUI, API or e2k route); covered by the unit test `Batch06_ReactionImportTests.cs:184`;
+  - (b) RSA and multi-step nonlinear: refused, with a reason;
+  - (c) kN-m live session: values correct, including the support at X = 6 m;
+  - Part B: trial package rebuilt from `0594c20` (1052 tests; 87 files, hashes correct; start test passed).
+
+### PM rulings
+
+1. **Nonlinear, final state only (NLS1): refuse in R1.** R1 imports results of linear analyses only, as the import notice already says. Any nonlinear case or a combination containing one is "Not importable: nonlinear results are outside R1", untickable, and refused if forced. Lifting this is an R2 topic.
+2. **Import right after File > Save (live model reported as `.$et`): a defect to fix.** Saving and then importing is normal work. Fix:
+   - when the live session reports a `.$et`, KSD resolves the sibling `<name>.EDB` in the same folder;
+   - it requires that `.EDB` to exist with a timestamp at or after the `.$et`, and the live model to be locked/analysed;
+   - it then proceeds with the `.EDB` file set as the copy source;
+   - otherwise BLOCKED with "Save the model as .EDB (File > Save) and run the analysis, then import";
+   - never read or copy the `.$et` as the model.
+
+   Re-test natively (save → import, two runs).
+3. **ETABS settings incident:** ETABS crashed on exit during the tester's set-up and reset its settings.
+   - The tester restored the plug-in list from its backup.
+   - `ETABS.ini` (recent files, personal options) had no backup and is lost; this is reported to the owner.
+   - **New rule for KSD-FD-TESTER:** back up `ETABS.ini` **and** the plug-in list before any ETABS session, and restore both at the end if they changed.
+
+### T3j: instruction to KSD-FD-DEV (cloud only, from `0594c20`, then merge in `28181a1` docs)
+
+- Implement rulings 1 and 2, with tests (a fake live session reporting `.$et`; a missing or older `.EDB`; nonlinear cases and combinations).
+- Update the import notice and TRIAL-GUIDE.
+- Update `NATIVE-TEST-CI4.md`: a new row "save → import" and the ETABS.ini backup step.
+- Report, then STOP.
+
+### AUDITOR
+
+- DR-21 (T3i), if not done.
+- DR-22: the T-009 evidence `28181a1`.
+- DR-23: T3j.
+
+### TESTER, later
+
+A short native re-test of the save → import row and NLS1 refusal on disposable copies, with the ETABS.ini backup rule.
+
+---
+
 ## 2026-12-30 06:50 EAT: T3i delivered (`9ed58fd`, report `0594c20`, 1052 tests)
 
 - **Accepted for audit**, including DEV's extra one-line hardening: the app strips `KSD_ALLOW_TEST_PROFILE` from the extraction tool's environment, so `--fixture` stays locked. It is the safe direction; the auditor verifies it.
