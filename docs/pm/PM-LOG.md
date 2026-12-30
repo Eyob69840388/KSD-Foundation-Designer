@@ -13,6 +13,28 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-30 20:20 EAT: owner request. An identical twin of three repositories under `kinarchitecture`
+
+**Repositories:** `KSD-Foundation-Designer`, `ksd-foundation-docs.` and `Ethiopian-standards-CES-`.
+- Copy every branch, tag and the full history.
+- `Eyob69840388` stays the working origin for all sessions.
+- The twin is refreshed by re-running the mirror.
+- Issues and comments (issue #8), settings and Actions are not copied by Git; that is a GitHub limitation.
+
+### Steps
+
+1. The owner, signed in to GitHub as `kinarchitecture`, creates three **empty** repositories with exactly those names: no README, licence or .gitignore. Private is recommended.
+2. A session on the owner's PC (whose Git is signed in as `kinarchitecture`) runs, per repository R:
+   - `git clone --bare https://github.com/Eyob69840388/R.git C:\KSD-mirror\R.git`
+   - `git -C C:\KSD-mirror\R.git push --all https://github.com/kinarchitecture/R.git`
+   - `git -C C:\KSD-mirror\R.git push --tags https://github.com/kinarchitecture/R.git`
+3. **Verify:** `git ls-remote` of both sides lists the same branch and tag heads.
+   - An empty source repository: nothing to push; record "empty".
+   - No ETABS, no credential changes, no other changes on the PC.
+   - Report the comparison table.
+
+---
+
 ## 2026-12-30 20:00 EAT: PM handover
 
 - **T3j delivered:** `ceb559f`, 1086 tests; DEV wrote its handover (`ecd42a3`, `9f5d5f5`).
