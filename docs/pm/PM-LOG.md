@@ -13,6 +13,14 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-30 20:00 EAT: PM handover
+
+- **T3j delivered:** `ceb559f`, 1086 tests; DEV wrote its handover (`ecd42a3`, `9f5d5f5`).
+- **Auditor:** handover `53d2803`/`0070be4`; DR-21 and DR-22 checks done but not written up, DR-23 open.
+- **This PM session hands over:** see `docs/pm/PM-HANDOVER.md` and `docs/pm/NEW-SESSION-PROMPT-KSD-FD-PM.md` on this branch.
+
+---
+
 ## 2026-12-30 19:20 EAT: T-009 done; evidence pushed (`evidence/r1-009-native` @ `28181a1`); PM rulings; T3j
 
 - **Push:** from the tester's bundle (SHA-256 `fe9a69fc…b095`, verified). Evidence, report and TRIAL-GUIDE only; no `src`/`tests`/`tools` changes. Author KSD-FD-TESTER.
