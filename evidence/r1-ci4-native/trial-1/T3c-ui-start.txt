@@ -10,7 +10,7 @@ page '4 Review': 129 elements; process alive True
 page '5 Report': 38 elements; process alive True
 Extract from ETABS (read-only).
 Extract from ETABS (read-only).
-Ksd.Etabs.Extract (isolated copy of the saved model; the live session is only read): C:\Users\AXIAL_QA\Desktop\Foundation design\KSD-Trial-1\Extract\Ksd.Etabs.Extract.exe
+Ksd.Etabs.Extract (isolated copy of the saved model; the live session is only read): C:\Users\<user>\Desktop\Foundation design\KSD-Trial-1\Extract\Ksd.Etabs.Extract.exe
 dialog: Open ETABS reaction snapshot
 ETABS 22.7.0 | model D:\KSD-B09\disposable.EDB | locked yes | captured 2026-12-01 00:00:00Z | adapter simulated-fixture
 Origin SIMULATED; model file SHA-256 before (none) after (none) - NOT CONFIRMED UNCHANGED

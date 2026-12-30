@@ -221,13 +221,16 @@ namespace Ksd.Application
                 var supports = Ok(session.ReadSupports(), "Reading the supports of the copy");
                 var restrained = supports.Where(s => s.Restraints.Any(r => r)).ToDictionary(s => s.Name, StringComparer.Ordinal);
                 var problems = new List<string>();
+                var notSupports = new List<string>();   // R1-T3i (O-6): a free joint is a selection error, not a stale analysis
                 foreach (var p in live.Points)
                 {
-                    if (!restrained.TryGetValue(p.Name, out var j)) { problems.Add($"point {p.Name} is not a restrained joint of the saved model"); continue; }
+                    if (!restrained.TryGetValue(p.Name, out var j)) { notSupports.Add($"Point {p.Name} is not a support: select support joints only."); continue; }
                     double dx = j.X * copyUnit - p.X * liveUnit, dy = j.Y * copyUnit - p.Y * liveUnit, dz = j.Z * copyUnit - p.Z * liveUnit;
                     if (Math.Abs(dx) > PointToleranceM + 1e-9 || Math.Abs(dy) > PointToleranceM + 1e-9 || Math.Abs(dz) > PointToleranceM + 1e-9)
                         problems.Add(string.Format(CultureInfo.InvariantCulture, "point {0} differs between the live session and the saved model by ΔX {1:0.#} mm, ΔY {2:0.#} mm, ΔZ {3:0.#} mm", p.Name, dx * 1000, dy * 1000, dz * 1000));
                 }
+                if (notSupports.Count > 0)
+                    throw new Blocked(string.Join(" ", notSupports) + (problems.Count > 0 ? " Also, the selection does not match the saved model: " + string.Join("; ", problems) + ". " + SaveAndRerun : ""));
                 if (problems.Count > 0) throw new Blocked("The selection does not match the saved model: " + string.Join("; ", problems) + ". " + SaveAndRerun);
                 log.Add($"Consistency: {live.Points.Count} selected point(s) found in the copy within 1 mm.");
                 Step();

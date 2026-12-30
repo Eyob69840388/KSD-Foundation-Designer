@@ -48,5 +48,40 @@ namespace Ksd.Presentation.Tests
             Assert.Equal(1, c["ULS1"].MaxRowsPerSupport); Assert.Equal(2, c["ULS-EQ"].MaxRowsPerSupport);
             Assert.DoesNotContain(vm.Session.Combinations, x => x.MaxRowsPerSupport > 1 && x.R1Status.StartsWith("Importable"));
         }
+
+        [Fact]   // R1-T3i (PM log 2026-12-30 00:30 and 05:20 item 1): the Include box of a "Not importable" combination is disabled, with the reason
+        public void The_include_box_of_a_not_importable_combination_is_disabled_with_the_reason()
+        {
+            var vm = new ImportViewModel(new ProjectWorkspace(T.Doc(), new TestProfiles()), new ScriptedUi());
+            vm.LoadText(RowLLike());
+            var c = vm.Session.Combinations.ToDictionary(x => x.Name);
+            foreach (var n in new[] { "ULS-EQ", "ULS-MIX" })
+            {
+                Assert.False(c[n].CanInclude);
+                c[n].Include = true;
+                Assert.False(c[n].Include);   // refused, as for a non-concurrent combination
+            }
+            Assert.Equal("ULS-EQ cannot be included: 2 result rows per support (Max/Min or steps) are not one concurrent set of reactions. R1 allows one row per support.", c["ULS-EQ"].IncludeMessage);
+            Assert.Contains("3 result rows per support", c["ULS-MIX"].IncludeMessage);
+            Assert.True(c["ULS1"].CanInclude); Assert.Equal("", c["ULS1"].IncludeMessage);
+            c["ULS1"].Include = true; Assert.True(c["ULS1"].Include);
+            Assert.True(c["SLS-NONE"].CanInclude);   // no rows: unchanged (the import explains it)
+        }
+
+        [Fact]   // the WPF grid binds the disabled box's tooltip to the reason and shows it on a disabled box
+        public void The_grid_shows_the_reason_as_the_tooltip_of_the_disabled_box()
+        {
+            var views = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "src/Ksd.App.Wpf/Views.cs"));
+            Assert.Contains(".Check(\"Include\", nameof(CombinationRow.Include), nameof(CombinationRow.CanInclude), nameof(CombinationRow.IncludeMessage))", views);
+            Assert.Contains("ToolTipService.ShowOnDisabledProperty, true", views);
+            Assert.Contains("new Setter(FrameworkElement.ToolTipProperty, new Binding(toolTipPath)", views);
+        }
+
+        private static string Root()
+        {
+            var d = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
+            while (d != null && !System.IO.File.Exists(System.IO.Path.Combine(d.FullName, "KSD.FoundationDesigner.sln"))) d = d.Parent;
+            return d!.FullName;
+        }
     }
 }

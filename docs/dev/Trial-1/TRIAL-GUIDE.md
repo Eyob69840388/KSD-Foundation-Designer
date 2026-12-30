@@ -89,11 +89,13 @@ The plug-in only reads your open model. KSD copies the saved files, opens that c
 
 **Each time**
 
-1. Close ETABS. Open PowerShell in the folder `KSD-Trial-1` and run this line. It starts ETABS with the settings that KSD needs. The settings are not stored on the PC.
+1. Close ETABS. Open PowerShell in the folder `KSD-Trial-1` and run this line. It starts ETABS with the setting that the import needs. The setting is not stored on the PC.
 
 ```powershell
-$env:KSD_ALLOW_TEST_PROFILE="1"; $env:KSD_EXTRACT_TOOL="$PWD\Extract\Ksd.Etabs.Extract.exe"; Start-Process "C:\Program Files\Computers and Structures\ETABS 22\ETABS.exe"
+$env:KSD_EXTRACT_TOOL="$PWD\Extract\Ksd.Etabs.Extract.exe"; Start-Process "C:\Program Files\Computers and Structures\ETABS 22\ETABS.exe"
 ```
+
+   Do **not** add `KSD_ALLOW_TEST_PROFILE` to this line. It is for the program of section 2 only. The KSD started from ETABS therefore has no TEST-ONLY profile: use it to import and save the project, then open the saved project in the program started as in section 2 to design it.
 
 2. Open the disposable copy. It must be **analysed, saved and locked**, and **every load case must be finished**.
 3. Select the support joints only. A joint that is not a support stops the import.
@@ -102,14 +104,15 @@ $env:KSD_ALLOW_TEST_PROFILE="1"; $env:KSD_EXTRACT_TOOL="$PWD\Extract\Ksd.Etabs.E
 6. If less than 2.5 GB of memory is free, KSD asks which mode to use:
    - **Yes = sequential.** KSD asks you to save and close ETABS. It waits up to 10 minutes and never closes ETABS itself. Open your model again afterwards.
    - **No = parallel.** A second ETABS opens beside yours for some seconds. Do not touch it.
-7. Continue with step 7 of section 3.
+   - **If a licence window or licence message appears** for the second ETABS: cancel it and do not change any licence. KSD then reports that the second ETABS could not start and offers the sequential mode: choose **Yes = sequential**.
+7. Save the project (**File > Save**). Close this KSD, start the program as in section 2, open the saved project and continue with step 7 of section 3.
 
 **Good to know**
 
 - **Do not unlock a model that you want to keep.** ETABS deletes the result files at once, also when you do not save.
 - ETABS asks "Save current changes?" when you close, even when nothing changed. For a disposable copy, answer **No**.
-- A combination with two result rows per support (Max and Min, usual with wind and earthquake) shows "Importable" in the list, but the import refuses it. This is safe.
-- If an import is BLOCKED, the red text gives the reason. The line "Reactions read from a disposable copy" can also appear there; then nothing was imported.
+- A combination with two result rows per support (Max and Min, usual with wind and earthquake) shows "Not importable: 2 rows per support (R1 allows one)". Its Include box is disabled; point at the box to see why.
+- If an import is BLOCKED, the red text starts with "No reactions imported:" and the reason.
 
 ## Limitation in this version
 

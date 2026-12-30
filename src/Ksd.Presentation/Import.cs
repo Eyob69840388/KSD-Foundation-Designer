@@ -98,18 +98,22 @@ namespace Ksd.Presentation
             get => _include;
             set
             {
-                if (value && !Concurrent)
+                if (value && !CanInclude)
                 {
                     Raise(nameof(IncludeMessage)); Raise(nameof(Include)); return;
                 }
                 Set(ref _include, value);
             }
         }
-        public bool CanInclude => Concurrent;
+        /// <summary>R1-T3i (PM log 2026-12-30 00:30): a "Not importable" combination (more than one result row per support) cannot be ticked either.</summary>
+        public bool CanInclude => Concurrent && MaxRowsPerSupport <= 1;
         /// <summary>Batch 11A-C1 U-2 (Windows rerun): the check box of a refused row is disabled, so the explanation is shown from the start
-        /// rather than only after a tick attempt the operator can no longer make.</summary>
-        public string IncludeMessage => Concurrent ? ""
-            : $"{Name} cannot be included: {Type} results (ETABS type {RawType}) are not concurrent (signs and simultaneity are lost). R1 accepts linear additive combinations only.";
+        /// rather than only after a tick attempt the operator can no longer make. R1-T3i: also the tooltip of the disabled box.</summary>
+        public string IncludeMessage => !Concurrent
+            ? $"{Name} cannot be included: {Type} results (ETABS type {RawType}) are not concurrent (signs and simultaneity are lost). R1 accepts linear additive combinations only."
+            : MaxRowsPerSupport > 1
+            ? $"{Name} cannot be included: {MaxRowsPerSupport} result rows per support (Max/Min or steps) are not one concurrent set of reactions. R1 allows one row per support."
+            : "";
         public DesignSituation? Situation { get => _situation; set => Set(ref _situation, value); }
         /// <summary>CI-7: the engineer declares the type of an SLS combination; KSD proposes nothing.</summary>
         public SlsCombinationType SlsType { get => _sls; set => Set(ref _sls, value); }
@@ -350,7 +354,7 @@ namespace Ksd.Presentation
             var maps = Combinations.Where(c => c.Include).Select(c => new CombinationMapping(c.Name, c.Situation!.Value, c.PermanentFactor, c.SurchargeFactor, c.UpliftFactor, c.ConfirmedBy, c.SlsType)).ToArray();
             var ack = UnmappedCombinations.Count == 0 ? null : new UnmappedAcknowledgement(UnmappedCombinations, _ackBy, _ackUtc);
             var imported = new List<string>(); var excluded = new List<string>(); var blocked = new List<string>(); var made = new List<string>();
-            foreach (var c in Combinations.Where(c => !c.Include)) excluded.Add($"{c.Name}: {(c.Concurrent ? "not included by the engineer" : "not concurrent (" + c.Type + ")")}");
+            foreach (var c in Combinations.Where(c => !c.Include)) excluded.Add($"{c.Name}: {(!c.Concurrent ? "not concurrent (" + c.Type + ")" : c.MaxRowsPerSupport > 1 ? $"not importable ({c.MaxRowsPerSupport} rows per support)" : "not included by the engineer")}");
             var s = ws.Document.Settings;
             var recs = new List<FoundationRecord>();
             foreach (var d in Definitions)

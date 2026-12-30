@@ -236,7 +236,7 @@ namespace Ksd.P0.Tests
         public void K5_point_7_not_in_the_copy_is_blocked_naming_7()
         {
             var (r, l) = RunK(K(("7", 0, 0, 0)));
-            AssertBlockedAndClean(r, l, "point 7 is not a restrained joint");
+            AssertBlockedAndClean(r, l, "Point 7 is not a support: select support joints only.");   // R1-T3i (O-6): wording; still names 7
         }
 
         [Fact]

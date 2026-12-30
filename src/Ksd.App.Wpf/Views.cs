@@ -110,7 +110,7 @@ namespace Ksd.App.Wpf
             return g;
         }
 
-        public static DataGrid Check(this DataGrid g, string header, string path, string? enabledPath = null)
+        public static DataGrid Check(this DataGrid g, string header, string path, string? enabledPath = null, string? toolTipPath = null)
         {
             var col = new DataGridCheckBoxColumn { Header = header, Binding = new Binding(path) { Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged }, IsReadOnly = false };
             if (enabledPath != null)
@@ -118,6 +118,12 @@ namespace Ksd.App.Wpf
                 // Batch 11A-C1 U-2: rows that the gate refuses show a disabled check box instead of a tick that reverts.
                 var style = new Style(typeof(CheckBox));
                 style.Setters.Add(new Setter(UIElement.IsEnabledProperty, new Binding(enabledPath)));
+                if (toolTipPath != null)
+                {
+                    // R1-T3i: the reason is the tooltip of the disabled box (ShowOnDisabled, otherwise WPF hides it)
+                    style.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new Binding(toolTipPath) { TargetNullValue = null }));
+                    style.Setters.Add(new Setter(ToolTipService.ShowOnDisabledProperty, true));
+                }
                 col.ElementStyle = style;
                 var edit = new Style(typeof(CheckBox));
                 edit.Setters.Add(new Setter(UIElement.IsEnabledProperty, new Binding(enabledPath)));
@@ -274,7 +280,7 @@ namespace Ksd.App.Wpf
             root.Children.Add(Ui.Box("R1 restriction", rsa));
 
             var combos = Ui.Grid(s.Combinations, readOnly: false, maxHeight: 260)
-                .Check("Include", nameof(CombinationRow.Include), nameof(CombinationRow.CanInclude)).Col("Combination", nameof(CombinationRow.Name)).Col("ETABS type", nameof(CombinationRow.RawType))
+                .Check("Include", nameof(CombinationRow.Include), nameof(CombinationRow.CanInclude), nameof(CombinationRow.IncludeMessage)).Col("Combination", nameof(CombinationRow.Name)).Col("ETABS type", nameof(CombinationRow.RawType))
                 .Col("Result availability", nameof(CombinationRow.Availability)).Combo("Situation", nameof(CombinationRow.Situation), Enum.GetValues(typeof(DesignSituation))).Combo("SLS type", nameof(CombinationRow.SlsType), Enum.GetValues(typeof(Ksd.Engineering.Pipeline.SlsCombinationType)))
                 .Col("γ_G", nameof(CombinationRow.PermanentFactor), editable: true, format: "0.###").Col("γ_Q surcharge", nameof(CombinationRow.SurchargeFactor), editable: true, format: "0.###")
                 .Col("γ uplift", nameof(CombinationRow.UpliftFactor), editable: true, format: "0.###").Col("Confirmed by (engineer)", nameof(CombinationRow.ConfirmedBy), editable: true)

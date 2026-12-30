@@ -362,8 +362,9 @@ namespace Ksd.P0.Tests
         public void A_selected_point_that_is_not_a_support_of_the_saved_model_is_blocked()
         {
             var (r, l) = Run(Live(point: "7"));
-            AssertBlockedAndClean(r, l, "point 7 is not a restrained joint of the saved model");
-            Assert.Contains(EvidenceText.SaveAndRerun, r.Reason);
+            // R1-T3i (O-6, PM log 2026-12-30 05:20 item 3): a free joint is a selection error; re-running the analysis does not help
+            AssertBlockedAndClean(r, l, "Point 7 is not a support: select support joints only.");
+            Assert.DoesNotContain("re-run the analysis", r.Reason);
             Assert.DoesNotContain("select", l.Session.Calls);
             AssertNoRunFolderLeft();
         }

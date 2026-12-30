@@ -107,6 +107,8 @@ namespace Ksd.App.Wpf
             if (choice.Reason.IndexOf('"') >= 0) throw new InvalidOperationException("Mode reason contains a quote character.");
             var psi = new ProcessStartInfo(_tool, $"--isolated-copy --live \"{_live}\" --out \"{outDir}\" --mode {choice.ToolArgument} --mode-reason \"{choice.Reason}\"")
             { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            // R1-T3i (DR-19 O-7): the TEST-ONLY switch is for the app only; the extractor never inherits it, so its --fixture gate stays closed
+            psi.EnvironmentVariables.Remove(Ksd.Abstractions.FixtureModeGate.Variable);
             using (var p = Process.Start(psi)!)
             {
                 var stdout = p.StandardOutput.ReadToEndAsync(); var stderr = p.StandardError.ReadToEndAsync();
