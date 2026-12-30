@@ -13,6 +13,50 @@ every session (KSD-FD-DEV, KSD-FD-AUDITOR, KSD-FD-TESTER).
 
 ---
 
+## 2026-12-30 05:20 EAT: DR-19/DR-20 accepted (`a9c34b9`, `02ccf6c`). AUD-R1-003 (HIGH), 008 and 033 CLOSED; path to the R1 release
+
+**Open findings:**
+- 009 (LOW): Windows checks still to do: rotated support axes refused, RSA/nonlinear combinations refused, kN-m units.
+- 013: release gate. No final PASS until the check sets and parameters are approved.
+- 019: parameter evidence.
+- 037 (LOW): a test gap.
+
+### Remaining work to the R1 release
+
+| # | Who | Work |
+|---|---|---|
+| 1 | DEV, T3i (cloud) | Polish batch (below) |
+| 2 | TESTER, T-009 (owner's PC) | Native mini-run on disposable B06 copies for AUD-R1-009 |
+| 3 | Owner | Add the licensed CES 149 and CES 158 copies to the CES repository |
+| 4 | AUDITOR | Gate 1: confirm parameters P01–P46 and the clause opinions against CES; resolve 019 |
+| 5 | PO | Approve the R1 check sets and code profile values (release gate 013) |
+| 6 | DEV + AUDITOR | Batch 11B: final acceptance, then the PO releases R1 for internal design use |
+
+### T3i: instruction to KSD-FD-DEV (cloud only, from `6ca90c4`)
+
+1. Disable the Include box of "Not importable" combinations, with the reason as a tooltip (PM 00:30).
+2. `NATIVE-TEST-CI4.md` B3: unlock first, and unlocking deletes the result files (PM 00:30).
+3. **O-6:** when a selected point is not a restrained joint, say "Point <n> is not a support: select support joints only", not "re-run the analysis".
+4. **O-7 TRIAL-GUIDE:**
+   - add "if a licence prompt appears, choose sequential mode";
+   - set `KSD_ALLOW_TEST_PROFILE=1` for the app only, not in the ETABS launch line.
+5. **AUD-R1-037:** add the test for the summary when KSD's own instance cannot be closed by exit or forced end.
+6. **O-5:** redact the remaining profile folder name in `evidence/r1-ci4-native/trial-1/T3c-ui-start.txt` by a forward commit on `dev/r1-trial-1`. The evidence branch stays unchanged; no history rewrite.
+
+Report, frozen range for the auditor (DR-21). Then STOP.
+
+### T-009: TESTER brief (step 5), later, at a time the owner chooses
+
+Disposable B06 copies only, each derived from the template. Committed as `KSD-FD-TESTER`. Models chosen only by the owner.
+
+- **(a)** Rotate the local axes of one support; expect import refusal with a reason.
+- **(b)** Add an RSA case and a nonlinear case; expect them listed as not importable and refused if ticked.
+- **(c)** Set the model units to kN-m; expect correct values (row 3.3) after unit handling.
+
+Same PC rules as step 4. Evidence on branch `evidence/r1-009-native`. Then STOP.
+
+---
+
 ## 2026-12-30 00:30 EAT: T3h delivered (`3dff331`, report `6ca90c4`, 1046 tests); PM rulings
 
 - **B3 procedure:** amend `NATIVE-TEST-CI4.md` B3. Moving a point needs the engineer to unlock first, and unlocking deletes the result files at once. On a disposable copy only. The expected message stays R3 "not locked". It goes into the next DEV batch (documents only).
