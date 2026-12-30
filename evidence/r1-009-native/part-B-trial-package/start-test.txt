@@ -1,0 +1,23 @@
+window: KSD Foundation Designer - R1; version file 2026-12-30T15:21:08.2474984Z
+page 'Project setup': 722 elements; process alive True
+page '1 Import': 236 elements; process alive True
+page 'Foundations': 262 elements; process alive True
+page 'Design settings': 294 elements; process alive True
+page '2 Design': 105 elements; process alive True
+page '3 Group': 169 elements; process alive True
+page 'Plan': 46 elements; process alive True
+page '4 Review': 129 elements; process alive True
+page '5 Report': 38 elements; process alive True
+Extract from ETABS (read-only)…
+Extract from ETABS (read-only)…
+Ksd.Etabs.Extract (isolated copy of the saved model; the live session is only read): C:\Users\<user>\Desktop\Foundation design\KSD-Trial-1\Extract\Ksd.Etabs.Extract.exe
+dialog: Open ETABS reaction snapshot
+ETABS 22.7.0 | model D:\KSD-B09\disposable.EDB | locked yes | captured 2026-12-01 00:00:00Z | adapter simulated-fixture
+Origin SIMULATED; model file SHA-256 before (none) after (none) - NOT CONFIRMED UNCHANGED
+RSA-X
+Not concurrent: unsupported in R1
+SLS1
+Importable (engineer confirmation required)
+ULS1
+error windows: 0
+stopped own process 13364

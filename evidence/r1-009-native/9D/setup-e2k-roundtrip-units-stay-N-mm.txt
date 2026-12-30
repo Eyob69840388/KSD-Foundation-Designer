@@ -1,0 +1,24 @@
+ApplicationStart: rc 0
+OpenFile: rc 0
+opened: database units N_mm_C, present units N_mm_C
+SetPresentUnits(kN_m_C): rc 0
+ExportFile e2k: rc 0
+   e2k:   UNITS  "N"  "MM"  "C"  
+   e2k:   STORY "Story1"  HEIGHT 3000 MASTERSTORY "Yes"  
+   e2k:   FRAMESECTION  "KSDCOL"  MATERIAL "KSDCONC"  SHAPE "Concrete Rectangular"  D 400 B 400 
+   e2k:   CONCRETESECTION  "KSDCOL"  LONGBARMATERIAL "A615Gr60"  CONFINEBARMATERIAL "A615Gr60"  TYPE "Column"  PATTERN "R-5-3"  TRANSREINF "TIES"  DESIGNCHECK "DESIGN"  COVER 40 LONGBARAREA 314.2 CONFINEBARAREA 78.5 CONFINEBARSPACING 150 NUMCONFINEBARS3 3 NUMCONFINEBARS2 3 
+   e2k:   POINTASSIGN  "1"  "Base"  RESTRAINT "UX UY UZ RX RY RZ"  
+   e2k:   LINEASSIGN  "C1"  "Story1"  SECTION "KSDCOL"  MINNUMSTA 3 AUTOMESH "YES"  MESHATINTERSECTIONS "YES"  
+   e2k:   POINTLOAD  "1"  "Story1"  TYPE "FORCE"  LC "Dead"    FZ -1000000
+   e2k:   POINTLOAD  "1"  "Story1"  TYPE "FORCE"  LC "Live"  FX 50000  FZ -500000
+ImportFile e2k (new model): rc 0
+imported: database units N_mm_C, present units kN_m_C
+Save: rc 0
+RunAnalysis (no save afterwards): rc 0
+locked True, database units N_mm_C, present units kN_m_C, file C:\KSD-CI4\engineer-9D\B06-F01-EV04.EDB
+JointReact(1): rc 0
+  row ULS1 step 'Single Value': F -75 0 2100 M 0 -225 0
+  row SLS1 step 'Single Value': F -50 0 1500 M 0 -150 0
+  row ENV1 step 'Max': F -50 0 2100 M 0 -150 0
+  row ENV1 step 'Min': F -75 0 1500 M 0 -225 0
+ApplicationExit(save: false): rc 0

@@ -1,0 +1,7 @@
+Verdict: BLOCKED - The live model path is not an absolute .EDB path: C:\KSD-CI4\engineer-9C\B06-F01-EV04.$et.
+No reactions imported: The live model path is not an absolute .EDB path: C:\KSD-CI4\engineer-9C\B06-F01-EV04.$et. (run 20261230T155117Z-71bf379c; the live ETABS session was only read).
+Mode: parallel (parallel: chosen by the engineer although free memory was 1.86 GB, below 2.5 GB). Original model: C:\KSD-CI4\engineer-9C\B06-F01-EV04.$et, .EDB SHA-256 .
+Copy: 0 files, 0 bytes, 0 ms. ETABS open: 0 ms. Extraction: 0 ms. Close: 0 ms. Total: 2 ms.
+Free memory before / after: unknown / 1.79 GB.
+Selected points: .
+No separate ETABS instance was started. Temporary folder deleted: yes. Original model files unchanged: yes.

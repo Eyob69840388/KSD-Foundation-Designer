@@ -1,0 +1,39 @@
+ApplicationStart: rc 0
+OpenFile C:\KSD-CI4\engineer-9B\B06-F01-EV04.EDB: rc 0
+opened: locked True, units N_mm_C
+SetModelIsLocked(false): rc 0
+RSX SetCase: rc 0
+RSX SetLoads U1 UnifRS 980.665 mm/s2: rc 0
+RSX SetModalCase: rc 0
+NLSTAT SetCase (nonlinear static): rc 0
+NLSTAT SetLoads Dead+Live: rc 0
+NLSTAT SetGeometricNonlinearity(P-Delta): rc 0
+NLSTAT SetResultsSaved multiple=False: rc 0
+NLMULTI SetCase (nonlinear static): rc 0
+NLMULTI SetLoads Dead+Live: rc 0
+NLMULTI SetGeometricNonlinearity(P-Delta): rc 0
+NLMULTI SetResultsSaved multiple=True: rc 0
+combo RSA1 (linear add): rc 0
+  RSA1 += 1 x Dead: rc 0
+  RSA1 += 0.3 x Live: rc 0
+  RSA1 += 1 x RSX: rc 0
+combo NLS1 (linear add): rc 0
+  NLS1 += 1 x NLSTAT: rc 0
+combo NLM1 (linear add): rc 0
+  NLM1 += 1 x NLMULTI: rc 0
+Save: rc 0
+RunAnalysis: rc 0
+Save after analysis: rc 0
+GetCaseStatus: rc 0
+  case Dead status 1
+  case Live status 1
+  case Modal status 1
+  case RSX status 1
+  case NLSTAT status 1
+  case NLMULTI status 1
+point 1 local axes 0 0 0 advanced False; locked False; units N_mm_C
+JointReact(1): rc 1
+ERROR System.Exception: JointReact(1) failed
+   at P.Ok(String what, Int32 rc) in C:\KSD-CI4\prep009\Program.cs:line 10
+   at P.Run(String v) in C:\KSD-CI4\prep009\Program.cs:line 48
+ApplicationExit(save: false): rc 0

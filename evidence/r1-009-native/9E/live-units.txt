@@ -1,0 +1,3 @@
+live: file C:\KSD-CI4\engineer-9E\B06-F01-EV04.EDB; locked True; database N_mm_C; present N_mm_C
+SetPresentUnits(kN_m_C) in the live session: rc 0
+live: present kN_m_C; locked True

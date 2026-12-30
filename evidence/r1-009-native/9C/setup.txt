@@ -1,0 +1,18 @@
+ApplicationStart: rc 0
+OpenFile C:\KSD-CI4\engineer-9C\B06-F01-EV04.EDB: rc 0
+opened: locked True, units N_mm_C
+SetPresentUnits(kN_m_C): rc 0
+Save: rc 0
+RunAnalysis (no save afterwards): rc 0
+GetCaseStatus: rc 0
+  case Dead status 4
+  case Live status 4
+  case Modal status 4
+  case ~LLRF status 4
+point 1 local axes 0 0 0 advanced False; locked True; units kN_m_C
+JointReact(1): rc 0
+  row ULS1 step 'Single Value' 0: F -75 0 2100 M 0 -225 0
+  row SLS1 step 'Single Value' 0: F -50 0 1500 M 0 -150 0
+  row ENV1 step 'Max' 0: F -50 0 2100 M 0 -150 0
+  row ENV1 step 'Min' 0: F -75 0 1500 M 0 -225 0
+ApplicationExit(save: false): rc 0

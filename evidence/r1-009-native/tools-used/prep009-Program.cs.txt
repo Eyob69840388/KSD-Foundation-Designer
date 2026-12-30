@@ -1,0 +1,135 @@
+// TESTER set-up tool for T-009 (not product code). Changes ONLY the disposable copies C:\KSD-CI4\engineer-9A, -9B, -9C.
+using System; using System.IO; using System.Reflection; using System.Diagnostics; using System.Globalization; using ETABSv1;
+static class P {
+  const string Etabs = @"C:\Program Files\Computers and Structures\ETABS 22\";
+  static int Main(string[] a) {
+    CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+    AppDomain.CurrentDomain.AssemblyResolve += (s, e) => { var f = Etabs + new AssemblyName(e.Name).Name + ".dll"; return File.Exists(f) ? Assembly.LoadFrom(f) : null; };
+    if (a.Length > 1) a1 = a[1]; if (a[0] == "live") return Live(a[1], a.Length > 2); if (a[0] == "build") return Build(); return a[0] == "9D" ? KnM() : a[0] == "e2k" ? E2k() : Run(a[0]);
+  }
+  static int KnM() {   // T-009 (c): copy 9D, re-written by ETABS (its own .e2k export/import) with kN-m as the model (database) units
+    const string edb = @"C:\KSD-CI4\engineer-9D\B06-F01-EV04.EDB"; string dir = @"C:\KSD-CI4\e2k-9D\"; Directory.CreateDirectory(dir);
+    if (Process.GetProcessesByName("ETABS").Length != 0) throw new Exception("ETABS is already running");
+    cOAPI o = null; int code = 0;
+    try {
+      cHelper h = new Helper(); o = h.CreateObject(Etabs + "ETABS.exe"); Ok("ApplicationStart", o.ApplicationStart()); var m = o.SapModel;
+      Ok("OpenFile", m.File.OpenFile(edb)); Console.WriteLine($"opened: database units {m.GetDatabaseUnits()}, present units {m.GetPresentUnits()}");
+      Ok("SetPresentUnits(kN_m_C)", m.SetPresentUnits(eUnits.kN_m_C)); string f = dir + "B06-kN-m.e2k"; Ok("ExportFile e2k", m.File.ExportFile(f, eFileTypeIO.TextFile));
+      foreach (var l in File.ReadAllLines(f)) if (l.StartsWith("  UNITS") || l.Contains("POINTLOAD") || l.Contains("STORY \"Story1\"") || l.Contains("\"KSDCOL\"") || l.Contains("RESTRAINT") && l.Contains("POINTASSIGN")) Console.WriteLine("   e2k: " + l);
+      if (a1 == "probe") return 0;
+      Ok("ImportFile e2k (new model)", m.File.ImportFile(f, eFileTypeIO.TextFile, 1)); Console.WriteLine($"imported: database units {m.GetDatabaseUnits()}, present units {m.GetPresentUnits()}");
+      Ok("Save", m.File.Save(edb)); Ok("RunAnalysis (no save afterwards)", m.Analyze.RunAnalysis());
+      Console.WriteLine($"locked {m.GetModelIsLocked()}, database units {m.GetDatabaseUnits()}, present units {m.GetPresentUnits()}, file {m.GetModelFilename(true)}");
+      m.Results.Setup.DeselectAllCasesAndCombosForOutput(); int nc = 0; string[] cb = null; m.RespCombo.GetNameList(ref nc, ref cb); foreach (var c in cb) m.Results.Setup.SetComboSelectedForOutput(c, true);
+      int nr = 0; string[] ob = null, el = null, lc = null, sty = null; double[] sn = null, f1 = null, f2 = null, f3 = null, m1 = null, m2 = null, m3 = null;
+      Ok("JointReact(1)", m.Results.JointReact("1", eItemTypeElm.ObjectElm, ref nr, ref ob, ref el, ref lc, ref sty, ref sn, ref f1, ref f2, ref f3, ref m1, ref m2, ref m3));
+      for (int i = 0; i < nr; i++) Console.WriteLine($"  row {lc[i]} step '{sty[i]}': F {f1[i]:G8} {f2[i]:G8} {f3[i]:G8} M {m1[i]:G8} {m2[i]:G8} {m3[i]:G8}");
+    } catch (Exception e) { Console.WriteLine("ERROR " + e); code = 1; }
+    finally { if (o != null) try { Console.WriteLine("ApplicationExit(save: false): rc " + o.ApplicationExit(false)); } catch (Exception e) { Console.WriteLine("ApplicationExit(save: false): " + e.Message); } }
+    return code;
+  }
+  static int Build() {   // T-009 (c): the B06-F01 fixture (3 m column 400 x 400, fixed base, Dead -1000 kN, Live -500 kN and +50 kN in X) created in ETABS with kN-m as database units, in folder 9D only
+    const string edb = @"C:\KSD-CI4\engineer-9D\B06-F01-EV04.EDB";
+    if (Process.GetProcessesByName("ETABS").Length != 0) throw new Exception("ETABS is already running");
+    cOAPI o = null; int code = 0;
+    try {
+      cHelper h = new Helper(); o = h.CreateObject(Etabs + "ETABS.exe"); Ok("ApplicationStart", o.ApplicationStart()); var m = o.SapModel;
+      Ok("InitializeNewModel(kN_m_C)", m.InitializeNewModel(eUnits.kN_m_C)); Ok("NewGridOnly 1 story 3 m", m.File.NewGridOnly(1, 3, 3, 2, 2, 6, 6));
+      Console.WriteLine($"new model: database units {m.GetDatabaseUnits()}, present units {m.GetPresentUnits()}");
+      Ok("material", m.PropMaterial.SetMaterial("KSDCONC", eMatType.Concrete)); Ok("E", m.PropMaterial.SetMPIsotropic("KSDCONC", 33000000, 0.2, 1e-5)); Ok("section 0.4 x 0.4", m.PropFrame.SetRectangle("KSDCOL", "KSDCONC", 0.4, 0.4));
+      string fr = ""; Ok("column 6,0,0 to 6,0,3", m.FrameObj.AddByCoord(6, 0, 0, 6, 0, 3, ref fr, "KSDCOL", "", "Global"));
+      string p1 = "", p2 = ""; m.FrameObj.GetPoints(fr, ref p1, ref p2); Console.WriteLine($"points: base {p1}, top {p2}");
+      var r = new[] { true, true, true, true, true, true }; Ok("fixed base", m.PointObj.SetRestraint(p1, ref r));
+      foreach (var lp in new[] { "Dead", "Live" }) { double sw = -1; if (m.LoadPatterns.GetSelfWTMultiplier(lp, ref sw) != 0) Ok("pattern " + lp, m.LoadPatterns.Add(lp, lp == "Dead" ? eLoadPatternType.Dead : eLoadPatternType.Live)); Ok("self weight 0 " + lp, m.LoadPatterns.SetSelfWTMultiplier(lp, 0)); }
+      double[] d = { 0, 0, -1000, 0, 0, 0 }, l = { 50, 0, -500, 0, 0, 0 }; Ok("Dead load", m.PointObj.SetLoadForce(p2, "Dead", ref d)); Ok("Live load", m.PointObj.SetLoadForce(p2, "Live", ref l));
+      void Combo(string n, int ty, eCNameType t, params (string, double)[] items) { Ok("combo " + n, m.RespCombo.Add(n, ty)); foreach (var (c, s) in items) { var tt = t; Ok($"  {n} += {s} x {c}", m.RespCombo.SetCaseList(n, ref tt, c, s)); } }
+      Combo("ULS1", 0, eCNameType.LoadCase, ("Dead", 1.35), ("Live", 1.5)); Combo("SLS1", 0, eCNameType.LoadCase, ("Dead", 1), ("Live", 1)); Combo("ENV1", 1, eCNameType.LoadCombo, ("ULS1", 1), ("SLS1", 1));
+      Ok("Save", m.File.Save(edb)); Ok("RunAnalysis (no save afterwards)", m.Analyze.RunAnalysis());
+      Console.WriteLine($"locked {m.GetModelIsLocked()}, database units {m.GetDatabaseUnits()}, present units {m.GetPresentUnits()}, file {m.GetModelFilename(true)}");
+      m.Results.Setup.DeselectAllCasesAndCombosForOutput(); int nc = 0; string[] cb = null; m.RespCombo.GetNameList(ref nc, ref cb); foreach (var c in cb) m.Results.Setup.SetComboSelectedForOutput(c, true);
+      int nr = 0; string[] ob = null, el = null, lc = null, sty = null; double[] sn = null, f1 = null, f2 = null, f3 = null, m1 = null, m2 = null, m3 = null;
+      Ok("JointReact(" + p1 + ")", m.Results.JointReact(p1, eItemTypeElm.ObjectElm, ref nr, ref ob, ref el, ref lc, ref sty, ref sn, ref f1, ref f2, ref f3, ref m1, ref m2, ref m3));
+      for (int i = 0; i < nr; i++) Console.WriteLine($"  row {lc[i]} step '{sty[i]}': F {f1[i]:G8} {f2[i]:G8} {f3[i]:G8} M {m1[i]:G8} {m2[i]:G8} {m3[i]:G8}");
+    } catch (Exception e) { Console.WriteLine("ERROR " + e); code = 1; }
+    finally { if (o != null) try { Console.WriteLine("ApplicationExit(save: false): rc " + o.ApplicationExit(false)); } catch (Exception e) { Console.WriteLine("ApplicationExit(save: false): " + e.Message); } }
+    return code;
+  }
+  static int Live(string run, bool set) {   // attaches to the tester's own ETABS on a disposable copy; optionally sets the session's present units to kN-m; no save, no analysis
+    var ps = Process.GetProcessesByName("ETABS"); if (ps.Length != 1) throw new Exception("expected one ETABS"); cHelper h = new Helper(); var o = h.GetObjectProcess("CSI.ETABS.API.ETABSObject", ps[0].Id); var m = o.SapModel;
+    string f = m.GetModelFilename(true); if (!f.StartsWith(@"C:\KSD-CI4\engineer-" + run + @"\", StringComparison.OrdinalIgnoreCase)) throw new Exception("not the disposable copy: " + f);
+    Console.WriteLine($"live: file {f}; locked {m.GetModelIsLocked()}; database {m.GetDatabaseUnits()}; present {m.GetPresentUnits()}");
+    if (set) { Ok("SetPresentUnits(kN_m_C) in the live session", m.SetPresentUnits(eUnits.kN_m_C)); Console.WriteLine($"live: present {m.GetPresentUnits()}; locked {m.GetModelIsLocked()}"); }
+    return 0;
+  }
+  static string a1 = "";
+  static int E2k() {   // T-009 (a), PM ruling 06:45: text-file route, on the disposable copy 9A only; nothing is saved to the .EDB
+    const string edb = @"C:\KSD-CI4\engineer-9A\B06-F01-EV04.EDB"; string dir = @"C:\KSD-CI4\engineer-9A\e2k\"; Directory.CreateDirectory(dir);
+    if (Process.GetProcessesByName("ETABS").Length != 0) throw new Exception("ETABS is already running");
+    cOAPI o = null; int code = 0;
+    try {
+      cHelper h = new Helper(); o = h.CreateObject(Etabs + "ETABS.exe"); Ok("ApplicationStart", o.ApplicationStart()); var m = o.SapModel;
+      Ok("OpenFile", m.File.OpenFile(edb)); string baseF = dir + "exported.e2k"; Ok("ExportFile e2k", m.File.ExportFile(baseF, eFileTypeIO.TextFile));
+      string t = File.ReadAllText(baseF); string line = null; foreach (var l in t.Split('\n')) if (l.Contains("POINTASSIGN") && l.Contains("RESTRAINT")) line = l.TrimEnd('\r');
+      Console.WriteLine("exported line: " + line);
+      foreach (var k in new[] { "(unchanged)", "RESTRAINT \"UX UY UZ\"", "LOCALAXES 30", "LOCALAXES \"30 0 0\"", "LOCALAXIS 30", "ANG 30", "ANGLE 30" }) {
+        string to = k[0] == '(' ? line : k.StartsWith("RESTRAINT") ? line.Replace("UX UY UZ RX RY RZ", "UX UY UZ") : line.TrimEnd() + "  " + k + "  ";
+        string f = dir + "try.e2k"; File.WriteAllText(f, t.Replace(line, to));
+        int rc = m.File.ImportFile(f, eFileTypeIO.TextFile, 1); double A = 0, B = 0, C = 0; bool adv = false; var r = new bool[6]; int rr = m.PointObj.GetRestraint("1", ref r); int ra = m.PointObj.GetLocalAxes("1", ref A, ref B, ref C, ref adv);
+        Console.WriteLine($"try {k}: import rc {rc}; restraints rc {rr} {string.Join(",", r)}; local axes rc {ra}: {A} {B} {C} advanced {adv}");
+        string re = dir + "re-export.e2k"; int rx = m.File.ExportFile(re, eFileTypeIO.TextFile); if (!File.Exists(re)) Console.WriteLine($"   re-export rc {rx}, no file"); else foreach (var l in File.ReadAllLines(re)) if (l.Contains("POINTASSIGN") && l.Contains("RESTRAINT")) Console.WriteLine($"   re-export rc {rx}: {l}");
+      }
+    } catch (Exception e) { Console.WriteLine("ERROR " + e); code = 1; }
+    finally { if (o != null) try { Console.WriteLine("ApplicationExit(save: false): rc " + o.ApplicationExit(false)); } catch (Exception e) { Console.WriteLine("ApplicationExit(save: false): " + e.Message); } }
+    return code;
+  }
+  static void Ok(string what, int rc) { Console.WriteLine($"{what}: rc {rc}"); if (rc != 0) throw new Exception(what + " failed"); }
+  static int Run(string v) {
+    if (v != "9A" && v != "9B" && v != "9C") throw new Exception("variant");
+    bool[] empty = null; string edb = $@"C:\KSD-CI4\engineer-{v}\B06-F01-EV04.EDB";
+    if (!File.Exists(edb)) throw new Exception("copy missing");
+    if (Process.GetProcessesByName("ETABS").Length != 0) throw new Exception("ETABS is already running");
+    cOAPI o = null; int code = 0;
+    try {
+      cHelper h = new Helper(); o = h.CreateObject(Etabs + "ETABS.exe"); Ok("ApplicationStart", o.ApplicationStart());
+      var m = o.SapModel; Ok("OpenFile " + edb, m.File.OpenFile(edb));
+      if (!string.Equals(m.GetModelFilename(true), edb, StringComparison.OrdinalIgnoreCase)) throw new Exception("wrong model: " + m.GetModelFilename(true));
+      Console.WriteLine($"opened: locked {m.GetModelIsLocked()}, units {m.GetPresentUnits()}");
+      if (v == "9C") { Ok("SetPresentUnits(kN_m_C)", m.SetPresentUnits(eUnits.kN_m_C)); }
+      else {
+        Ok("SetModelIsLocked(false)", m.SetModelIsLocked(false));
+        if (v == "9A") { int nt = 0; string[] keys = null, tn = null; int[] imp = null; m.DatabaseTables.GetAllTables(ref nt, ref keys, ref tn, ref imp, ref empty); for (int i = 0; i < nt; i++) if (tn[i].IndexOf("Joint", StringComparison.OrdinalIgnoreCase) >= 0 || tn[i].IndexOf("Axes", StringComparison.OrdinalIgnoreCase) >= 0 || tn[i].IndexOf("Point", StringComparison.OrdinalIgnoreCase) >= 0) Console.WriteLine($"  table {keys[i]} import {imp[i]} empty {empty[i]}"); throw new Exception("probe only: nothing saved"); }
+        else {
+          string[] ln = { "U1" }, fn = { "UnifRS" }, cs = { "Global" }; double[] sf = { 980.665 }, an = { 0 };
+          Ok("RSX SetCase", m.LoadCases.ResponseSpectrum.SetCase("RSX")); Ok("RSX SetLoads U1 UnifRS 980.665 mm/s2", m.LoadCases.ResponseSpectrum.SetLoads("RSX", 1, ref ln, ref fn, ref sf, ref cs, ref an));
+          Ok("RSX SetModalCase", m.LoadCases.ResponseSpectrum.SetModalCase("RSX", "Modal"));
+          foreach (var (n, multi) in new[] { ("NLSTAT", false), ("NLMULTI", true) }) {
+            string[] lt = { "Load", "Load" }, lp = { "Dead", "Live" }; double[] f = { 1, 1 };
+            Ok(n + " SetCase (nonlinear static)", m.LoadCases.StaticNonlinear.SetCase(n)); Ok(n + " SetLoads Dead+Live", m.LoadCases.StaticNonlinear.SetLoads(n, 2, ref lt, ref lp, ref f));
+            Ok(n + " SetGeometricNonlinearity(P-Delta)", m.LoadCases.StaticNonlinear.SetGeometricNonlinearity(n, 1));
+            Ok(n + " SetResultsSaved multiple=" + multi, m.LoadCases.StaticNonlinear.SetResultsSaved(n, multi, 5, 10, true));
+          }
+          void Combo(string n, params (string, double)[] items) { Ok("combo " + n + " (linear add)", m.RespCombo.Add(n, 0)); foreach (var (c, s) in items) { var t = eCNameType.LoadCase; Ok($"  {n} += {s} x {c}", m.RespCombo.SetCaseList(n, ref t, c, s)); } }
+          Combo("RSA1", ("Dead", 1), ("Live", 0.3), ("RSX", 1)); Combo("NLS1", ("NLSTAT", 1)); Combo("NLM1", ("NLMULTI", 1));
+        }
+      }
+      Ok("Save", m.File.Save(edb));
+      Ok("RunAnalysis (no save afterwards)", m.Analyze.RunAnalysis());
+      int k = 0; string[] cn = null; int[] st = null; Ok("GetCaseStatus", m.Analyze.GetCaseStatus(ref k, ref cn, ref st)); for (int i = 0; i < k; i++) Console.WriteLine($"  case {cn[i]} status {st[i]}");
+      double A = 0, B = 0, C = 0; bool adv = false; m.PointObj.GetLocalAxes("1", ref A, ref B, ref C, ref adv); Console.WriteLine($"point 1 local axes {A} {B} {C} advanced {adv}; locked {m.GetModelIsLocked()}; units {m.GetPresentUnits()}");
+      // independent reference: raw rows, read here, after the last save
+      m.Results.Setup.DeselectAllCasesAndCombosForOutput(); int nc = 0; string[] cb = null; m.RespCombo.GetNameList(ref nc, ref cb); foreach (var c in cb) m.Results.Setup.SetComboSelectedForOutput(c, true);
+      int nr = 0; string[] ob = null, el = null, lc = null, sty = null; double[] sn = null, f1 = null, f2 = null, f3 = null, m1 = null, m2 = null, m3 = null;
+      Ok("JointReact(1)", m.Results.JointReact("1", eItemTypeElm.ObjectElm, ref nr, ref ob, ref el, ref lc, ref sty, ref sn, ref f1, ref f2, ref f3, ref m1, ref m2, ref m3));
+      for (int i = 0; i < nr; i++) Console.WriteLine($"  row {lc[i]} step '{sty[i]}' {sn[i]}: F {f1[i]:G8} {f2[i]:G8} {f3[i]:G8} M {m1[i]:G8} {m2[i]:G8} {m3[i]:G8}");
+    } catch (Exception e) { Console.WriteLine("ERROR " + e); code = 1; }
+    finally { if (o != null) try { Console.WriteLine("ApplicationExit(save: false): rc " + o.ApplicationExit(false)); } catch (Exception e) { Console.WriteLine("ApplicationExit(save: false): " + e.Message); } }
+    return code;
+  }
+}
+
+
+
+
+
+
+

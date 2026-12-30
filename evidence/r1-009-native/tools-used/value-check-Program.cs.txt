@@ -1,0 +1,89 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Ksd.Abstractions;
+using Ksd.Application;
+using Ksd.Domain.Checks;
+using Ksd.Domain.CodeProfiles;
+using Ksd.Domain.Units;
+using Ksd.Engineering.Concrete;
+using Ksd.Engineering.Geotechnical;
+using Ksd.Integration.Import;
+using Ksd.Engineering.Loads;
+using System.Globalization;
+CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+Console.WriteLine("SUPPLEMENTARY CHECK BY THE TESTER (not a repository test). Same mapping as Live_snapshots_match_fixture_equilibrium_when_present, plus the CI-5 acknowledgement of ENV1.");
+bool all = true;
+foreach (var file in args)
+{
+    var s = H.Parse(File.ReadAllText(file));
+    double cx = file.Contains(@"\9D\") ? 6.0 : 0.0; Console.WriteLine($"footing centre declared at X = {cx} m; snapshot units {s.Identity.PresentUnits}, support x = {s.Supports[0].X}");
+    FootingSourceDefinition Def(bool ack) => new FootingSourceDefinition { FootingRef = "B06-F01", Type = FoundationType.F01, SupportNames = s.Supports.Select(x => x.Name).ToArray(), CentreX = cx, FoundingLevelZ = -0.6,
+        Support = new ColumnFootprint(Length.Metres(0.6), Length.Metres(0.6), Length.Metres(0), Length.Metres(0)), Template = H.Template(),
+        UnmappedAcknowledgement = ack ? new UnmappedAcknowledgement(s.Combinations.Select(q => q.Name).Where(q => q != "ULS1" && q != "SLS1").ToArray(), "TESTER", DateTime.UtcNow) : null };
+    var maps = new[] { new CombinationMapping("ULS1", DesignSituation.ULS, 1.35, 1, 1, "TESTER"), new CombinationMapping("SLS1", DesignSituation.SLS, 1, 1, 1, "TESTER") };
+    var no = ReactionImport.Map(s, Def(false), maps); var imp = ReactionImport.Map(s, Def(true), maps);
+    Console.WriteLine($"{Path.GetFileName(file)}: origin {s.Origin}; complete without acknowledgement {no.Complete}, with acknowledgement {imp.Complete}");
+    if (!imp.Complete) Console.WriteLine("  findings: " + string.Join("; ", imp.Findings)); all &= imp.Complete && s.Origin == "live"; if (!imp.ActionsAtBase.ContainsKey("ULS1")) continue;
+    foreach (var (n, fx, fz, my) in new[] { ("ULS1", 75.0, -2100.0, 270.0), ("SLS1", 50.0, -1500.0, 180.0) })
+    {
+        var a = imp.ActionsAtBase[n]; bool ok = Math.Abs(a.F.KN.X - fx) <= .01 && Math.Abs(a.F.KN.Z - fz) <= .01 && Math.Abs(a.M.KNm.Y - my) <= .01 && Math.Abs(a.M.KNm.X) <= .01; all &= ok;
+        Console.WriteLine($"  {n}: Fx {a.F.KN.X:F4} kN, Fz {a.F.KN.Z:F4} kN, Mx {a.M.KNm.X:F4}, My {a.M.KNm.Y:F4} kNm; expected {fx}/{fz}/0/{my} within 0.01: {ok}");
+    }
+    var env = ReactionImport.Map(s, Def(false), maps.Append(new CombinationMapping("ENV1", DesignSituation.ULS, 1.35, 1, 1, "TESTER")).ToArray());
+    all &= !env.Complete; Console.WriteLine($"  ENV1 mapped on purpose -> complete {env.Complete}: {string.Join("; ", env.Findings)}");
+}
+foreach (var file in args.Where(f => File.ReadAllText(f).Contains("\"RSA1\"")))
+{
+    double cx = 0; var s = H.Parse(File.ReadAllText(file)); Console.WriteLine($"{Path.GetFileName(file)}: each special combination mapped on purpose, all others acknowledged");
+    foreach (var n in new[] { "RSA1", "NLM1", "ENV1", "NLS1" })
+    {
+        var def = new FootingSourceDefinition { FootingRef = "B06-F01", Type = FoundationType.F01, SupportNames = s.Supports.Select(x => x.Name).ToArray(), CentreX = cx, FoundingLevelZ = -0.6,
+            Support = new ColumnFootprint(Length.Metres(0.6), Length.Metres(0.6), Length.Metres(0), Length.Metres(0)), Template = H.Template(),
+            UnmappedAcknowledgement = new UnmappedAcknowledgement(s.Combinations.Select(q => q.Name).Where(q => q != n).ToArray(), "TESTER", DateTime.UtcNow) };
+        var r = ReactionImport.Map(s, def, new[] { new CombinationMapping(n, DesignSituation.ULS, 1.35, 1, 1, "TESTER") });
+        Console.WriteLine($"  {n}: complete {r.Complete}{(r.Complete ? $"; Fz {r.ActionsAtBase[n].F.KN.Z:F4} kN" : "")}; {string.Join("; ", r.Findings)}");
+    }
+}
+Console.WriteLine(all ? "ALL MATCH" : "MISMATCH"); return all ? 0 : 1;
+static class H {
+        public static FoundationLoadInput Template(double L = 3, double B = 3, double h = 0.6) => new FoundationLoadInput
+        {
+            LoadCaseId = "template", L = Length.Metres(L), B = Length.Metres(B), Thickness = Length.Metres(h), FoundingDepth = Length.Metres(h),
+            ConcreteUnitWeight = 25, ConcreteUnitWeightSource = "P06", StructuralAction = new Ksd.Engineering.Actions.PointAction(),
+            PermanentFactor = 1, SurchargeFactor = 1, UpliftFactor = 1,
+            StructuralActionIncludesFoundationWeight = false, StructuralActionIncludesBackfill = false, StructuralActionIncludesSurcharge = false, StructuralActionIncludesStemWeight = true,
+        };
+        public static ReactionSnapshot Parse(string json)
+        {
+            using var d = JsonDocument.Parse(json);
+            var r = d.RootElement;
+            if (ReactionSnapshotJson.Schema != r.GetProperty("schema").GetString()) throw new Exception("schema");
+            double? Nd(JsonElement e) => e.ValueKind == JsonValueKind.Null ? null : e.GetDouble();
+            bool? Nb(JsonElement e) => e.ValueKind == JsonValueKind.Null ? null : e.GetBoolean();
+            var m = r.GetProperty("model");
+            var id = new SourceIdentity(m.GetProperty("program").GetString()!, m.GetProperty("version").GetString(), Nd(m.GetProperty("versionNumber")),
+                m.GetProperty("path").GetString(), Nb(m.GetProperty("locked")), m.GetProperty("presentUnits").GetString(), DateTime.UtcNow);
+            var sup = r.GetProperty("supports").EnumerateArray().Select(s => new SourceSupport(s.GetProperty("name").GetString()!,
+                s.GetProperty("x").GetDouble(), s.GetProperty("y").GetDouble(), s.GetProperty("z").GetDouble(),
+                s.GetProperty("restraints").EnumerateArray().Select(b => b.GetBoolean()).ToArray(), Nb(s.GetProperty("localAxesRotated")))).ToArray();
+            var com = r.GetProperty("combinations").EnumerateArray().Select(c => new SourceCombination(c.GetProperty("name").GetString()!,
+                Enum.Parse<SourceComboType>(c.GetProperty("type").GetString()!), c.GetProperty("rawType").GetString()!)).ToArray();
+            var rows = r.GetProperty("reactions").EnumerateArray().Select(x => new SourceReactionRow(x.GetProperty("support").GetString()!,
+                x.GetProperty("case").GetString()!, x.GetProperty("stepType").GetString()!, Nd(x.GetProperty("stepNum")),
+                x.GetProperty("F1").GetDouble(), x.GetProperty("F2").GetDouble(), x.GetProperty("F3").GetDouble(),
+                x.GetProperty("M1").GetDouble(), x.GetProperty("M2").GetDouble(), x.GetProperty("M3").GetDouble())).ToArray();
+            var f = r.GetProperty("file");
+            return new ReactionSnapshot(id, r.GetProperty("adapter").GetString()!, sup, com, rows, DateTime.UtcNow)
+            {
+                Origin = r.GetProperty("origin").GetString()!,
+                FileBefore = new FileFingerprint("", 0, f.GetProperty("sha256Before").GetString() ?? "", DateTime.MinValue),
+                FileAfter = new FileFingerprint("", 0, f.GetProperty("sha256After").GetString() ?? "", DateTime.MinValue),
+            };
+        }
+}
+
+
+

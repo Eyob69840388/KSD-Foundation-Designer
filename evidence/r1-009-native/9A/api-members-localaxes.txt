@@ -1,0 +1,12 @@
+cAreaElm.GetLocalAxes
+cLineElm.GetLocalAxes
+cPointElm.GetLocalAxes
+cAreaObj.GetLocalAxes
+cAreaObj.SetLocalAxes
+cFrameObj.GetLocalAxes
+cFrameObj.SetLocalAxes
+cLinkObj.GetLocalAxes
+cLinkObj.GetLocalAxesAdvanced
+cLinkObj.SetLocalAxes
+cLinkObj.SetLocalAxesAdvanced
+cPointObj.GetLocalAxes

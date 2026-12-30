@@ -1,0 +1,45 @@
+ApplicationStart: rc 0
+OpenFile C:\KSD-CI4\engineer-9B\B06-F01-EV04.EDB: rc 0
+opened: locked True, units N_mm_C
+SetModelIsLocked(false): rc 0
+RSX SetCase: rc 0
+RSX SetLoads U1 UnifRS 980.665 mm/s2: rc 0
+RSX SetModalCase: rc 0
+NLSTAT SetCase (nonlinear static): rc 0
+NLSTAT SetLoads Dead+Live: rc 0
+NLSTAT SetGeometricNonlinearity(P-Delta): rc 0
+NLSTAT SetResultsSaved multiple=False: rc 0
+NLMULTI SetCase (nonlinear static): rc 0
+NLMULTI SetLoads Dead+Live: rc 0
+NLMULTI SetGeometricNonlinearity(P-Delta): rc 0
+NLMULTI SetResultsSaved multiple=True: rc 0
+combo RSA1 (linear add): rc 0
+  RSA1 += 1 x Dead: rc 0
+  RSA1 += 0.3 x Live: rc 0
+  RSA1 += 1 x RSX: rc 0
+combo NLS1 (linear add): rc 0
+  NLS1 += 1 x NLSTAT: rc 0
+combo NLM1 (linear add): rc 0
+  NLM1 += 1 x NLMULTI: rc 0
+Save: rc 0
+RunAnalysis (no save afterwards): rc 0
+GetCaseStatus: rc 0
+  case Dead status 4
+  case Live status 4
+  case Modal status 4
+  case RSX status 4
+  case NLSTAT status 4
+  case NLMULTI status 4
+  case ~LLRF status 4
+point 1 local axes 0 0 0 advanced False; locked True; units N_mm_C
+JointReact(1): rc 0
+  row ULS1 step 'Single Value' 0: F -75000 0 2100000 M 0 -2.25E+08 0
+  row SLS1 step 'Single Value' 0: F -50000 0 1500000 M 0 -1.5E+08 0
+  row ENV1 step 'Max' 0: F -50000 0 2100000 M 0 -1.5E+08 0
+  row ENV1 step 'Min' 0: F -75000 0 1500000 M 0 -2.25E+08 0
+  row RSA1 step 'Max' 0: F -14434.485 1.3486992E-06 1150000 M 0 -43303455 0
+  row RSA1 step 'Min' 0: F -15565.515 -1.3486992E-06 1150000 M 0 -46696545 0
+  row NLS1 step 'Single Value' 0: F -49973.022 0 1500000 M 0 -1.6157924E+08 0
+  row NLM1 step 'Max' 0: F 0 0 1500000 M 0 0 0
+  row NLM1 step 'Min' 0: F -49985.255 0 0 M 0 -1.6162311E+08 0
+ApplicationExit(save: false): rc 0

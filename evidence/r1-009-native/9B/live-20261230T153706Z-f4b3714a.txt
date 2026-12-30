@@ -1,0 +1,14 @@
+ksd.live-selection/1
+modelPath	C:\KSD-CI4\engineer-9B\B06-F01-EV04.EDB
+livePid	9468
+locked	true
+presentUnits	N_mm_C
+readUtc	2026-12-30T15:37:06.7404653Z
+case	Dead	4
+case	Live	4
+case	Modal	4
+case	RSX	4
+case	NLSTAT	4
+case	NLMULTI	4
+case	~LLRF	4
+point	1	0	0	0

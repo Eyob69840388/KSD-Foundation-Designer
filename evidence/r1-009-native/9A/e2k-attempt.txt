@@ -1,0 +1,19 @@
+ApplicationStart: rc 0
+OpenFile: rc 0
+ExportFile e2k: rc 0
+exported line:   POINTASSIGN  "1"  "Base"  RESTRAINT "UX UY UZ RX RY RZ"  
+try (unchanged): import rc 0; restraints rc 0 True,True,True,True,True,True; local axes rc 0: 0 0 0 advanced False
+   re-export rc 1, no file
+try RESTRAINT "UX UY UZ": import rc 0; restraints rc 0 True,True,True,False,False,False; local axes rc 0: 0 0 0 advanced False
+   re-export rc 1, no file
+try LOCALAXES 30: import rc 0; restraints rc 0 True,True,True,True,True,True; local axes rc 0: 0 0 0 advanced False
+   re-export rc 1, no file
+try LOCALAXES "30 0 0": import rc 0; restraints rc 0 True,True,True,True,True,True; local axes rc 0: 0 0 0 advanced False
+   re-export rc 1, no file
+try LOCALAXIS 30: import rc 0; restraints rc 0 True,True,True,True,True,True; local axes rc 0: 0 0 0 advanced False
+   re-export rc 1, no file
+try ANG 30: import rc 0; restraints rc 0 True,True,True,True,True,True; local axes rc 0: 0 0 0 advanced False
+   re-export rc 1, no file
+try ANGLE 30: import rc 0; restraints rc 0 True,True,True,True,True,True; local axes rc 0: 0 0 0 advanced False
+   re-export rc 1, no file
+ApplicationExit(save: false): rc 0

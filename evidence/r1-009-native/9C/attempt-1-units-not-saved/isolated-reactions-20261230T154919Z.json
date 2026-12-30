@@ -1,0 +1,23 @@
+{
+  "schema": "ksd.etabs-reactions/1",
+  "origin": "live",
+  "adapter": "EtabsIsolatedCopySession (separate ETABS instance on a disposable copy; ETABSv1 1.0.0.0)",
+  "capturedUtc": "2026-12-30T15:49:34.6497839Z",
+  "model": {"program": "ETABS", "version": "22.7.0", "versionNumber": 0, "path": "C:\\KSD-CI4\\engineer-9C\\B06-F01-EV04.EDB", "locked": true, "presentUnits": "N_mm_C"},
+  "file": {"sha256Before": "c6b3b44d86c564960d00851e0d3195b2c31e7ef8c2e7fd8761c808b2ae9673f7", "sha256After": "c6b3b44d86c564960d00851e0d3195b2c31e7ef8c2e7fd8761c808b2ae9673f7", "length": 171196},
+  "isolatedCopy": {"runId": "20261230T154919Z-1a285c34", "mode": "Parallel", "modeChoice": "parallel: chosen by the engineer although free memory was 1.86 GB, below 2.5 GB", "originalModelPath": "C:\\KSD-CI4\\engineer-9C\\B06-F01-EV04.EDB", "originalEdbSha256": "c6b3b44d86c564960d00851e0d3195b2c31e7ef8c2e7fd8761c808b2ae9673f7", "fileCount": 21, "folderBytes": 451598, "copyMs": 17, "openMs": 14987, "extractMs": 175, "closeMs": 475, "totalMs": 15704, "freeMemoryGbBefore": 1.7412338256835938, "freeMemoryGbAfter": 1.47332763671875, "memoryWarning": true, "liveProcessId": 4972, "copyProcessId": 20004, "selectedPoints": ["1"], "copyClosedWithoutSaving": true, "copyForcedEnd": false, "tempFolderDeleted": true, "originalUnchanged": true, "warnings": ["Free memory is 1.74 GB, below 2.5 GB. A second ETABS instance needs about 0.5 GB. Close other programs, or use the sequential mode (save and close your own ETABS while KSD reads the copy)."]},
+  "supports": [
+    {"name": "1", "x": 0, "y": 0, "z": 0, "restraints": [true, true, true, true, true, true], "localAxesRotated": false}
+  ],
+  "combinations": [
+    {"name": "ENV1", "type": "Envelope", "rawType": "1"},
+    {"name": "SLS1", "type": "LinearAdditive", "rawType": "0"},
+    {"name": "ULS1", "type": "LinearAdditive", "rawType": "0"}
+  ],
+  "reactions": [
+    {"support": "1", "case": "ENV1", "stepType": "Max", "stepNum": 0, "F1": -50000.000000000015, "F2": 0, "F3": 2100000.0000000009, "M1": 0, "M2": -150000000.00000003, "M3": 0},
+    {"support": "1", "case": "ENV1", "stepType": "Min", "stepNum": 0, "F1": -75000.000000000029, "F2": 0, "F3": 1500000.0000000005, "M1": 0, "M2": -225000000.00000006, "M3": 0},
+    {"support": "1", "case": "SLS1", "stepType": "Single Value", "stepNum": 0, "F1": -50000.000000000015, "F2": 0, "F3": 1500000.0000000005, "M1": 0, "M2": -150000000.00000003, "M3": 0},
+    {"support": "1", "case": "ULS1", "stepType": "Single Value", "stepNum": 0, "F1": -75000.000000000029, "F2": 0, "F3": 2100000.0000000009, "M1": 0, "M2": -225000000.00000006, "M3": 0}
+  ]
+}

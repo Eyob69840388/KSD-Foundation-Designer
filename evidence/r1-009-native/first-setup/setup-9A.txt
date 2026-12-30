@@ -1,0 +1,60 @@
+ApplicationStart: rc 0
+OpenFile C:\KSD-CI4\engineer-9A\B06-F01-EV04.EDB: rc 0
+opened: locked True, units N_mm_C
+SetModelIsLocked(false): rc 0
+  table Area Assignments - Insertion Point import 2 empty True
+  table Area Assignments - Local Axes import 2 empty True
+  table Assembled Joint Masses import 0 empty True
+  table Composite Beam Construction Bracing - Point import 3 empty True
+  table Composite Beam Strength Bracing - Point import 3 empty True
+  table Concrete Joint Design Summary - ACI 318-19 import 0 empty True
+  table Concrete Joint Envelope - ACI 318-19 import 0 empty True
+  table Element Joint Forces - Frame import 0 empty True
+  table Element Joint Forces - Links import 0 empty True
+  table Element Joint Forces - Shells import 0 empty True
+  table Frame Assignments - Insertion Point import 2 empty False
+  table Frame Assignments - Local Axes import 2 empty True
+  table Frame Loads Assignments - Point import 2 empty True
+  table Grid Definitions - Reference Points import 2 empty True
+  table Joint Accelerations - Absolute import 0 empty True
+  table Joint Accelerations - Generalized - Absolute import 0 empty True
+  table Joint Accelerations - Generalized - Relative import 0 empty True
+  table Joint Accelerations - Relative import 0 empty True
+  table Joint Assignments - Additional Mass import 2 empty True
+  table Joint Assignments - Diaphragms import 2 empty True
+  table Joint Assignments - Floor Meshing Option import 2 empty True
+  table Joint Assignments - Panel Zone import 2 empty True
+  table Joint Assignments - Restraints import 2 empty False
+  table Joint Assignments - Springs import 2 empty True
+  table Joint Assignments - Summary import 0 empty False
+  table Joint Design Reactions import 0 empty True
+  table Joint Displacements import 0 empty True
+  table Joint Displacements - Absolute import 0 empty True
+  table Joint Displacements - Generalized import 0 empty True
+  table Joint Displacements - Generalized - Absolute import 0 empty True
+  table Joint Displacements (Including Internal Mesh Joints) import 0 empty True
+  table Joint Drifts import 0 empty True
+  table Joint Loads Assignments - Force import 2 empty False
+  table Joint Loads Assignments - Ground Displacement import 2 empty True
+  table Joint Loads Assignments - Temperature import 2 empty True
+  table Joint Reactions import 0 empty True
+  table Joint Velocities - Absolute import 0 empty True
+  table Joint Velocities - Generalized - Absolute import 0 empty True
+  table Joint Velocities - Generalized - Relative import 0 empty True
+  table Joint Velocities - Relative import 0 empty True
+  table Line Gauge Assignments - Local Axes import 3 empty True
+  table Link Assignments - Local Axes import 2 empty True
+  table Objects and Elements - Joints import 0 empty True
+  table Plot Function - Joint Acceleration import 3 empty True
+  table Plot Function - Joint Displacement import 3 empty True
+  table Plot Function - Joint Reaction import 3 empty True
+  table Plot Function - Joint Velocity import 3 empty True
+  table Point Bays import 0 empty False
+  table Point Object Connectivity import 2 empty False
+  table Section Designer Shapes - Reference Point import 2 empty True
+  table Spring Property Definitions - Point Springs import 2 empty True
+  table Steel Frame Lateral Bracing - Point import 3 empty True
+  table Tendon Discretized Points import 0 empty True
+ERROR System.Exception: probe only: nothing saved
+   at P.Run(String v) in C:\KSD-CI4\prep009\Program.cs:line 20
+ApplicationExit(save: false): rc 0

@@ -1,0 +1,15 @@
+ApplicationStart: rc 0
+OpenFile C:\KSD-CI4\engineer-9C\B06-F01-EV04.EDB: rc 0
+opened: locked True, units N_mm_C
+SetPresentUnits(kN_m_C): rc 0
+Save: rc 0
+GetCaseStatus: rc 0
+  case Dead status 1
+  case Live status 1
+  case Modal status 1
+point 1 local axes 0 0 0 advanced False; locked False; units kN_m_C
+JointReact(1): rc 1
+ERROR System.Exception: JointReact(1) failed
+   at P.Ok(String what, Int32 rc) in C:\KSD-CI4\prep009\Program.cs:line 10
+   at P.Run(String v) in C:\KSD-CI4\prep009\Program.cs:line 48
+ApplicationExit(save: false): rc 0
